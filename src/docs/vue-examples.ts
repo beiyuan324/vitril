@@ -61,8 +61,64 @@ function turn() {
 </div>`},
  carousel:{imports:'GlassCarousel',setup:"const slides = [{ id: 'first', title: 'Morning' }, { id: 'second', title: 'Night' }]",markup:`<GlassCarousel :slides="slides" fade />`},
 }
+const originalHeroes:Record<string,Example>={
+ 'glass-tabs-basic':{
+  imports:'GlassCounter, GlassTabs',
+  setup:`const range = ref('week')
+const distance: Record<string, number> = { day: 8.4, week: 52.1, month: 214, year: 2480 }
+const options = Object.keys(distance).map(value => ({ value, label: value[0].toUpperCase() + value.slice(1) }))`,
+  markup:`<div class="flex flex-col items-center gap-8">
+  <div class="text-center">
+    <p class="text-6xl font-semibold tabular-nums">
+      <GlassCounter :value="distance[range]" locales="en-US" /> km
+    </p>
+    <p>Distance this {{ range }}</p>
+  </div>
+  <GlassTabs v-model="range" aria-label="Range" :options="options" />
+</div>`,
+ },
+ 'glass-slide-to-confirm-mirror':{
+  imports:'GlassSlideToConfirm',
+  markup:`<div class="flex w-full max-w-72 flex-col gap-3">
+  <button type="button" class="h-24 rounded-full bg-orange-500 text-xl font-semibold text-white">Snooze</button>
+  <GlassSlideToConfirm
+    label="Slide to stop" size="xl" :fill="false" mirror
+    success-label="Stopped" :reset-after="2600"
+    fill-class-name="bg-neutral-900 text-white dark:bg-white dark:text-neutral-900"
+    :on-confirm="() => {}"
+  >
+    <template #icon><span class="size-7 rounded-md bg-current" /></template>
+  </GlassSlideToConfirm>
+</div>`,
+ },
+ 'glass-dialog-basic':{
+  imports:'GlassDialog',
+  setup:`const name = ref('Spring launch')
+const open = ref(false)
+const field = ref<HTMLInputElement>()
+function focusName(event: Event) {
+  if (!field.value) return
+  event.preventDefault()
+  field.value.focus({ preventScroll: true })
+  field.value.select()
+}
+function save() {
+  if (!field.value) return
+  name.value = field.value.value.trim()
+  open.value = false
+}`,
+  markup:`<GlassDialog v-model:open="open" :trigger="name" title="Rename Board"
+  description="Everyone on the team will see the new name." @open-auto-focus="focusName">
+  <form @submit.prevent="save">
+    <input ref="field" aria-label="Board name" :value="name" required autocomplete="off" />
+    <button type="button" @click="open = false">Cancel</button>
+    <button type="submit">Save</button>
+  </form>
+</GlassDialog>`,
+ },
+}
 export function vueExampleFor(slug:string, variant?:string){
- let e=examples[slug]??examples.button
+ let e=(variant && originalHeroes[variant])||examples[slug]||examples.button
  if(slug==='tabs'&&variant?.includes('vertical'))e={...e,markup:e.markup.replace('v-model="view"','v-model="view" orientation="vertical"')}
  if(slug==='accordion'&&variant?.includes('tiles'))e={...e,markup:e.markup.replace('variant="pills"','variant="tiles"')}
  if(slug==='slider'&&variant?.includes('colors'))e={...e,markup:e.markup.replace('label="Volume"','label="Volume" color="#c05bdd"')}

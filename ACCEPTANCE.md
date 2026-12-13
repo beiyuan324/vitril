@@ -26,6 +26,10 @@ npm run test:touch
 npm run test:fallback
 COMPARE_ORIGINAL=1 npm run perf
 npm run perf:demo
+PARITY_FALLBACK=1 npm run test:upstream
+npm run test:upstream
 ```
 
 Treat recorded frame-gap tails on SwiftShader as evidence of cloud rendering limits. It is not a physical Android GPU. A lightweight CSS result is not proof that the WebGL path meets the same frame budget.
+
+The last two commands require the untouched upstream sibling checkout at `ce60ac1`, with its production output built. They use the upstream finger gestures and Escape key for both builds at the same phone viewport and DPR. The fallback run disables WebGL and enables reduced motion to check behavior separately; all eight build/scenario combinations passed at 393×852, DPR 2. The default run verifies all expected states, then alternates builds for frame timing; if a state or scenario is missing it fails rather than interpreting absent motion as fast rendering. Reports stay under the ignored `.visual/upstream/` directory. `PARITY_SCREENSHOTS=1` adds checkpoint snapshots, not pixel or frame-by-frame approval: external fonts and analytics are blocked in this local comparison, so the React build may use substitute fonts. The experimental Carousel remains available in the Vue demo but not in the public docs routes, matching the reference's public registry.

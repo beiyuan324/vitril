@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { computed, shallowRef } from 'vue'
+import { computed, onMounted, onUnmounted, shallowRef } from 'vue'
 import {
  GlassActionButton, GlassAccordion, GlassBadge, GlassButton, GlassButtonGroup, GlassButtonGroupItem, GlassButtonGroupSeparator,
- GlassCard, GlassCarousel, GlassDateReel, GlassDialog, GlassInput, GlassMenu, GlassPopover, GlassSearch, GlassSelect,
+ GlassCard, GlassCarousel, GlassCounter, GlassDateReel, GlassDialog, GlassInput, GlassMenu, GlassPopover, GlassSearch, GlassSelect,
  GlassSlideToConfirm, GlassTabs, GlassToaster, Checkbox, RangeSlider, Switch, createToaster, sweepFrom, sweepPage,
 } from '../components/liquid-glass'
 import type { GlassMenuEntry } from '../components/liquid-glass/GlassMenu.vue'
@@ -32,7 +32,65 @@ function toastPromise(){
  void toaster.promise(wait,{loading:'Uploading photos…',success:{title:'Photos uploaded',description:'12 photos added to Summer trip'},error:'Upload failed'}).catch(()=>{})
 }
 const tabs=[{value:'day',label:'Day'},{value:'week',label:'Week'},{value:'month',label:'Month'}]
+const distance={day:8.4,week:52.1,month:214,year:2480} as const
+const rangeTabs=[...tabs,{value:'year',label:'Year'}]
+const layout=shallowRef('grid'),tool=shallowRef('select')
+const layouts={
+ list:{blocks:4,columns:'grid-cols-1',height:'h-6'},
+ grid:{blocks:6,columns:'grid-cols-3',height:'h-14'},
+ rows:{blocks:2,columns:'grid-cols-1',height:'h-14'},
+} as const
+const layoutTabs=[{value:'list',label:'List'},{value:'grid',label:'Grid'},{value:'rows',label:'Rows'}]
+const tools={
+ select:{label:'Select',tr:'Seç',hint:'Move, align and resize layers',trHint:'Katmanları taşı, hizala, boyutlandır'},
+ crop:{label:'Crop',tr:'Kırp',hint:'Trim frame to 16:9 or 4:5',trHint:'Kareyi 16:9 ya da 4:5 olarak kırp'},
+ text:{label:'Type',tr:'Yazı',hint:'Add heading or caption text',trHint:'Başlık ya da alt yazı ekle'},
+ layers:{label:'Layers',tr:'Katmanlar',hint:'Group, mask and reorder',trHint:'Grupla, maskele, yeniden sırala'},
+} as const
+const toolTabs=Object.entries(tools).map(([value,entry])=>({value,...entry}))
+const layoutState=computed(()=>layouts[layout.value as keyof typeof layouts])
+const toolState=computed(()=>tools[tool.value as keyof typeof tools])
+const icons:Record<string,string>={
+ list:'M8 6h13M8 12h13M8 18h13M3 6h1m-1 6h1m-1 6h1',
+ grid:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
+ rows:'M3 4h18v6H3zM3 14h18v6H3z',
+ select:'m4 3 15 10-7 1-3 7L4 3Z',
+ crop:'M6 2v14a2 2 0 0 0 2 2h14M2 6h14a2 2 0 0 1 2 2v14',
+ text:'M4 7V4h16v3m-8-3v16m-4 0h8',
+ layers:'m12 3 9 5-9 5-9-5 9-5ZM3 12l9 5 9-5M3 16l9 5 9-5',
+}
+const board=shallowRef('Spring launch'), boardName=shallowRef<HTMLInputElement>()
+const dialogOpen=shallowRef(false)
+const time=shallowRef(''),narrow=shallowRef(false)
+let narrowQuery:MediaQueryList|undefined, clockTimer:ReturnType<typeof setInterval>|undefined
+const syncNarrow=()=>{narrow.value=!!narrowQuery?.matches}
+const syncClock=()=>{time.value=new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',hourCycle:'h23'})}
+onMounted(()=>{
+ if(props.example==='glass-tabs-basic'){
+  narrowQuery=matchMedia('(max-width: 359px)')
+  syncNarrow()
+  narrowQuery.addEventListener('change',syncNarrow)
+ }
+ if(props.example==='glass-slide-to-confirm-mirror'){
+  syncClock()
+  clockTimer=setInterval(syncClock,1000)
+ }
+})
+onUnmounted(()=>{narrowQuery?.removeEventListener('change',syncNarrow);clearInterval(clockTimer)})
+function focusBoard(e:Event){
+ const field=boardName.value
+ if(!field)return
+ e.preventDefault()
+ field.focus({preventScroll:true})
+ field.select()
+}
+function renameBoard(){
+ if(!boardName.value)return
+ board.value=boardName.value.value.trim()
+ dialogOpen.value=false
+}
 const wait=()=>new Promise<void>(r=>setTimeout(r,400))
+const waitForSend=()=>new Promise<void>(r=>setTimeout(r,1400))
 const variant=(part:string)=>props.example.includes(part)
 const menu=computed<GlassMenuEntry[]>(()=>[
  {id:'edit',label:'Edit',shortcut:'⌘E',action:()=>label.value='Edit'},
@@ -47,7 +105,7 @@ function doTurn(){
 }
 </script>
 <template>
- <section class="relative grid min-h-56 place-items-center overflow-hidden rounded-2xl border border-border bg-[var(--stage)] p-6 sm:p-8" :class="turn&&'!bg-violet-200 dark:!bg-violet-950'">
+ <section class="bg-stage relative grid min-h-56 place-items-center overflow-hidden rounded-2xl border border-border bg-[var(--stage)] p-6 sm:p-8" :class="turn&&'!bg-violet-200 dark:!bg-violet-950'">
   <div v-if="slug==='button'&&(variant('props')||variant('pull')||variant('scrim'))" :class="['relative isolate flex w-full flex-wrap items-center justify-center gap-3 p-6',variant('scrim')&&'rounded-2xl bg-[linear-gradient(125deg,#132955,#6e2e92,#b6536b)]']">
    <template v-if="variant('props')">
     <GlassButton size="lg">Clear</GlassButton>
@@ -71,7 +129,37 @@ function doTurn(){
     <RouterLink v-if="variant('link')" to="/demo">Open demo</RouterLink><template v-else>{{saved?'Saved':'Save'}}</template>
   </GlassButton>
   <GlassActionButton v-else-if="slug==='action-button'" label="Publish" pending-label="Publishing…" success-label="Published" :on-action="wait" :reset-after="variant('reset')?1800:0"/>
-  <GlassTabs v-else-if="slug==='tabs'" v-model="view" :orientation="variant('vertical')?'vertical':'horizontal'" aria-label="Range" :options="tabs"/>
+  <div v-else-if="example==='glass-tabs-basic'" class="flex flex-col items-center gap-8">
+   <div class="text-center">
+    <p class="text-6xl font-semibold tracking-tight text-neutral-900 tabular-nums dark:text-white">
+     <GlassCounter :value="distance[view as keyof typeof distance]" locales="en-US"/><span class="ml-1.5 text-2xl font-medium text-neutral-500">km</span>
+    </p>
+    <p class="mt-2 text-sm text-neutral-600 dark:text-neutral-400">Distance this {{view}}</p>
+   </div>
+   <GlassTabs v-model="view" aria-label="Range" :size="narrow?'sm':'lg'" :options="rangeTabs"/>
+  </div>
+  <div v-else-if="example==='glass-tabs-icons'" class="flex max-w-full flex-col items-center gap-8">
+   <div aria-hidden="true" class="grid h-[120px] w-72 max-w-full content-start gap-2" :class="layoutState.columns">
+    <span v-for="i in layoutState.blocks" :key="i" class="rounded-lg bg-black/10 dark:bg-white/10" :class="layoutState.height"/>
+   </div>
+   <GlassTabs v-model="layout" aria-label="Layout" size="lg" :options="layoutTabs">
+    <template #option="{option}"><span class="flex items-center gap-1.5"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path :d="icons[option.value]"/></svg>{{option.label}}</span></template>
+   </GlassTabs>
+  </div>
+  <div v-else-if="example==='glass-tabs-vertical'" class="flex max-w-full items-center gap-3 sm:gap-8">
+   <GlassTabs v-model="tool" aria-label="Tools" orientation="vertical" size="lg" :options="toolTabs">
+    <template #option="{option}"><span class="flex items-center gap-1.5">
+     <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path :d="icons[option.value]"/></svg>
+     <span class="[&:lang(tr)]:hidden">{{option.label}}</span>
+     <span class="hidden [&:lang(tr)]:inline">{{tools[option.value as keyof typeof tools].tr}}</span>
+    </span></template>
+   </GlassTabs>
+   <div class="w-44 rounded-2xl bg-black/[0.04] p-4 dark:bg-white/[0.06]">
+    <p class="text-sm font-semibold text-neutral-900 dark:text-white"><span class="[&:lang(tr)]:hidden">{{toolState.label}}</span><span class="hidden [&:lang(tr)]:inline">{{toolState.tr}}</span></p>
+    <p class="mt-1 text-xs leading-relaxed text-neutral-500 dark:text-neutral-400"><span class="[&:lang(tr)]:hidden">{{toolState.hint}}</span><span class="hidden [&:lang(tr)]:inline">{{toolState.trHint}}</span></p>
+   </div>
+  </div>
+  <GlassTabs v-else-if="slug==='tabs'" v-model="view" aria-label="Range" :options="tabs"/>
   <template v-else-if="slug==='badge'">
    <div v-if="variant('tint')" class="relative flex h-32 w-full max-w-sm overflow-hidden rounded-xl">
     <div v-for="(entry,i) in badgeColors" :key="i" :class="['h-full flex-1',entry.style]" />
@@ -96,7 +184,24 @@ function doTurn(){
    </GlassCard>
    <GlassBadge v-else text="New" />
   </template>
-  <GlassSlideToConfirm v-else-if="slug==='slide-to-confirm'" :size="variant('compact')?'sm':'lg'" :mirror="variant('mirror')" label="Slide to confirm" pending-label="Sending…" success-label="Sent" :reset-after="2200" :on-confirm="wait" class="max-w-sm"/>
+  <div v-else-if="example==='glass-slide-to-confirm-mirror'" class="@container w-full max-w-2xl">
+   <div class="flex flex-col items-center gap-8 @lg:flex-row @lg:justify-between">
+    <div class="flex flex-col items-center @lg:items-start">
+     <p class="flex items-center gap-2 text-lg text-neutral-600 dark:text-neutral-400">
+      <svg aria-hidden="true" class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="13" r="7.5"/><path d="M12 8.5v5l3 1.5M5 3 2 6m17-3 3 3M6.5 19l-2 2m13-2 2 2"/></svg>
+      <span><span class="font-light">Time to</span> <span class="font-display">wake up</span></span>
+     </p>
+     <p class="mt-1 text-7xl font-semibold tracking-tight text-neutral-900 tabular-nums dark:text-white" :class="!time&&'invisible'">{{time||'00:00'}}</p>
+    </div>
+    <div class="flex w-full max-w-72 flex-col gap-3">
+     <button type="button" class="h-24 w-full cursor-pointer rounded-full bg-orange-500 text-xl font-semibold text-white transition-transform duration-150 outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2 motion-safe:active:scale-[0.97]">Snooze</button>
+     <GlassSlideToConfirm size="xl" :fill="false" mirror label="Slide to stop" success-label="Stopped" :reset-after="2600" :on-confirm="()=>{}" fill-class-name="bg-neutral-900 text-white dark:bg-white dark:text-neutral-900">
+      <template #icon><span class="size-7 rounded-md bg-current"/></template>
+     </GlassSlideToConfirm>
+    </div>
+   </div>
+  </div>
+  <GlassSlideToConfirm v-else-if="slug==='slide-to-confirm'" size="xl" label="Send" pending-label="Sending" success-label="Sent" :reset-after="2600" :on-confirm="waitForSend" class="max-w-64"/>
   <div v-else-if="slug==='card'&&variant('widgets')" class="grid w-full max-w-sm grid-cols-2 gap-3">
    <GlassCard class="flex aspect-square flex-col justify-between p-3 sm:p-4"><h3 class="font-semibold">Connectivity</h3><Switch v-model="widgetOn" label="Wi-Fi"/></GlassCard>
    <GlassCard class="flex aspect-square flex-col justify-between p-3 sm:p-4"><h3 class="font-semibold">Sound</h3><Checkbox v-model="checked" label="Alerts"/></GlassCard>
@@ -116,6 +221,21 @@ function doTurn(){
   </GlassMenu>
   <GlassMenu v-else-if="slug==='menu'||slug==='dropdown-menu'" label="Actions" :opening="slug==='menu'?'grow':variant('stretch')?'stretch':'morph'" :items="menu" :side="variant('sides')?'right':'bottom'"/>
   <GlassPopover v-else-if="slug==='popover'" label="Details"><h3 class="text-base font-semibold">Details</h3><p class="text-sm opacity-70">A small surface that opens from its own trigger.</p><template #close>Done</template></GlassPopover>
+  <div v-else-if="example==='glass-dialog-basic'" class="relative isolate flex h-[22rem] w-full max-w-xl items-center justify-center">
+   <div aria-hidden="true" class="pointer-events-none absolute left-1/2 top-1/2 -z-10 grid -translate-x-1/2 -translate-y-1/2 grid-cols-[repeat(13,40px)]">
+    <span v-for="i in 91" :key="i" class="size-10 border-l border-t border-black/10 dark:border-white/10" :style="{opacity:gridFade(i-1)}"/>
+   </div>
+   <GlassDialog v-model:open="dialogOpen" :trigger="board" trigger-size="lg" title="Rename Board" description="Everyone on the team will see the new name." @open-auto-focus="focusBoard">
+    <template #trigger-icon><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M13 6 18 11M4 20l4.5-1 11-11a2.8 2.8 0 0 0-4-4l-11 11L4 20Z"/></svg></template>
+    <form class="flex flex-col gap-4" @submit.prevent="renameBoard">
+     <input ref="boardName" name="name" aria-label="Board name" :value="board" required autocomplete="off" class="-mx-2 h-12 rounded-full bg-current/8 px-5 outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3291FF]"/>
+     <div class="flex justify-end gap-2.5">
+      <button type="button" class="h-12 cursor-pointer rounded-full bg-current/10 px-5 font-semibold" @click="dialogOpen=false">Cancel</button>
+      <button type="submit" class="h-12 cursor-pointer rounded-full bg-neutral-900 px-5 font-semibold text-white dark:bg-white dark:text-neutral-900">Save</button>
+     </div>
+    </form>
+   </GlassDialog>
+  </div>
   <GlassDialog v-else-if="slug==='dialog'" trigger="Open dialog" title="Save your changes?" description="Your changes will be available the next time you open this file." :alert="variant('alert')" :inline="variant('inline')"><template #close>Cancel</template><template v-if="variant('stack')" #footer><GlassDialog trigger="Details" title="Second pane"><template #close>Done</template></GlassDialog></template></GlassDialog>
   <GlassInput v-else-if="slug==='input'" v-model="input" aria-label="Website" placeholder="your-site"><template #start>https://</template><template #end>.com</template></GlassInput>
   <GlassSearch v-else-if="slug==='search'" label="Search" placeholder="Search people and places" :layers="[{value:'people',label:'People',items:[{value:'ada',label:'Ada Lovelace'}]},{value:'places',label:'Places',items:[{value:'tokyo',label:'Tokyo'}]}]" :on-action="x=>{label=x.label}"/>

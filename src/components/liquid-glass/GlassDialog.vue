@@ -10,8 +10,10 @@ import { SURFACE_CARD } from './glass-popup'
 import type { GlassOptics } from './glass-layer'
 const props=withDefaults(defineProps<{
  trigger:string;title:string;description?:string;alert?:boolean;modal?:boolean;inline?:boolean;dim?:number;tint?:number;blur?:number;optics?:GlassOptics
+ triggerSize?:'sm'|'md'|'lg'|'xl'
 }>(),{modal:true,dim:.3,tint:.6,blur:10.25})
 const open=defineModel<boolean>('open',{default:false})
+const emit=defineEmits<{openAutoFocus:[event:Event]}>()
 const parts=computed(()=>props.alert
   ? {root:AlertDialogRoot,trigger:AlertDialogTrigger,portal:AlertDialogPortal,overlay:AlertDialogOverlay,content:AlertDialogContent,title:AlertDialogTitle,desc:AlertDialogDescription,close:AlertDialogCancel}
   : {root:DialogRoot,trigger:DialogTrigger,portal:DialogPortal,overlay:DialogOverlay,content:DialogContent,title:DialogTitle,desc:DialogDescription,close:DialogClose})
@@ -22,10 +24,15 @@ function key(e:KeyboardEvent){if(e.metaKey && e.key==='.'){e.preventDefault();op
 </script>
 <template>
   <component :is="parts.root" v-model:open="open" v-bind="alert ? {} : {modal}">
-    <component :is="parts.trigger" as-child><GlassButton><slot name="trigger">{{trigger}}</slot></GlassButton></component>
+    <component :is="parts.trigger" as-child>
+      <GlassButton :size="triggerSize" icon-position="start">
+        <template v-if="$slots['trigger-icon']" #icon><slot name="trigger-icon"/></template>
+        <slot name="trigger">{{trigger}}</slot>
+      </GlassButton>
+    </component>
     <component :is="parts.portal" :disabled="inline">
       <component v-if="modal && dim>0" :is="parts.overlay" data-glass-skip :class="[inline?'absolute':'fixed','glass-vue-overlay inset-0 z-40']" :style="{background:'rgb(0 0 0 / '+Math.min(1,dim)+')'}" />
-      <component :is="parts.content" as-child @keydown="key">
+      <component :is="parts.content" as-child @keydown="key" @open-auto-focus="emit('openAutoFocus',$event)">
         <GlassCard data-glass-skip :tint="tint" :blur="blur" :optics="glass"
          :class="['glass-vue-dialog group/glass inset-0 z-50 m-auto flex h-fit max-h-[calc(100dvh-2rem)] flex-col gap-4 rounded-[38px] px-[22px] pt-[23px] pb-3.5 text-[15px] outline-none',inline?'absolute':'fixed',alert?'w-[min(20rem,calc(100%-2rem))]':'w-[min(28rem,calc(100%-2rem))]']">
           <span aria-hidden="true" class="pointer-events-none absolute inset-0 -z-[3] rounded-[inherit] shadow-[0_28px_70px_rgb(0_0_0/0.16)]" />

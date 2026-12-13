@@ -11,6 +11,14 @@ try{
  browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH??await packaged.executablePath(),args:packaged.args})
  const page=await browser.newPage({viewport:{width:1280,height:800},deviceScaleFactor:1,reducedMotion:'no-preference'})
  page.setDefaultTimeout(20000)
+ const renderer=await page.evaluate(()=>{
+  const gl=document.createElement('canvas').getContext('webgl2')
+  if(!gl)return null
+  const info=gl.getExtension('WEBGL_debug_renderer_info')
+  const name=info?gl.getParameter(info.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER)
+  gl.getExtension('WEBGL_lose_context')?.loseContext()
+  return name
+ })
  await page.addInitScript(()=>{
   window.glDraws=0
   const source=WebGL2RenderingContext.prototype,native=source.drawArrays
@@ -51,7 +59,7 @@ try{
  await page.mouse.move(0,0)
  await page.waitForTimeout(3500)
  data.push(await measure('30 cards, budgeted, static backdrop; no input'))
- const result={browser:await browser.version(),renderer:'SwiftShader',viewport:'1280×800, DPR 1',data,errors}
+ const result={browser:await browser.version(),renderer,device:'desktop/headless',viewport:'1280×800, DPR 1',data,errors}
  await writeFile('perf-demo-report.json',JSON.stringify(result,null,2)+'\n')
  console.log(JSON.stringify(result,null,2))
 }finally{await browser?.close();server.kill()}

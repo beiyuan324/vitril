@@ -32,28 +32,38 @@ function bindCards(){
     const i=Number((item.target as HTMLElement).dataset.sceneCard)
     if(item.isIntersecting)inBox.add(i);else inBox.delete(i)
    }
-   visibleCards.value=[...inBox].sort((a,b)=>a-b)
+   const next=[...inBox].sort((a,b)=>a-b)
+   const current=visibleCards.value
+   if(next.length!==current.length||next.some((id,i)=>id!==current[i]))visibleCards.value=next
  },{root,threshold:.65})
  for(const el of root.querySelectorAll('[data-scene-card]'))cardObserver.observe(el)
 }
 watch([dense,sceneVisible,fullGlass],bindCards,{flush:'post'})
-// One finite probe, only with the stress panel visible. If this particular device cannot keep up,
- // prefer tint over per-frame optical capture in the automatic mode. Full-glass is always explicit.
-watch([sceneVisible, motion, fullGlass],([visible,moving,full],_,clean)=>{
+// Probe each new density while visible. A device that keeps up at 8 cards can still fall
+// behind at 30. Full glass is always explicit and this probe never changes it.
+watch([sceneVisible, motion, fullGlass, dense],([visible,moving,full],_,clean)=>{
  if(!visible||!moving||full||paintBudgetTight.value)return
  let frames=0, slow=0, last=0, raf=0
+ const disarm=()=>{cancelAnimationFrame(raf);last=0}
+ function onVisibility(){
+  disarm()
+  if(!document.hidden && frames<24)raf=requestAnimationFrame(sample)
+ }
  const sample=(at:number)=>{
+   if(document.hidden){last=0;return}
    if(last){
     const dt=at-last
     frames++
     slow += dt>45 ? 1 : 0
    }
    last=at
-   if(slow>=3){paintBudgetTight.value=true;return}
+   if(slow>=3){paintBudgetTight.value=true;document.removeEventListener('visibilitychange',onVisibility);return}
    if(frames<24)raf=requestAnimationFrame(sample)
+   else document.removeEventListener('visibilitychange',onVisibility)
  }
- raf=requestAnimationFrame(sample)
- clean(()=>cancelAnimationFrame(raf))
+ document.addEventListener('visibilitychange',onVisibility)
+ onVisibility()
+ clean(()=>{disarm();document.removeEventListener('visibilitychange',onVisibility)})
 },{flush:'post'})
 function cardGlass(n:number){return fullGlass.value || activeCards.value.has(n)}
 function buttonGlass(n:number){return fullGlass.value || activeCards.value.has(n)&&n===visibleCards.value[0]}

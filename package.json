@@ -24,7 +24,8 @@
     "test:popups": "node scripts/popups-test.mjs",
     "test:carousel": "node scripts/carousel-test.mjs",
     "docs:exports": "node scripts/export-docs.mjs",
-    "check:readiness": "node scripts/check-readiness.mjs"
+    "check:readiness": "node scripts/check-readiness.mjs",
+    "test:upstream": "node scripts/upstream-parity.mjs"
   },
   "dependencies": {
     "@fontsource-variable/geist": "^5.3.1",
