@@ -3,7 +3,7 @@ import { computed, useAttrs } from 'vue'
 import { GlassLayer, type GlassMaterial, type GlassOptics } from './glass-layer'
 defineOptions({ inheritAttrs: false })
 const attrs = useAttrs()
-const props = withDefaults(defineProps<{ material?: GlassMaterial; tint?: number; blur?: number; live?: boolean; optics?: GlassOptics }>(), { material: 'clear', blur: 3 })
+const props = withDefaults(defineProps<{ material?: GlassMaterial; tint?: number; blur?: number; live?: boolean; renderGlass?:boolean; optics?: GlassOptics }>(), { material: 'clear', blur: 3, renderGlass: true })
 const dark = { tintColor: '#282828', tint: 0.62, borderColor: '#ffffff', borderAlpha: 0.45, outlineColor: '#000000', outlineAlpha: 0.17 }
 const optics = computed<GlassOptics>(() => ({
   bendMode: 'radial', borderColor: '#000000', borderAlpha: 0, borderWidth: .95,
@@ -23,7 +23,7 @@ const fallback = 'border border-transparent bg-white/(--glass-card-tint) text-ne
 </script>
 <template>
   <div v-bind="$attrs" data-glass-host :class="[!/(^|\s)!?rounded-/.test(String(attrs.class ?? '')) && 'rounded-[28px]', material === 'clear' && fallback]" :style="look">
-    <GlassLayer :material="material" :tint="tint ?? .85" :blur="blur" :live="live" :swell="false" :optics="optics" />
+    <GlassLayer v-if="renderGlass" :material="material" :tint="tint ?? .85" :blur="blur" :live="live" :swell="false" :optics="optics" />
     <span aria-hidden="true" class="pointer-events-none absolute inset-0 rounded-[inherit]" style="z-index:-2;box-shadow:0 16.5px 36px rgba(0,0,0,.08),0 26.4px 55.9px rgba(0,0,0,.08)" />
     <slot />
   </div>

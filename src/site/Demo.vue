@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, onScopeDispose, shallowRef } from 'vue'
+import { computed, nextTick, onMounted, onScopeDispose, shallowRef, watch } from 'vue'
 import {
  GlassActionButton, GlassAccordion, GlassBadge, GlassButton, GlassButtonGroup, GlassButtonGroupItem, GlassButtonGroupSeparator, GlassButtonGroupText,
  GlassCard, GlassCarousel, GlassCounter, GlassDateReel, GlassDialog, GlassDropdownMenu, GlassInput, GlassMenu, GlassPopover,
@@ -14,8 +14,32 @@ const view=shallowRef('week'), role=shallowRef<string|null>('editor'), title=sha
 const date=shallowRef('2026-12-14T09:30'), slide=shallowRef(0), accordion=shallowRef<string>()
 const message=shallowRef('就绪'), dark=shallowRef(false), motion=shallowRef(true), dense=shallowRef(false), quick=shallowRef(false)
 const webgl=shallowRef<boolean|null>(null)
-const scene=shallowRef<HTMLElement>(),sceneVisible=shallowRef(false)
-let sceneObserver:IntersectionObserver|undefined
+const scene=shallowRef<HTMLElement>(), scrollBox=shallowRef<HTMLElement>(),sceneVisible=shallowRef(false)
+const fullGlass=shallowRef(false), visibleCards=shallowRef<number[]>([])
+const cardLimit=computed(()=>dense.value?2:3)
+const activeCards=computed(()=>new Set(visibleCards.value.slice(0,cardLimit.value)))
+let sceneObserver:IntersectionObserver|undefined, cardObserver:IntersectionObserver|undefined
+const inBox=new Set<number>()
+function bindCards(){
+ cardObserver?.disconnect()
+ inBox.clear()
+ visibleCards.value=[]
+ const root=scrollBox.value
+ if(!root||!sceneVisible.value||fullGlass.value)return
+ cardObserver=new IntersectionObserver(entries=>{
+   for(const item of entries){
+    const i=Number((item.target as HTMLElement).dataset.sceneCard)
+    if(item.isIntersecting)inBox.add(i);else inBox.delete(i)
+   }
+   visibleCards.value=[...inBox].sort((a,b)=>a-b)
+ },{root,threshold:.65})
+ for(const el of root.querySelectorAll('[data-scene-card]'))cardObserver.observe(el)
+}
+watch([dense,sceneVisible,fullGlass],bindCards,{flush:'post'})
+function cardGlass(n:number){return fullGlass.value || activeCards.value.has(n)}
+function buttonGlass(n:number){return fullGlass.value || activeCards.value.has(n)&&n===visibleCards.value[0]}
+function cardLive(n:number){return motion.value&&sceneVisible.value&&(fullGlass.value?n<=3:n===visibleCards.value[0])}
+
 const changing=shallowRef(false), sweepControl=shallowRef<HTMLElement>(), opened=shallowRef(false)
 const toaster=createToaster()
 const latency=(ms=420)=>new Promise<void>(r=>setTimeout(r,ms))
@@ -73,7 +97,7 @@ onMounted(()=>{
    sceneObserver.observe(scene.value)
  }
 })
-onScopeDispose(()=>{sceneObserver?.disconnect();toaster.clear();setGlassTempo('default')})
+onScopeDispose(()=>{sceneObserver?.disconnect();cardObserver?.disconnect();toaster.clear();setGlassTempo('default')})
 </script>
 <template>
  <main lang="zh-Hans" class="mx-auto max-w-[1220px] border-x border-border">
@@ -180,15 +204,18 @@ onScopeDispose(()=>{sceneObserver?.disconnect();toaster.clear();setGlassTempo('d
     <div class="relative overflow-hidden rounded-[26px] border border-border p-4 sm:p-6" ref="scene" data-showcase-scene>
      <div class="aurora-ribbon pointer-events-none absolute inset-[-25%] opacity-55 dark:opacity-40" :class="motion && sceneVisible && 'aurora-run'" aria-hidden="true" />
      <div class="relative mb-5 flex flex-wrap items-center justify-between gap-3">
-       <div><h3 class="font-display text-2xl">动态背景 × 嵌套滚动 × 高密度</h3><p class="mt-1 text-sm text-muted-foreground">静止玻璃和实时折射混排；可把密度切到 30 张卡片。</p></div>
+       <div><h3 class="font-display text-2xl">动态背景 × 嵌套滚动 × 高密度</h3><p class="mt-1 text-sm text-muted-foreground">流畅模式只给少量可见卡片做实时折射。切到全折射可测试 GPU 上限。</p></div>
+       <div class="flex flex-wrap gap-2">
        <GlassButton :aria-pressed="dense" @click="dense=!dense">密度：{{dense?'30':'8'}}</GlassButton>
+       <GlassButton :aria-pressed="fullGlass" @click="fullGlass=!fullGlass">{{fullGlass?'全折射':'流畅模式'}}</GlassButton>
+       </div>
      </div>
-     <div class="relative max-h-[28rem] overflow-auto rounded-[20px] border border-white/35 p-3 overscroll-contain" aria-label="渲染压力滚动区">
-       <div class="sticky top-0 z-10 mb-3"><GlassCard :live="motion && sceneVisible" class="rounded-[20px] p-3"><GlassTabs v-model="view" aria-label="Scene range" :options="tabs" /></GlassCard></div>
+     <div ref="scrollBox" class="relative max-h-[28rem] overflow-auto rounded-[20px] border border-white/35 p-3 overscroll-contain" aria-label="渲染压力滚动区">
+       <div class="sticky top-0 z-10 mb-3"><GlassCard :live="motion && sceneVisible && fullGlass" :render-glass="fullGlass" class="rounded-[20px] p-3"><GlassTabs v-model="view" aria-label="Scene range" :options="tabs" /></GlassCard></div>
        <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-         <GlassCard v-for="n in gapCards" :key="n" :live="motion&&sceneVisible&&n<=3" :tint=".72" class="min-h-28 rounded-[20px] p-3">
+         <GlassCard v-for="n in gapCards" :key="n" :data-scene-card="n" :render-glass="cardGlass(n)" :live="cardLive(n)" :tint=".72" class="min-h-28 rounded-[20px] p-3">
            <p class="font-mono text-caption opacity-70">LAYER / {{String(n).padStart(2,'0')}}</p>
-           <GlassButton size="sm" class="mt-3" :pull="n%2===0" @click="say('Layer '+n)">Layer {{n}}</GlassButton>
+           <GlassButton size="sm" class="mt-3" :render-glass="buttonGlass(n)" :pull="n%2===0" @click="say('Layer '+n)">Layer {{n}}</GlassButton>
          </GlassCard>
        </div>
      </div>

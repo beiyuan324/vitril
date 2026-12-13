@@ -7,8 +7,8 @@ defineOptions({ inheritAttrs: false })
 const props = withDefaults(defineProps<{
   material?: GlassMaterial; size?: 'sm'|'md'|'lg'|'xl'; iconPosition?: 'start'|'end';
   tint?: number; pull?: boolean; asChild?: boolean; tempo?: GlassTempo; type?: 'button'|'submit'|'reset';
-  disabled?: boolean; action?: (event: MouseEvent) => void | Promise<unknown>;
-}>(), { material: 'clear', size: 'md', iconPosition: 'end', pull: true, type: 'button' })
+  disabled?: boolean; renderGlass?: boolean; action?: (event: MouseEvent) => void | Promise<unknown>;
+}>(), { material: 'clear', size: 'md', iconPosition: 'end', pull: true, type: 'button', renderGlass: true })
 const slots = useSlots(), attrs = useAttrs()
 const pending = shallowRef(false)
 const sizes = {
@@ -35,7 +35,7 @@ async function invoke(e: MouseEvent) {
 const blocked = computed(() => props.disabled || pending.value)
 function decorated(label: () => any) {
   return [
-    h(GlassLayer, { material: props.material, tint: props.tint, pull: props.pull }),
+    props.renderGlass ? h(GlassLayer, { material: props.material, tint: props.tint, pull: props.pull }) : null,
     slots.icon && props.iconPosition === 'start' ? h(GlassSwap, null, { default: slots.icon }) : null,
     h(GlassSwap, null, { default: label }),
     slots.icon && props.iconPosition === 'end' ? h(GlassSwap, null, { default: slots.icon }) : null,
@@ -63,7 +63,7 @@ const AsChild = () => child()
   <button v-else v-bind="$attrs" :class="classes()" data-glass-host :data-glass-tempo="tempo"
     :type="type" :disabled="disabled" :aria-disabled="pending || undefined" :aria-busy="pending || undefined"
     @click.capture="invoke">
-    <GlassLayer :material="material" :tint="tint" :pull="pull" />
+    <GlassLayer v-if="renderGlass" :material="material" :tint="tint" :pull="pull" />
     <GlassSwap v-if="$slots.icon && iconPosition === 'start'"><slot name="icon" /></GlassSwap>
     <GlassSwap><slot /></GlassSwap>
     <GlassSwap v-if="$slots.icon && iconPosition === 'end'"><slot name="icon" /></GlassSwap>

@@ -12,7 +12,14 @@ try{
  await page.getByRole('heading',{name:'液态玻璃实验台'}).waitFor({timeout:12000})
  await page.getByRole('heading',{name:/渲染压力场景/}).waitFor()
  await page.getByRole('button',{name:'密度：8',exact:true}).click()
- assert.equal(await page.locator('[data-showcase-scene]').getByRole('button',{name:/^Layer \d+$/}).count(),30)
+ const scene=page.locator('[data-showcase-scene]')
+ assert.equal(await scene.getByRole('button',{name:/^Layer \d+$/}).count(),30)
+ if(await scene.getByRole('button',{name:'流畅模式',exact:true}).count()){
+  assert.ok(await scene.locator('canvas').count()<=6)
+  await scene.getByRole('button',{name:'流畅模式',exact:true}).click()
+  assert.ok(await scene.locator('canvas').count()>=30)
+  await scene.getByRole('button',{name:'全折射',exact:true}).click()
+ }
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true)
  assert.deepEqual(errors,[])
  assert.deepEqual(remote,[])

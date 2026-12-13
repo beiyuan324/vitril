@@ -21,7 +21,7 @@ try{
  await page.goto(url+'/demo',{waitUntil:'domcontentloaded'})
  const scene=page.locator('[data-showcase-scene]')
  await scene.scrollIntoViewIfNeeded()
- await page.waitForTimeout(700)
+ await page.waitForTimeout(2000)
  async function measure(name){
   const m=await page.evaluate(()=>new Promise(resolve=>{
    const out=[], begin=performance.now(), draws=window.glDraws
@@ -36,16 +36,21 @@ try{
   const sorted=m.frames.toSorted((a,b)=>a-b)
   return {name,frames:sorted.length,p95ms:+(sorted[Math.max(0,Math.ceil(sorted.length*.95)-1)]??0).toFixed(1),over33ms:sorted.filter(x=>x>33.4).length,draws:m.draws}
  }
- const data=[await measure('8 cards, in view, moving backdrop')]
+ const data=[await measure('8 cards, moving backdrop, budgeted live rendering')]
  await page.getByRole('button',{name:'密度：8',exact:true}).click()
  await page.mouse.move(0,0)
- await page.waitForTimeout(800)
- data.push(await measure('30 cards, in view, moving backdrop'))
+ await page.waitForTimeout(2000)
+ data.push(await measure('30 cards, moving backdrop, budgeted live rendering'))
+ await page.getByRole('button',{name:'流畅模式',exact:true}).click()
+ await page.mouse.move(0,0)
+ await page.waitForTimeout(3000)
+ data.push(await measure('30 cards, moving backdrop, full glass'))
+ await page.getByRole('button',{name:'全折射',exact:true}).click()
  await page.getByRole('button',{name:'背景动画：开',exact:true}).click()
  await scene.scrollIntoViewIfNeeded()
  await page.mouse.move(0,0)
- await page.waitForTimeout(1000)
- data.push(await measure('30 cards, in view, static backdrop; no input'))
+ await page.waitForTimeout(3500)
+ data.push(await measure('30 cards, budgeted, static backdrop; no input'))
  const result={browser:await browser.version(),renderer:'SwiftShader',viewport:'1280×800, DPR 1',data,errors}
  await writeFile('perf-demo-report.json',JSON.stringify(result,null,2)+'\n')
  console.log(JSON.stringify(result,null,2))

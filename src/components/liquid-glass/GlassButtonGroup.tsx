@@ -2,6 +2,7 @@ import { cloneVNode, computed, defineComponent, inject, onScopeDispose, provide,
 import { ToolbarButton, ToolbarRoot, ToolbarSeparator } from 'reka-ui'
 import { GlassLayer, followGlass, type GlassMaterial } from './glass-layer'
 import { GlassSwap } from './GlassSwap'
+import GlassReveal from './GlassReveal.vue'
 import { GlassPopupAnchor, GlassPopupContext } from './glass-popup'
 import type { GlassTempo } from './engine'
 type Size='sm'|'md'|'lg'
@@ -66,7 +67,7 @@ export const GlassButtonGroupItem=defineComponent({
    const fingers=reading?{onPointerenter:(e:PointerEvent)=>turn(e,true),onPointerleave:(e:PointerEvent)=>turn(e,false,e.pointerType==='touch'?1200:0),
     onFocus:(e:FocusEvent)=>{if((e.currentTarget as Element)?.matches(':focus-visible'))turn(e,true)},onBlur:(e:FocusEvent)=>turn(e,false)}:{}
    return <Frame {...controls} {...fingers} type={props.type}>{reading?
-    <span class="inline-flex items-center">{slots.default?.()}<span aria-hidden="true" class="grid overflow-hidden transition-[grid-template-columns,opacity] duration-[320ms]" style={{gridTemplateColumns:open.value?'1fr':'0fr',opacity:open.value?1:0}}><span class="min-w-0"><span class="ps-[var(--glass-gap)]">{props.reveal}</span></span></span></span>
+    <GlassReveal word={props.reveal ?? ''} shown={open.value} keep v-slots={slots}/>
      : <GlassSwap v-slots={slots}/>}</Frame>
   }
  },
