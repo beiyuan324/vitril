@@ -11,3 +11,30 @@ export function daysIn(y:number,m:number){
  d.setUTCFullYear(y,m,0)
  return d.getUTCDate()
 }
+
+import type {InjectionKey} from 'vue'
+type Tick=(seconds:number)=>boolean
+export function makeReelClock(){
+ const moving=new Map<object,Tick>()
+ let raf=0, previous=0
+ function work(now:number){
+  raf=0
+  const dt=Math.min(.05,Math.max(0,(now-previous)/1000))
+  previous=now
+  for(const [key,tick] of moving){
+   if(!tick(dt)&&moving.get(key)===tick)moving.delete(key)
+  }
+  if(moving.size&&!raf)raf=requestAnimationFrame(work)
+ }
+ return {
+  run(key:object,tick:Tick){
+   moving.set(key,tick)
+   if(!raf){previous=performance.now();raf=requestAnimationFrame(work)}
+  },
+  stop(key?:object){
+   if(key)moving.delete(key);else moving.clear()
+   if(!moving.size&&raf){cancelAnimationFrame(raf);raf=0}
+  }
+ }
+}
+export const ReelClock : InjectionKey<ReturnType<typeof makeReelClock>> = Symbol('Liquid Glass date-reel clock')

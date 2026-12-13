@@ -17,11 +17,11 @@ const sizes = {
   lg: 'h-12 gap-2 px-6 text-[15px] [&_svg]:size-[18px]',
   xl: 'h-16 gap-2.5 px-8 text-lg [&_svg]:size-5',
 }
-const fallback = 'border border-black/10 bg-white/60 text-neutral-900 shadow-sm backdrop-blur-md dark:border-white/15 dark:bg-white/10 dark:text-white data-[glass-tone=dark]:text-white data-[glass-tone=light]:text-neutral-900'
+const fallback = 'border border-black/10 bg-white/60 text-neutral-900 shadow-sm dark:border-white/15 dark:bg-white/10 dark:text-white data-[glass-tone=dark]:text-white data-[glass-tone=light]:text-neutral-900'
 const base = 'inline-flex shrink-0 cursor-pointer items-center justify-center font-semibold whitespace-nowrap select-none outline-none focus-visible:ring-2 focus-visible:ring-[#3291FF] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-40 aria-disabled:opacity-40 [&_svg]:shrink-0'
 function classes(extra?: unknown) {
   const own = [attrs.class, extra].flat().join(' ')
-  return [base, /(^|\s)!?rounded-/.test(own) ? '' : 'rounded-full', sizes[props.size], props.material === 'clear' && fallback]
+  return [base, /(^|\s)!?rounded-/.test(own) ? '' : 'rounded-full', sizes[props.size], props.material === 'clear' && fallback, props.material === 'clear' && props.renderGlass && 'backdrop-blur-md']
 }
 async function invoke(e: MouseEvent) {
   if (pending.value || props.disabled) { e.preventDefault(); return }

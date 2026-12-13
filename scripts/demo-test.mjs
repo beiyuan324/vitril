@@ -56,7 +56,7 @@ try{
  await p.getByRole('button',{name:'外观',exact:true}).click()
  await p.getByText('带半透明背景、键盘导航和动态高度的内容。',{exact:true}).waitFor()
  const minute=p.getByRole('spinbutton',{name:'Minute'})
- await minute.press('ArrowDown')
+ await minute.press('ArrowUp')
  assert.equal(await minute.getAttribute('aria-valuetext'),'35')
  await p.getByRole('button',{name:'Next slide',exact:true}).click()
  assert.equal(await p.getByRole('radio',{name:'Mist',exact:true}).getAttribute('aria-checked'),'true')

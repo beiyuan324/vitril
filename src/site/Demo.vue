@@ -213,7 +213,7 @@ onScopeDispose(()=>{sceneObserver?.disconnect();cardObserver?.disconnect();toast
      <div ref="scrollBox" class="relative max-h-[28rem] overflow-auto rounded-[20px] border border-white/35 p-3 overscroll-contain" aria-label="渲染压力滚动区">
        <div class="sticky top-0 z-10 mb-3"><GlassCard :live="motion && sceneVisible && fullGlass" :render-glass="fullGlass" class="rounded-[20px] p-3"><GlassTabs v-model="view" aria-label="Scene range" :options="tabs" /></GlassCard></div>
        <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-         <GlassCard v-for="n in gapCards" :key="n" :data-scene-card="n" :render-glass="cardGlass(n)" :live="cardLive(n)" :tint=".72" class="min-h-28 rounded-[20px] p-3">
+         <GlassCard v-for="n in gapCards" :key="n" :data-scene-card="n" :render-glass="cardGlass(n)" backdrop="[data-showcase-scene]" except="[data-scene-card]" :live="cardLive(n)" :tint=".72" class="min-h-28 rounded-[20px] p-3">
            <p class="font-mono text-caption opacity-70">LAYER / {{String(n).padStart(2,'0')}}</p>
            <GlassButton size="sm" class="mt-3" :render-glass="buttonGlass(n)" :pull="n%2===0" @click="say('Layer '+n)">Layer {{n}}</GlassButton>
          </GlassCard>

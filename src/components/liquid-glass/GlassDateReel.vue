@@ -1,15 +1,26 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onMounted, onScopeDispose, provide, shallowRef } from 'vue'
 import DateReelWheel from './DateReelWheel.vue'
-import { daysIn,pad2 } from './date-reel'
+import { daysIn, makeReelClock, pad2, ReelClock } from './date-reel'
+const clock=makeReelClock()
+provide(ReelClock,clock)
+onScopeDispose(()=>clock.stop())
 type Mode='datetime'|'date'|'time'
 type Parts={year:number;month:number;day:number;hour:number;minute:number}
 const props=withDefaults(defineProps<{mode?:Mode;defaultValue?:string;min?:string;max?:string;hourCycle?:12|24;locale?:string;minuteStep?:1|5|10|15|30;intro?:boolean;disabled?:boolean;readOnly?:boolean;name?:string;form?:string;required?:boolean}>(),
  {mode:'datetime',minuteStep:1,intro:true})
 const model=defineModel<string|null>()
 const seed=new Date()
+seed.setMinutes(Math.round(seed.getMinutes()/props.minuteStep)*props.minuteStep,0,0)
 const now={year:seed.getFullYear(),month:seed.getMonth()+1,day:seed.getDate(),hour:seed.getHours(),minute:seed.getMinutes()}
-const locale=computed(()=>props.locale || (typeof document==='undefined'?'en':document.documentElement.lang || 'en'))
+const docLang=shallowRef(typeof document==='undefined'?'en':document.documentElement.lang||'en')
+let language:MutationObserver|undefined
+onMounted(()=>{
+ language=new MutationObserver(()=>docLang.value=document.documentElement.lang||'en')
+ language.observe(document.documentElement,{attributes:true,attributeFilter:['lang']})
+})
+onScopeDispose(()=>language?.disconnect())
+const locale=computed(()=>props.locale||docLang.value)
 const twelve=computed(()=>props.hourCycle===12 || props.hourCycle!==24 && new Intl.DateTimeFormat(locale.value,{hour:'numeric'}).resolvedOptions().hour12===true)
 function decode(value?:string|null):Parts{
  const m=value?.match(/^(?:(\d{4})-(\d{2})-(\d{2}))?(?:T)?(?:(\d{2}):(\d{2}))?$/)
@@ -61,10 +72,10 @@ function change(id:Reel['id'],index:number){
 }
 </script>
 <template>
-  <div role="group" class="relative inline-flex max-w-full overflow-x-auto px-2" aria-label="Date and time">
-    <div aria-hidden="true" class="pointer-events-none absolute inset-x-1 top-1/2 h-9 -translate-y-1/2 rounded-full bg-current/8" />
+  <div role="group" class="relative isolate inline-flex max-w-full overflow-x-auto px-2" aria-label="Date and time">
+    <div aria-hidden="true" class="pointer-events-none absolute inset-x-1 top-1/2 z-[1] h-9 -translate-y-1/2 rounded-xl bg-black/[0.05] dark:bg-white/[0.1]" />
     <DateReelWheel v-for="(r,i) in reels" :key="r.id" :label="r.label" :entries="r.entries" :value="Math.max(0,r.index)" :loop="r.loop"
-      :order="i" :intro="intro" :disabled="disabled" :read-only="readOnly" @change="change(r.id,$event)" />
+      :order="i" :year="r.id==='year'" :minute-step="r.id==='minute'?minuteStep:1" :intro="intro" :disabled="disabled" :read-only="readOnly" @change="change(r.id,$event)" />
     <input v-if="name" type="hidden" :form="form" :name="name" :disabled="disabled" :value="model ?? encode(state)" />
   </div>
 </template>

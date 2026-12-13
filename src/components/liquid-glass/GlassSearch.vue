@@ -2,126 +2,260 @@
 import { computed, nextTick, onScopeDispose, shallowRef, useId, watch } from 'vue'
 import { GlassLayer, useGlassTempo, type GlassMaterial, type GlassOptics } from './glass-layer'
 import { getGlassEngine, stepSpring, type GlassTempo, type Spring } from './engine'
-export type SearchItem={value:string;label:string;keywords?:string[];disabled?:boolean}
-export type SearchLayer={value:string;label:string;items?:SearchItem[];search?:(query:string,signal:AbortSignal)=>Promise<SearchItem[]>}
-const props=withDefaults(defineProps<{
+
+export type SearchItem = {value:string;label:string;description?:string;keywords?:string[];disabled?:boolean}
+export type SearchLayer = {value:string;label:string;items?:SearchItem[];search?:(query:string,signal:AbortSignal)=>Promise<SearchItem[]>}
+type Row = {key:string;item:SearchItem;layer:SearchLayer;score:number}
+const props = withDefaults(defineProps<{
  layers:SearchLayer[];label:string;placeholder?:string;onAction?:(item:SearchItem,layer:SearchLayer)=>unknown;defaultLayer?:string|null;
- layersAfter?:number;empty?:string;limit?:number;material?:GlassMaterial;tint?:number;blur?:number;optics?:GlassOptics;tempo?:GlassTempo
-}>(),{layersAfter:2000,limit:50,material:'clear',tint:.74,blur:3.5,empty:'No results'})
-const emit=defineEmits<{queryChange:[query:string];layerChange:[layer:string|null]}>()
-const query=shallowRef(''), layerValue=shallowRef<string|null>(props.defaultLayer ?? null), hot=shallowRef(false), focused=shallowRef(false)
-const apart=shallowRef(false), pending=shallowRef(false), dismissed=shallowRef(false), active=shallowRef(0)
-const remote=shallowRef<Record<string,SearchItem[]>>({}), loading=shallowRef(false)
-const host=shallowRef<HTMLDivElement>(), body=shallowRef<HTMLDivElement>(), field=shallowRef<HTMLInputElement>()
-const listId=useId(), normalize=(s:string)=>s.trim().normalize('NFD').replace(/\p{Diacritic}/gu,'').toLocaleLowerCase()
+ layersAfter?:number;arrive?:boolean;empty?:string;limit?:number;material?:GlassMaterial;tint?:number;blur?:number;optics?:GlassOptics;tempo?:GlassTempo
+}>(), {layersAfter:2000,limit:50,material:'clear',tint:.74,blur:3.5,empty:'No results'})
+const emit = defineEmits<{queryChange:[query:string];layerChange:[layer:string|null]}>()
+const query = shallowRef(''), layerValue = shallowRef<string|null>(props.defaultLayer ?? null)
+const hovered = shallowRef(false), focused = shallowRef(false), rested = shallowRef(false), melting = shallowRef(false)
+const pending = shallowRef<string|null>(null), active = shallowRef(0), waiting = shallowRef(0)
+const remote = shallowRef<Record<string,SearchItem[]>>({})
+const host = shallowRef<HTMLDivElement>(), clip = shallowRef<HTMLDivElement>(), body = shallowRef<HTMLDivElement>()
+const field = shallowRef<HTMLInputElement>(), textRoom = shallowRef<HTMLDivElement>(), sizer = shallowRef<HTMLSpanElement>()
+const width = shallowRef(0), bodyHeight = shallowRef(0), flow = shallowRef(0)
+const listId=useId(), normalize=(s:string)=>s.normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/ı/g,'i').toLowerCase()
 const selected=computed(()=>props.layers.find(x=>x.value===layerValue.value))
 const targets=computed(()=>selected.value ? [selected.value] : props.layers)
-const term=computed(()=>normalize(query.value))
-const open=computed(()=>!!term.value && !dismissed.value)
-const showResults=shallowRef(false)
-const layers=computed(()=>props.layers.slice(0,4))
+const looking=computed(()=>!!query.value || !!selected.value)
+const term=computed(()=>normalize(query.value.trim()))
+const loading=computed(()=>waiting.value>0)
 const tempo=useGlassTempo(()=>props.tempo)
 const surface=computed<GlassOptics>(()=>({outlineColor:'#000000',outlineAlpha:.13,outlineWidth:.85,inner:.25,reflection:.25,caustic:.25,rim:.75,mirror:.25,saturation:2,shadow:1.74,shadowSoftness:4.17,shadowOffset:1.82,shadowFlush:true,...props.optics}))
-function rank(label:string, words:string[]=[]){
-  const q=term.value,l=normalize(label)
-  if(l===q)return 4
-  if(l.startsWith(q))return 3
-  if(l.includes(q))return 2
-  return words.some(k=>normalize(k).includes(q)) ? 1 : 0
+const rowClass='flex min-h-11 cursor-pointer items-center gap-3 rounded-2xl px-2.5 py-1.5 outline-none select-none data-[disabled]:cursor-not-allowed data-[disabled]:opacity-40 data-[highlighted]:bg-current/10 data-[pending]:opacity-60'
+const focusStyle={
+ opacity:'clamp(0, (var(--glass-drop-out, 1) - .7) / .29, 1)',
+ scale:'calc(.4 + .6 * clamp(0, (var(--glass-drop-out, 1) - .7) / .29, 1))',
+ filter:'blur(calc(7px * (1 - clamp(0, (var(--glass-drop-out, 1) - .7) / .29, 1))))',
 }
-const rows=computed(()=>targets.value.flatMap(layer=>{
-  const seen=new Set<string>()
-  const primary=(layer.items??[]).map(item=>({layer,item,score:rank(item.label,item.keywords),key:layer.value+':'+item.value})).filter(x=>{if(!x.score)return false;seen.add(x.item.value);return true})
-  return primary.concat((remote.value[layer.value]??[]).filter(i=>!seen.has(i.value)).map(item=>({layer,item,score:rank(item.label,item.keywords),key:layer.value+':'+item.value})))
-}).sort((a,b)=>b.score-a.score).slice(0,props.limit))
-watch([term,targets], ([q,current],_,cleanup)=>{
-  remote.value={};active.value=0
-  const ctrl=new AbortController()
-  cleanup(()=>ctrl.abort())
-  const jobs=q ? current.filter(x=>x.search) : []
-  loading.value=jobs.length>0
-  const requests=jobs.map(x=>Promise.resolve().then(()=>x.search!(query.value,ctrl.signal)).then(result=>{
-    if(!ctrl.signal.aborted) remote.value={...remote.value,[x.value]:result}
-  }))
-  if(requests.length) void Promise.allSettled(requests).then(()=>{if(!ctrl.signal.aborted) loading.value=false})
-},{flush:'post'})
-watch([hot,focused,term,layerValue],([over,focus,q,layer],_,cleanup)=>{
-  if(q || layer || (!over&&!focus)){apart.value=false;return}
-  const id=setTimeout(()=>apart.value=true,props.layersAfter);cleanup(()=>clearTimeout(id))
+function rank(item:SearchItem, typed:string) {
+ if(!typed)return 1
+ const label=normalize(item.label)
+ if(label.startsWith(typed))return 5
+ if(label.split(/[\s\-_./]+/).some(word=>word.startsWith(typed)))return 4
+ if(label.includes(typed))return 3
+ if(item.keywords?.some(k=>normalize(k).includes(typed)))return 2
+ return 0
+}
+const results = computed(()=>{
+ const found:Row[]=[], answered=new Set<SearchLayer>(), seen=new Set<string>()
+ if(!looking.value)return {rows:found,answered}
+ for(const layer of targets.value){
+  const local=(layer.items??[]).map(item=>({item,score:rank(item,term.value)}))
+  const sent=(remote.value[layer.value]??[]).map(item=>({item,score:Math.max(1,rank(item,term.value))}))
+  for(const {item,score} of [...local,...sent]){
+   const key=layer.value+':'+item.value
+   if(!score||seen.has(key))continue
+   seen.add(key);found.push({key,item,layer,score});answered.add(layer)
+  }
+ }
+ return {rows:found.sort((a,b)=>b.score-a.score).slice(0,Math.max(1,props.limit)),answered}
 })
-watch(query,(q)=>{dismissed.value=false;emit('queryChange',q)})
-function pick(value:string|null){layerValue.value=value;apart.value=false;active.value=0;emit('layerChange',value);field.value?.focus()}
+const rows=computed(()=>results.value.rows)
+const chips=computed(()=>selected.value ? [] : props.layers.filter(l=>results.value.answered.has(l)))
+const open=computed(()=>looking.value && (rows.value.length>0 || !loading.value))
+const showResults=shallowRef(false)
+const last = shallowRef<{rows:Row[];chips:SearchLayer[];root:boolean;empty:boolean}>({rows:[],chips:[],root:true,empty:false})
+const shown=computed(()=>open.value ? {rows:rows.value,chips:chips.value,root:!selected.value,empty:!loading.value&&!rows.value.length} : last.value)
+const top=computed(()=>rows.value[0])
+const completion=computed(()=>{
+ const best=top.value?.item.label,t=query.value
+ return best && t && t.length<32 && best.length>t.length && normalize(best.slice(0,t.length))===normalize(t) ? best.slice(t.length) : ''
+})
+const droplets=computed(()=>{
+ const fit=Math.min(4,Math.floor((width.value-120)/56))
+ return props.layers.length>1 && fit>1 ? props.layers.slice(0,fit) : []
+})
+const waitable=computed(()=>(focused.value||hovered.value)&&!looking.value&&droplets.value.length>0)
+const apart=computed(()=>waitable.value && rested.value)
+watch(waitable,(ok,_,clean)=>{
+ rested.value=false
+ if(ok){const id=setTimeout(()=>rested.value=true,Math.max(0,props.layersAfter));clean(()=>clearTimeout(id))}
+},{immediate:true})
+watch(apart,(out,was,clean)=>{
+ if(out || !was){melting.value=false;return}
+ melting.value=true
+ const id=setTimeout(()=>melting.value=false,91)
+ clean(()=>clearTimeout(id))
+},{flush:'sync'})
+watch([query,targets,looking],([typed,current,searching],_,cleanup)=>{
+ active.value=0
+ if(!searching){remote.value={};waiting.value=0;return}
+ const ctrl=new AbortController()
+ cleanup(()=>ctrl.abort())
+ const jobs=current.filter(l=>l.search)
+ waiting.value=jobs.length
+ for(const layer of jobs)void Promise.resolve().then(()=>layer.search!(typed,ctrl.signal))
+  .then(result=>{if(!ctrl.signal.aborted)remote.value={...remote.value,[layer.value]:result}},()=>{})
+  .finally(()=>{if(!ctrl.signal.aborted)waiting.value--})
+},{immediate:true})
+watch(query,q=>emit('queryChange',q))
+watch(rows,current=>{if(!current[active.value]||current[active.value].item.disabled)active.value=Math.max(0,current.findIndex(r=>!r.item.disabled))})
+watch([host,body,textRoom,sizer],([h,b,r,s],_,cleanup)=>{
+ if(!h)return
+ const measure=()=>{
+  width.value=h.offsetWidth
+  bodyHeight.value=b?.offsetHeight??0
+  flow.value=r&&s&&s.offsetWidth>r.clientWidth+.5?s.offsetWidth:0
+ }
+ const observer=new ResizeObserver(measure)
+ for(const el of [h,b,r,s])if(el)observer.observe(el)
+ measure()
+ cleanup(()=>observer.disconnect())
+},{flush:'post'})
+function pick(value:string|null){
+ layerValue.value=value;active.value=0;emit('layerChange',value)
+ field.value?.focus({preventScroll:true})
+}
 async function choose(i:number){
-  const row=rows.value[i]
-  if(!row || row.item.disabled || pending.value)return
-  pending.value=true
-  try {await props.onAction?.(row.item,row.layer); query.value=''} finally {pending.value=false}
+ const row=rows.value[i]
+ if(!row || row.item.disabled || pending.value)return
+ pending.value=row.key
+ try {await props.onAction?.(row.item,row.layer);query.value=''}
+ catch { /* Keep the failed query so it can be retried. */ }
+ finally {pending.value=null}
 }
 function key(e:KeyboardEvent){
-  if(e.key==='Escape'){dismissed.value=true;return}
-  if(!open.value)return
-  if(e.key==='Enter'){e.preventDefault();void choose(active.value);return}
-  if(e.key!=='ArrowDown'&&e.key!=='ArrowUp')return
-  e.preventDefault()
-  const n=rows.value.length
-  for(let attempts=0;attempts<n;attempts++){
-    active.value=(active.value+(e.key==='ArrowDown'?1:-1)+n)%n
-    if(!rows.value[active.value]?.item.disabled)break
-  }
-  void nextTick(()=>document.getElementById(listId+'-'+active.value)?.scrollIntoView({block:'nearest'}))
+ if(e.isComposing)return
+ const input=e.currentTarget as HTMLInputElement
+ const atEnd=input.selectionStart===query.value.length&&input.selectionEnd===query.value.length
+ if(completion.value&&top.value&&((e.key==='Tab'&&!e.shiftKey)||(e.key==='ArrowRight'&&atEnd))){
+  e.preventDefault();query.value=top.value.item.label;return
+ }
+ if(e.key==='Backspace'&&!query.value&&selected.value){e.preventDefault();pick(null);return}
+ if(e.key==='Escape'&&looking.value){
+  e.preventDefault();e.stopPropagation()
+  if(query.value)query.value='';else pick(null)
+  return
+ }
+ if(!open.value)return
+ if(e.key==='Enter'){e.preventDefault();void choose(active.value);return}
+ if(!['ArrowDown','ArrowUp','Home','End'].includes(e.key))return
+ e.preventDefault()
+ const n=rows.value.length
+ const step=e.key==='ArrowUp'||e.key==='End'?-1:1
+ if(e.key==='Home')active.value=-1
+ if(e.key==='End')active.value=0
+ for(let attempts=0;attempts<n;attempts++){
+  active.value=(active.value+step+n)%n
+  if(!rows.value[active.value]?.item.disabled)break
+ }
+ void nextTick(()=>document.getElementById(listId+'-'+active.value)?.scrollIntoView({block:'nearest'}))
 }
-const motion:Spring={x:48,v:0}
-let stopMotion:undefined|(()=>void)
+function focusGlass(e:PointerEvent){
+ if(e.target instanceof Element && e.target.closest('button,input,[role=option]'))return
+ e.preventDefault();field.value?.focus({preventScroll:true})
+}
+const height:Spring={x:48,v:0}
+let stopMotion:(()=>void)|undefined
 function resize(){
-  stopMotion?.()
-  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
-  const tick=(dt:number)=>{
-    const el=host.value;if(!el)return false
-    const goal=open.value ? 48+(body.value?.scrollHeight ?? 0) : 48
-    const quick=tempo.value==='quick', opening=open.value
-    const mass=quick?1:opening?7:4, stiffness=quick?(opening?545:841):(opening?586:307), damping=quick?(opening?47:58):132
-    const moving=!reduced && stepSpring(motion,goal,{omega:Math.sqrt(stiffness/mass),zeta:damping/(2*Math.sqrt(stiffness*mass))},Math.min(.032,dt))
-    if(reduced)motion.x=goal
-    el.style.height=Math.max(48,motion.x).toFixed(2)+'px'
-    el.dispatchEvent(new Event('glass-measure'))
-    if(!moving && !open.value)showResults.value=false
-    return moving
-  }
-  if(reduced){tick(.016);return}
-  const engine=getGlassEngine()
-  if(engine){stopMotion=engine.drive(tick);return}
-  let raf=0, last=performance.now()
-  const step=(now:number)=>{const active=tick((now-last)/1000);last=now;if(active)raf=requestAnimationFrame(step)}
-  raf=requestAnimationFrame(step);stopMotion=()=>cancelAnimationFrame(raf)
+ stopMotion?.()
+ const el=host.value, inside=clip.value
+ if(!el||!inside)return
+ const opening=open.value&&!melting.value
+ const goal=48+(opening?bodyHeight.value:0)
+ function land(){
+  height.x=goal;height.v=0
+  el!.style.height=inside!.style.height=goal+'px'
+  el!.dispatchEvent(new Event('glass-measure'))
+  if(!open.value)showResults.value=false
+ }
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches || opening&&Math.abs(height.v)<.5&&height.x>48.5){land();return}
+ const quick=tempo.value==='quick'
+ const mass=quick?1:opening?7:4, stiffness=quick?(opening?545:841):(opening?586:307), damping=quick?(opening?47:58):132
+ const spring={omega:Math.sqrt(stiffness/mass),zeta:damping/(2*Math.sqrt(stiffness*mass))}
+ const advance=(dt:number)=>{
+  const moving=stepSpring(height,goal,spring,Math.min(1/30,dt))
+  if(!moving){land();return false}
+  inside.style.height=el.style.height
+  el.style.height=Math.max(40.8,height.x).toFixed(2)+'px'
+  el.dispatchEvent(new Event('glass-measure'))
+  return true
+ }
+ const engine=getGlassEngine()
+ if(engine){stopMotion=engine.drive(advance);return}
+ let raf=0,previous=0
+ const step=(now:number)=>{const dt=previous?(now-previous)/1000:1/60;previous=now;if(advance(dt))raf=requestAnimationFrame(step)}
+ raf=requestAnimationFrame(step);stopMotion=()=>cancelAnimationFrame(raf)
 }
-watch([open,rows,loading,tempo],async()=>{if(open.value)showResults.value=true;await nextTick();resize()},{flush:'post'})
+watch([open,rows,chips,loading],()=>{
+ if(open.value){showResults.value=true;last.value={rows:rows.value,chips:chips.value,root:!selected.value,empty:!loading.value&&!rows.value.length}}
+},{flush:'pre',immediate:true})
+watch([host,clip,open,melting,bodyHeight,tempo],resize,{flush:'post'})
 onScopeDispose(()=>stopMotion?.())
 </script>
+
 <template>
-  <div ref="host" data-glass-host :data-glass-tempo="tempo" :class="['relative w-96 max-w-full rounded-[24px] text-[16px] outline-none',material==='clear'&&'border border-black/10 bg-white/70 text-neutral-900 backdrop-blur-md dark:border-white/15 dark:bg-neutral-900/70 dark:text-white']"
-    style="height:48px" @pointerenter="hot=true" @pointerleave="hot=false" @focusin="focused=true" @focusout="focused=Boolean(($event.currentTarget as Element).contains($event.relatedTarget as Node))">
-    <GlassLayer :material="material" :tint="tint" :blur="blur" :swell="false" :rest-height="48" :droplet="apart ? 'apart' : 'merged'" :optics="surface" />
-    <div class="relative h-full overflow-hidden rounded-[inherit]">
-      <div class="flex h-12 items-center gap-2 px-4" :style="{paddingRight:apart ? (layers.length*56+16)+'px' : undefined}">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="size-5 shrink-0 opacity-60" aria-hidden="true"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 5 5"/></svg>
-        <button v-if="selected" type="button" :aria-pressed="true" class="rounded-full bg-current/10 px-2 py-1 text-xs" @click="pick(null)">{{selected.label}}</button>
-        <input ref="field" v-model="query" role="combobox" :aria-label="label" :aria-expanded="open" :aria-controls="listId" :aria-activedescendant="open && rows.length ? listId+'-'+active : undefined" aria-autocomplete="list"
-          :placeholder="placeholder" :aria-busy="pending || loading" autocomplete="off" enterkeyhint="search" class="h-full min-w-0 flex-1 bg-transparent font-medium outline-none placeholder:font-normal placeholder:text-current/50"
-          @keydown="key" />
-      </div>
-      <div v-if="showResults" :id="listId" ref="body" :aria-hidden="!open || undefined" :inert="!open" role="listbox" class="max-h-[min(20rem,60vh)] overflow-y-auto border-t border-current/10 p-1.5">
-        <div v-for="(row,i) in rows" :id="listId+'-'+i" :key="row.key" role="option" :aria-selected="i===active" :aria-disabled="row.item.disabled || undefined"
-          :class="['flex cursor-pointer items-center justify-between gap-3 rounded-xl px-3 py-2 text-sm',i===active&&'bg-current/10',row.item.disabled&&'opacity-40']" @pointermove="active=i" @mousedown.prevent @click="choose(i)">
-          <span>{{row.item.label}}</span><span class="text-xs opacity-60">{{row.layer.label}}</span>
-        </div>
-        <div v-if="!loading && !rows.length" role="status" class="px-4 py-5 text-center text-sm opacity-60">{{empty}}</div>
-      </div>
+ <div :data-glass-arrive="arrive?'':undefined"
+  :class="['liquid-search relative h-12 w-80 max-w-full',showResults&&'z-20']"
+  @pointerenter="hovered=$event.pointerType==='mouse'" @pointerleave="hovered=false"
+  @focusin="focused=true" @focusout="focused=Boolean(($event.currentTarget as Element).contains($event.relatedTarget as Node))">
+  <div ref="host" data-glass-host :data-glass-tempo="tempo" :data-state="open?'open':'closed'"
+   :class="['absolute inset-x-0 top-0 h-12 cursor-text rounded-[24px] text-[16px]',material==='clear'&&'border border-black/10 bg-white/70 text-neutral-900 shadow-sm backdrop-blur-md dark:border-white/15 dark:bg-neutral-900/70 dark:text-white data-[glass-tone=dark]:text-white data-[glass-tone=light]:text-neutral-900']"
+   @pointerdown="focusGlass">
+   <GlassLayer :material="material" :tint="tint" :blur="blur" :swell="false" :rest-height="48" :droplet="apart?'apart':'merged'" :optics="surface" />
+   <div ref="clip" class="relative h-12 overflow-hidden rounded-[inherit]">
+    <div class="flex h-12 items-center gap-2 px-4 transition-[padding-right] ease-[cubic-bezier(.2,.8,.2,1)] motion-reduce:transition-none"
+      :style="{paddingRight:apart?(droplets.length*56+16)+'px':'16px',transitionDuration:tempo==='quick'?(apart?'250ms':'200ms'):(apart?'500ms':'248ms')}">
+     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="size-[18px] shrink-0 opacity-60" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+     <button v-if="selected" type="button" :aria-pressed="true" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-full bg-current/10 px-2.5 text-[13px]" @click="pick(null)"><slot name="icon" :layer="selected" />{{selected.label}}</button>
+     <div ref="textRoom" class="relative h-full min-w-0 flex-1">
+      <input ref="field" v-model="query" role="combobox" :aria-label="label" :aria-expanded="open" :aria-controls="listId"
+       :aria-activedescendant="open&&rows.length?listId+'-'+active:undefined" aria-autocomplete="both" :placeholder="placeholder"
+       :aria-busy="Boolean(pending)||loading" autocomplete="off" autocorrect="off" :spellcheck="false" enterkeyhint="search"
+       class="relative h-full w-full bg-transparent font-medium outline-none placeholder:text-transparent" @keydown="key"/>
+      <span v-if="placeholder" aria-hidden="true" :class="['pointer-events-none absolute inset-0 flex items-center overflow-hidden whitespace-pre text-current/50',flow&&!query&&'liquid-search-flow-mask']">
+       <span ref="sizer" class="invisible absolute">{{placeholder}}</span>
+       <template v-if="!query">
+        <span v-if="flow" data-glass-marquee class="flex w-max" :style="{'--glass-marquee-duration':((flow+40)/44).toFixed(2)+'s'}">
+          <span class="pr-10">{{placeholder}}</span><span class="pr-10">{{placeholder}}</span>
+        </span>
+        <template v-else>{{placeholder}}</template>
+       </template>
+      </span>
+      <span v-if="completion" aria-hidden="true" class="pointer-events-none absolute inset-0 flex items-center overflow-hidden font-medium whitespace-pre">
+       <span class="invisible">{{query}}</span><span class="rounded-[5px] bg-current/15">{{completion}}</span><span v-if="top" class="truncate font-normal opacity-50"> — {{top.layer.label}}</span>
+      </span>
+     </div>
+     <span v-if="open&&top&&!melting" :key="top.key" aria-hidden="true" class="grid size-6 shrink-0 place-items-center"><slot name="icon" :layer="top.layer" :item="top.item" /></span>
     </div>
-    <button v-for="(l,i) in layers" :key="l.value" type="button" data-glass-drop :aria-label="l.label" :title="l.label" :tabindex="apart?0:-1" :aria-hidden="!apart || undefined"
-      :class="['absolute top-0 grid size-12 place-items-center rounded-full focus-visible:ring-2 focus-visible:ring-[#3291ff]',!apart&&'pointer-events-none opacity-0']"
-      :style="{right:(layers.length-1-i)*56+'px',translate:'var(--glass-drop-x, 0px) 0',scale:'var(--glass-drop-size, 1)'}" @click="pick(l.value)">
-      <span aria-hidden="true" data-glass-fallback class="absolute inset-0 -z-10 rounded-full border border-black/10 bg-white/70 backdrop-blur-md dark:bg-neutral-900/70" />
-      <slot name="icon" :layer="l">{{l.label[0]}}</slot>
-    </button>
+    <div v-if="showResults" ref="body" :aria-hidden="!open||undefined" :inert="!open">
+     <div aria-hidden="true" class="mx-4 h-px bg-current/10"/>
+     <div v-if="shown.chips.length>1" class="flex gap-1.5 overflow-x-auto px-3 pt-2.5 [scrollbar-width:none]">
+      <button v-for="layer in shown.chips" :key="layer.value" data-glass-pick type="button" :aria-pressed="false"
+        class="inline-flex h-7 shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-current/10 px-2.5 text-[13px] outline-none hover:bg-current/15 focus-visible:outline-2 focus-visible:outline-[#3291FF]"
+        @click="pick(layer.value)"><slot name="icon" :layer="layer" />{{layer.label}}</button>
+     </div>
+     <div :id="listId" role="listbox" class="max-h-[min(20rem,60vh)] overflow-y-auto overscroll-contain p-1.5">
+      <div v-for="(row,i) in shown.rows" :id="listId+'-'+i" :key="row.key" role="option" :aria-selected="i===active" :aria-disabled="row.item.disabled||undefined"
+       data-glass-item :data-highlighted="i===active?'':undefined" :data-disabled="row.item.disabled?'':undefined" :data-pending="pending===row.key?'':undefined"
+       :class="rowClass" @pointermove="active=i" @mousedown.prevent @click="choose(i)">
+       <span aria-hidden="true" class="grid size-7 shrink-0 place-items-center"><slot name="icon" :layer="row.layer" :item="row.item" /></span>
+       <span class="min-w-0 flex-1"><span class="block truncate text-[15px] leading-5 font-medium">{{row.item.label}}</span>
+        <span v-if="row.item.description" class="block truncate text-xs leading-4 opacity-60">{{row.item.description}}</span></span>
+       <span v-if="shown.root" class="shrink-0 pr-1 text-xs opacity-50">{{row.layer.label}}</span>
+      </div>
+      <div v-if="shown.empty" role="status" class="px-4 py-6 text-center text-sm opacity-60"><slot name="empty">{{empty}}</slot></div>
+     </div>
+    </div>
+   </div>
+   <button v-for="(l,i) in droplets" :key="l.value" type="button" data-glass-drop :aria-label="l.label" :title="l.label" :tabindex="apart?0:-1" :aria-hidden="!apart||undefined"
+     :class="['liquid-search-droplet absolute top-0 grid size-12 place-items-center rounded-full focus-visible:ring-2 focus-visible:ring-[#3291ff]',!apart&&'pointer-events-none']"
+     :data-apart="apart?'':undefined" :style="{right:(droplets.length-1-i)*56+'px',translate:'var(--glass-drop-x, 0px) 0',scale:'var(--glass-drop-size, 1)'}" @click="pick(l.value)">
+    <span aria-hidden="true" data-glass-fallback class="absolute inset-0 -z-10 rounded-full border border-black/10 bg-white/70 backdrop-blur-md dark:bg-neutral-900/70" />
+    <span aria-hidden="true" class="grid place-items-center" :style="focusStyle"><slot name="icon" :layer="l">{{l.label[0]}}</slot></span>
+   </button>
   </div>
+ </div>
 </template>
+<style>
+.liquid-search[data-glass-arrive]{animation:liquid-search-in 149ms cubic-bezier(.2,.9,.3,1.12)}
+@keyframes liquid-search-in{from{opacity:0;scale:1.1;filter:blur(4px)}}
+.liquid-search-flow-mask{mask-image:linear-gradient(to right,transparent,#000 14px,#000 calc(100% - 14px),transparent)}
+[data-glass-host]:not([data-glass-ready])>.liquid-search-droplet:not([data-apart]){opacity:0}
+@media(prefers-reduced-motion:reduce){.liquid-search[data-glass-arrive]{animation:none}}
+</style>
