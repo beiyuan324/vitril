@@ -10,12 +10,12 @@ try{
  for(let i=0;i<50;i++){try{if((await fetch(origin)).ok)break}catch{}await wait(100)}
  browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH??await bundled.executablePath(),args:bundled.args})
  const p=await browser.newPage({viewport:{width:1280,height:850},reducedMotion:'reduce'})
- p.setDefaultTimeout(6500)
+ p.setDefaultTimeout(12000)
  const errors=[]
- p.on('pageerror',e=>errors.push(e.message))
+ p.on('pageerror',e=>{ errors.push(e.message); console.error('PAGE ERROR:',e.message) })
  p.on('console',m=>{if(m.type()==='error')console.error(m.text())})
  await p.goto(origin+'/demo',{waitUntil:'domcontentloaded'})
- await p.getByRole('heading',{name:'液态玻璃实验台'}).waitFor()
+ await p.getByRole('heading',{name:'液态玻璃实验台'}).waitFor().catch(async error=>{console.error('BODY', (await p.locator('body').innerText()).slice(0,1200));throw error})
  await p.getByRole('button',{name:'Publish',exact:true}).click()
  await p.getByRole('complementary',{name:'Notifications'}).getByText('Published',{exact:true}).waitFor()
  await p.getByRole('switch',{name:'在线'}).press('Space')

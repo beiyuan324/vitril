@@ -1,7 +1,9 @@
 import { chromium } from 'playwright'
 import bundledChromium from '@sparticuz/chromium'
 import { spawn } from 'node:child_process'
-import { writeFile } from 'node:fs/promises'
+import { writeFile,readFile,stat } from 'node:fs/promises'
+import { resolve } from 'node:path'
+import { gzipSync } from 'node:zlib'
 import { fileURLToPath } from 'node:url'
 const originalFolder=fileURLToPath(new URL('../../liquid-glass-react',import.meta.url))
 const originalURL='http://127.0.0.1:4187', vueURL='http://127.0.0.1:4186'
@@ -22,9 +24,16 @@ try{
  await waitServer(vueURL)
  if(original)await waitServer(originalURL)
  browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH??await bundledChromium.executablePath(),args:bundledChromium.args})
- const variants=[['Vue',vueURL],...(original?[['React (production)',originalURL]]:[])]
+ const variants=[['Vue',vueURL,resolve('dist')],...(original?[['React (production)',originalURL,resolve(originalFolder,'.output/public')]]:[])]
+ async function entrySize(root){
+  const l=await readFile(resolve(root,'index.html'),'utf8')
+  const entry=[...new Set(Array.from(l.matchAll(/(?:src|href)="([^"]+\.(?:m?js|css))"/g),m=>m[1]).filter(x=>!x.includes('://')))]
+  const files=await Promise.all(entry.map(x=>readFile(resolve(root,x.replace(/^\//,''))).catch(()=>null)))
+  return {htmlRawBytes:Buffer.byteLength(l), entryCssJsGzipBytes:files.filter(Boolean).reduce((n,code)=>n+gzipSync(code).length,0), scope:'Direct HTML references only; runtime-loaded chunks excluded'}
+ }
  const reports=[]
- for(const [app,url] of variants){
+ for(const [app,url,root] of variants){
+  const entry=await entrySize(root)
   for(const profile of [{name:'desktop',w:1280,h:800,dpr:1},{name:'phone viewport',w:390,h:844,dpr:2}]){
    const load=[]
    for(let i=0;i<3;i++){
@@ -79,7 +88,7 @@ try{
    await page.waitForTimeout(600)
    const after=await page.evaluate(()=>({...window.__glassPerf}))
    reports.push({app,profile:profile.name,webgl2Contexts:after.contexts,homePaintMs:load.map(x=>x.paint===null?null:round(x.paint)),
-     homeCssJsTransferredBytes:load.map(x=>x.cssJs),drag:{samples:frames.length,medianMs:round(pct(frames,.5)),p95Ms:round(pct(frames,.95)),over33ms:frames.filter(t=>t>33.4).length},idleWebglDrawsPer600ms:after.draws-before.draws,errors})
+     entry,drag:{samples:frames.length,medianMs:round(pct(frames,.5)),p95Ms:round(pct(frames,.95)),over33ms:frames.filter(t=>t>33.4).length},idleWebglDrawsPer600ms:after.draws-before.draws,errors})
    await ctx.close()
   }
  }
