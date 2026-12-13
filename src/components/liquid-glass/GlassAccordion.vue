@@ -11,8 +11,8 @@ type Value = string | string[] | undefined
 const model = defineModel<Value>()
 const props = withDefaults(defineProps<{
  items: { value: string; label: string; description?: string; disabled?: boolean }[]; variant?: 'pills'|'tiles'; multiple?: boolean;
- bounce?: boolean; tint?: number; blur?: number; optics?: GlassOptics; tempo?: GlassTempo; defaultValue?: string|string[];
-}>(), { variant:'pills', bounce:true, tint:TINT, blur:BLUR })
+ bounce?: boolean; controlAlignment?:'after'|'side'; tint?: number; blur?: number; optics?: GlassOptics; tempo?: GlassTempo; defaultValue?: string|string[];
+}>(), { variant:'pills', bounce:true, controlAlignment:'after', tint:TINT, blur:BLUR })
 const wrap = shallowRef<HTMLDivElement>()
 const tempo = useGlassTempo(() => props.tempo)
 const quick = computed(() => tempo.value === 'quick')
@@ -80,7 +80,7 @@ const tileClasses='relative px-6 rounded-none first:rounded-t-[18px] last:rounde
  <div ref="wrap" class="w-full max-w-xl">
   <AccordionRoot data-glass-accordion :type="multiple?'multiple':'single'" :model-value="active" collapsible :data-glass-tempo="tempo"
     :data-variant="variant" :data-quick="quick?'':undefined" :style="tintStyle"
-    :class="['liquid-accordion relative isolate w-full @container',variant==='tiles'?'flex flex-col':'flex flex-col items-start gap-3']"
+    :class="['liquid-accordion relative isolate w-full @container',variant==='tiles'?'flex flex-col':'flex flex-col items-start gap-3',variant==='pills'&&controlAlignment==='side'&&'ps-16 pe-4']"
     @keydown="key" @update:model-value="set($event as Value)">
    <AccordionItem v-for="item in items" :key="item.value" :value="item.value" :disabled="item.disabled"
      data-glass-host :data-glass-accordion-item="item.value" :data-open="picked(item.value)?'':undefined" :data-closed="picked(item.value)?undefined:''"
@@ -115,7 +115,7 @@ const tileClasses='relative px-6 rounded-none first:rounded-t-[18px] last:rounde
     </div>
    </AccordionItem>
    <div v-if="variant==='pills'" :data-shown="list.length?'':undefined" :inert="!list.length"
-     class="liquid-accordion-actions flex items-center gap-2" aria-label="Accordion controls">
+     class="liquid-accordion-actions flex items-center gap-2" :class="controlAlignment==='side'&&'absolute start-2 top-1/2 -translate-y-1/2 flex-col gap-5'" aria-label="Accordion controls">
     <GlassButton data-glass-accordion-control size="sm" :aria-disabled="!neighbor(-1)||undefined" :pull="false" class="size-9! px-0!" aria-label="Previous" @click="step(-1)">↑</GlassButton>
     <GlassButton data-glass-accordion-control size="sm" :aria-disabled="!neighbor(1)||undefined" :pull="false" class="size-9! px-0!" aria-label="Next" @click="step(1)">↓</GlassButton>
     <GlassButton data-glass-accordion-control size="sm" :pull="false" class="size-9! px-0!" aria-label="Close" @click="close">×</GlassButton>
@@ -127,7 +127,6 @@ const tileClasses='relative px-6 rounded-none first:rounded-t-[18px] last:rounde
 .liquid-accordion{--shrink:.45s;--label-in:.3s;--label-wait:.2s;--copy-in:.4s;--copy-wait:.15s;--copy-out:.15s;--tile-shrink:.7s}
 .liquid-accordion[data-quick]{--shrink:.25s;--label-in:.15s;--label-wait:.15s;--copy-in:.2s;--copy-wait:.1s;--copy-out:.12s;--tile-shrink:.4s}
 .liquid-accordion-heading{width:max-content}
-[data-open]>.liquid-accordion-clip>.liquid-accordion-heading,
 [data-open]>[data-glass-accordion-clip]>.liquid-accordion-heading{position:absolute;inset-inline-start:0;top:0}
 .liquid-accordion-label{transition:opacity var(--label-in) ease-out var(--label-wait),scale var(--label-in) ease-out var(--label-wait),visibility 0s}
 [data-open]>[data-glass-accordion-clip]>.liquid-accordion-heading>.liquid-accordion-label{visibility:hidden;opacity:0;scale:.9;transition:opacity .15s ease-out,scale .15s ease-out,visibility 0s linear .15s}

@@ -5,6 +5,7 @@ import { DialogClose, DialogContent, DialogOverlay, DialogPortal, DialogRoot, Di
  NavigationMenuContent, NavigationMenuItem, NavigationMenuLink, NavigationMenuList, NavigationMenuRoot, NavigationMenuTrigger, NavigationMenuViewport } from 'reka-ui'
 import { turnTheme,useTheme,warmTheme } from './theme'
 import { LOCALE_KEY, REPO_URL } from './i18n'
+import Rivets from './Rivets.vue'
 import { UI } from './ui'
 import { LOGO_MARK, LOGO_NAME } from './wordmark'
 import VERSION from '../docs/data/version.json'
@@ -20,17 +21,18 @@ const panel=shallowRef<string|undefined>()
 const drawer=shallowRef(false)
 function rememberLocale(){try{localStorage.setItem(LOCALE_KEY,locale.value==='tr'?'en':'tr')}catch{}}
 function theme(e:MouseEvent){if(e.currentTarget instanceof Element)turnTheme(scheme.value==='light'?'dark':'light',e.currentTarget)}
-const link='inline-flex items-center justify-center gap-1 rounded-lg px-3 py-2 text-ui font-medium text-foreground outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-[#3291ff]'
+const link='inline-flex items-center justify-center gap-1 rounded-full px-3 py-2 text-ui font-medium text-muted-foreground outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-[#3291ff]'
 const small='grid size-9 shrink-0 place-items-center rounded-lg text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-[#3291ff]'
 </script>
 <template>
- <header :class="['sticky top-0 z-40 h-16',home?'':'border-b border-rail bg-background/90 backdrop-blur-md']">
-  <div class="relative mx-auto flex size-full max-w-[1200px] items-center justify-between gap-2 border-x border-rail px-3 sm:px-5">
+ <header :class="['sticky top-0 z-40 h-16','border-b border-rail',home?'':'bg-background/90 backdrop-blur-md']">
+  <div class="relative mx-auto flex h-full w-[calc(100%-2rem)] max-w-[1320px] sm:w-[calc(100%-3rem)] items-center justify-between gap-2 border-x border-rail px-3 sm:px-5">
+   <Rivets :at="['bl','br']"/>
    <div class="relative flex h-11 shrink-0 items-center">
     <RouterLink :to="path()" aria-label="Liquid Glass UI"><svg viewBox="0 -3 505 350" fill="currentColor" aria-hidden="true" class="h-10 w-auto"><path v-for="d in LOGO_NAME" :key="d" :d="d"/><path v-for="d in LOGO_MARK" :key="d" :d="d" fill-rule="evenodd" clip-rule="evenodd"/></svg></RouterLink>
     <RouterLink :to="path('/changelog')" class="absolute bottom-0 left-[1.875rem] whitespace-nowrap text-[.625rem] text-faint hover:text-foreground">v{{VERSION}} Beta</RouterLink>
    </div>
-   <NavigationMenuRoot v-model="panel" class="hidden items-center rounded-xl border border-border bg-background/80 px-1 sm:flex" aria-label="Main navigation">
+   <NavigationMenuRoot v-model="panel" class="absolute left-1/2 hidden -translate-x-1/2 items-center rounded-full border border-border bg-background/70 px-1 py-0.5 shadow-sm lg:flex" aria-label="Main navigation">
     <NavigationMenuList class="flex items-center gap-1">
      <NavigationMenuItem value="docs">
       <NavigationMenuTrigger :class="link">{{t.nav.docs}} <span aria-hidden="true" class="opacity-50">⌄</span></NavigationMenuTrigger>
@@ -46,8 +48,9 @@ const small='grid size-9 shrink-0 place-items-center rounded-lg text-muted-foreg
        </div>
       </NavigationMenuContent>
      </NavigationMenuItem>
-     <NavigationMenuItem><NavigationMenuLink as-child><RouterLink :to="docs()" :class="link">{{t.nav.allComponents}}</RouterLink></NavigationMenuLink></NavigationMenuItem>
+     <NavigationMenuItem><NavigationMenuLink as-child><RouterLink :to="docs()" :class="link">{{locale==='tr'?'Bileşenler':'Components'}}</RouterLink></NavigationMenuLink></NavigationMenuItem>
      <NavigationMenuItem><NavigationMenuLink as-child><RouterLink :to="docs()+'/ai'" :class="link">For AI</RouterLink></NavigationMenuLink></NavigationMenuItem>
+     <NavigationMenuItem><NavigationMenuLink as-child><RouterLink :to="path('/sponsors')" :class="link">{{t.sponsors.title}}</RouterLink></NavigationMenuLink></NavigationMenuItem>
     </NavigationMenuList>
     <div class="absolute top-full left-1/2 -translate-x-1/2"><NavigationMenuViewport class="origin-top overflow-hidden rounded-2xl shadow-xl"/></div>
    </NavigationMenuRoot>
@@ -62,7 +65,7 @@ const small='grid size-9 shrink-0 place-items-center rounded-lg text-muted-foreg
      <span class="dark:hidden" aria-hidden="true">☼</span><span class="hidden dark:inline" aria-hidden="true">☾</span>
     </button>
     <DialogRoot v-model:open="drawer">
-     <DialogTrigger :class="[small,'sm:hidden']" aria-label="Menu">☰</DialogTrigger>
+     <DialogTrigger :class="[small,'lg:hidden']" aria-label="Menu">☰</DialogTrigger>
      <DialogPortal>
       <DialogOverlay class="fixed inset-0 z-50 bg-black/35"/>
       <DialogContent class="fixed inset-y-0 right-0 z-[60] w-[min(20rem,100vw)] overflow-y-auto border-l border-rail bg-background p-5">

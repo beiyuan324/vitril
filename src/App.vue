@@ -16,7 +16,7 @@ watch(locale, lang=>{if(typeof document!=='undefined')document.documentElement.l
   <SiteBand v-if="home" :locale="locale" />
   <SiteHeader :home="home" />
   <div id="content" class="flex-1"><RouterView /></div>
-  <footer class="mx-auto flex w-full max-w-[1200px] flex-wrap items-center justify-between gap-4 border border-rail px-5 py-6 text-ui text-muted-foreground">
+  <footer class="mx-auto flex w-full w-[calc(100%-2rem)] max-w-[1320px] sm:w-[calc(100%-3rem)] flex-wrap items-center justify-between gap-4 border border-rail px-5 py-6 text-ui text-muted-foreground">
    <span>Liquid Glass UI · Vue port</span>
    <div class="flex gap-4"><RouterLink :to="path('/changelog')">Changelog</RouterLink><RouterLink :to="path('/sponsors')">Sponsors</RouterLink><a href="https://github.com/bilalgursen/liquid-glass">Original source</a></div>
   </footer>

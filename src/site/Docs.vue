@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent, onServerPrefetch, shallowRef, watch } from 'vue'
+import { computed, defineAsyncComponent, onScopeDispose, onServerPrefetch, shallowRef, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import catalog from '../docs/data/catalog.json'
 import navigation from '../docs/data/navigation.json'
@@ -7,7 +7,12 @@ import type { DocPage } from '../docs/content'
 import { hasDoc, loadDoc, readInitialDoc } from '../docs/load'
 import { UI } from './ui'
 import {vueExampleFor} from '../docs/vue-examples'
-const Example = defineAsyncComponent(() => import('./DocExample.vue'))
+import news from '../docs/data/component-news.json'
+import {setGlassTempo} from '../components/liquid-glass/engine'
+const Example = defineAsyncComponent(() => import('./DocPreview.vue'))
+const quick=shallowRef(false)
+watch(quick,on=>setGlassTempo(on?'quick':'default'))
+onScopeDispose(()=>setGlassTempo('default'))
 const route = useRoute()
 const locale = computed(() => route.params.locale === 'tr' ? 'tr' : 'en')
 const localized = (slug?: string) => ({name:'docs',params:{locale:route.params.locale || '',slug:slug || ''}})
@@ -27,24 +32,55 @@ async function copy(key:string,value:string){
  try {await navigator.clipboard.writeText(value);copied.value=key;setTimeout(()=>{if(copied.value===key)copied.value=''},1400)} catch {}
 }
 function codeFor(entry:string){return vueExampleFor(page.value?.slug??'button',entry)}
+const revision=computed(()=>(news as Record<string,{badge:string|null;latest:{kind:string;version:string;text:{en:string;tr:string}}|null}>)[slug.value])
+const index=computed(()=>navigation.findIndex(x=>x.slug===slug.value))
+const before=computed(()=>navigation[index.value-1])
+const after=computed(()=>navigation[index.value+1])
+const md=computed(()=>(locale.value==='tr'?'/tr':'')+'/docs/'+slug.value+'.md')
+async function copyDoc(){
+ try {const res=await fetch(md.value);if(res.ok)await copy('page',await res.text())}catch{}
+}
 const navGroups=computed(()=>['start','components'].map(group=>({group,items:navigation.filter(x=>x.group===group)})))
 </script>
 <template>
- <main class="mx-auto grid max-w-[1200px] border-x border-border lg:grid-cols-[220px_minmax(0,1fr)]">
-  <nav aria-label="Documentation" class="border-b border-border p-5 lg:sticky lg:top-0 lg:h-screen lg:overflow-y-auto lg:border-r">
-   <div v-for="{group,items} in navGroups" :key="group" class="mb-6">
-    <h2 class="mb-3 font-mono text-caption uppercase tracking-wider text-faint">{{group==='start'?(locale==='tr'?'Başlarken':'Get started'):(locale==='tr'?'Bileşenler':'Components')}}</h2>
-    <ul class="grid grid-cols-2 gap-1 sm:grid-cols-3 lg:grid-cols-1">
-     <li v-for="entry in items" :key="entry.slug"><RouterLink :to="localized(entry.slug==='introduction'?undefined:entry.slug)" :aria-current="slug===entry.slug?'page':undefined" class="block rounded-md px-2 py-1 text-ui text-muted-foreground hover:bg-muted hover:text-foreground aria-[current=page]:bg-muted aria-[current=page]:font-semibold aria-[current=page]:text-foreground">{{entry.title[locale]}}</RouterLink></li>
-    </ul>
-   </div>
-  </nav>
-  <article class="min-w-0 p-6 sm:p-12">
+ <main class="relative mx-auto flex min-h-[calc(100dvh-4rem)] w-[calc(100%-2rem)] max-w-[1320px] gap-10 border-x border-rail px-4 sm:w-[calc(100%-3rem)] sm:px-6 lg:pl-0 xl:gap-14">
+  <aside class="sticky top-16 hidden h-[calc(100dvh-4rem)] w-[248px] shrink-0 flex-col px-4 py-8 lg:flex">
+   <nav aria-label="Documentation" class="flex min-h-0 flex-1 flex-col gap-7 overflow-y-auto overscroll-contain text-ui [scrollbar-width:thin]">
+    <div class="flex flex-col gap-0.5"><h2 class="pb-2 pl-3 text-caption font-medium text-muted-foreground">Framework</h2>
+      <div v-for="fw in ['React','Vue','Svelte','Solid','Angular']" :key="fw" :class="['flex h-8 items-center gap-2 px-3',fw==='Vue'?'font-medium text-foreground':'text-muted-foreground']"><span aria-hidden="true">{{fw==='React'?'⚛':fw==='Vue'?'▼':'◇'}}</span>{{fw}}<span v-if="fw!=='Vue'&&fw!=='React'" class="ml-auto text-micro">{{UI[locale].docs.soon}}</span></div>
+    </div>
+    <div v-for="{group,items} in navGroups" :key="group" class="flex flex-col gap-0.5">
+     <h2 class="pb-2 pl-3 text-caption font-medium text-muted-foreground">{{group==='start'?(locale==='tr'?'Başlarken':'Get started'):(locale==='tr'?'Bileşenler':'Components')}}</h2>
+     <RouterLink v-for="entry in items" :key="entry.slug" :to="localized(entry.slug==='introduction'?undefined:entry.slug)" :aria-current="slug===entry.slug?'page':undefined"
+      class="flex h-8 items-center rounded-lg px-3 text-ui text-muted-foreground hover:bg-muted hover:text-foreground aria-[current=page]:bg-muted aria-[current=page]:font-medium aria-[current=page]:text-foreground"><span class="truncate">{{entry.title[locale]}}</span></RouterLink>
+    </div>
+    <div class="flex flex-col gap-2"><h2 class="pl-3 text-caption font-medium text-muted-foreground">{{UI[locale].docs.resources}}</h2><a :href="(locale==='tr'?'/tr':'')+'/llms.txt'" class="px-3 font-mono">llms.txt</a></div>
+   </nav>
+   <RouterLink :to="(locale==='tr'?'/tr':'')+'/changelog'" class="mt-4 flex items-center justify-between rounded-xl border border-border bg-background p-3 text-ui">What's new <span aria-hidden="true">›</span></RouterLink>
+  </aside>
+  <article class="mx-auto flex w-full max-w-[760px] min-w-0 flex-1 flex-col gap-5 py-10 md:py-14">
    <template v-if="page">
-    <p v-if="page.verb" class="mb-2 font-mono text-caption uppercase tracking-wider text-faint">{{page.verb[locale]}}</p>
-    <h1 class="font-display text-[clamp(2.6rem,6vw,4.6rem)] leading-none">{{page.title[locale]}}</h1>
-    <p class="mt-5 max-w-2xl text-lead text-muted-foreground">{{page.description[locale]}}</p>
-    <Example v-if="page.hero" :key="page.hero" :slug="page.slug" :example="page.hero" class="mt-9" />
+    <header class="flex flex-col gap-3 pb-3">
+      <div class="flex items-center justify-between gap-4">
+       <p class="font-mono text-caption text-faint">{{page.group==='components'? (locale==='tr'?'Bileşenler':'Components') : (locale==='tr'?'Başlarken':'Get started')}}</p>
+       <div class="flex items-center gap-1.5">
+        <RouterLink v-if="before" :to="localized(before.slug==='introduction'?undefined:before.slug)" :aria-label="'Previous: '+before.title[locale]" class="grid size-7 place-items-center rounded-md border border-border text-faint hover:text-foreground">←</RouterLink>
+        <RouterLink v-if="after" :to="localized(after.slug)" :aria-label="'Next: '+after.title[locale]" class="grid size-7 place-items-center rounded-md border border-border text-faint hover:text-foreground">→</RouterLink>
+       </div>
+      </div>
+      <h1 class="flex flex-wrap items-center gap-3 font-display text-[40px] leading-[1.05] tracking-[-0.01em] text-foreground">{{page.title[locale]}}</h1>
+      <p class="max-w-[60ch] text-lead text-muted-foreground">{{page.description[locale]}}</p>
+      <div class="flex flex-wrap gap-2 pt-1">
+       <button type="button" class="rounded-md border border-border px-2.5 py-1.5 text-caption text-muted-foreground hover:text-foreground" @click="copyDoc">{{copied==='page'?'Copied':'Copy page'}}</button>
+       <a :href="md" class="rounded-md border border-border px-2.5 py-1.5 text-caption text-muted-foreground hover:text-foreground">Markdown</a>
+       <a v-if="page.group==='components'" :href="'/r/'+page.slug+'.json'" class="rounded-md border border-border px-2.5 py-1.5 text-caption text-muted-foreground hover:text-foreground">Source ↗</a>
+      </div>
+    </header>
+    <details v-if="revision?.latest" class="rounded-xl border border-border bg-background p-3 text-ui">
+      <summary class="flex cursor-pointer items-center gap-2"><span>Latest change</span><span class="rounded-full bg-muted px-2 text-micro capitalize">{{revision.latest.kind}}</span><span class="font-mono text-micro text-faint">v{{revision.latest.version}}</span><span class="flex-1 truncate text-muted-foreground">{{revision.latest.text[locale]}}</span></summary>
+      <p class="mt-3 text-muted-foreground">{{revision.latest.text[locale]}}</p>
+    </details>
+    <Example v-if="page.hero" :key="page.hero" :slug="page.slug" :example="page.hero" :locale="locale" :code="codeFor(page.hero)" :show-tempo="page.tempo" v-model:quick="quick" />
     <template v-for="(block,i) in page.blocks" :key="i">
      <h2 v-if="block.type==='h'" class="mt-10 font-display text-2xl">{{block.text[locale]}}</h2>
      <p v-else-if="block.type==='p'||block.type==='note'" :class="['mt-4 max-w-[70ch] text-body text-muted-foreground',block.type==='note'&&'rounded-xl border border-border bg-muted/50 p-3']">{{block.text[locale]}}</p>
@@ -57,8 +93,7 @@ const navGroups=computed(()=>['start','components'].map(group=>({group,items:nav
      <div v-else-if="block.type==='frameworks'" class="mt-6 flex flex-wrap gap-2"><span v-for="fw in ['Vue','React','Svelte','Solid','Angular']" :key="fw" :class="['rounded-full border border-border px-4 py-2',fw==='Vue'&&'bg-muted font-semibold']">{{fw}}</span></div>
      <section v-else-if="block.type==='demo'" class="mt-8">
       <h3 v-if="block.title" class="mb-3 text-title font-medium">{{block.title[locale]}}</h3>
-      <Example :slug="page.slug" :example="block.id" />
-      <details class="mt-2 rounded-xl border border-border px-4 py-3"><summary class="cursor-pointer text-ui font-medium">Vue example</summary><pre class="mt-2 overflow-x-auto text-xs"><code>{{codeFor(block.id)}}</code></pre></details>
+      <Example :slug="page.slug" :example="block.id" :locale="locale" :code="codeFor(block.id)" v-model:quick="quick" />
      </section>
      <section v-else-if="block.type==='code'" class="mt-5 rounded-xl border border-border bg-muted p-4">
       <div class="mb-2 flex justify-between gap-3 text-ui"><span>Vue example</span><button type="button" class="cursor-pointer" @click="copy('code'+i,codeFor(block.title??''))">{{copied==='code'+i?'Copied':'Copy'}}</button></div>

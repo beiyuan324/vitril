@@ -1,0 +1,293 @@
+{
+  "button": {
+    "badge": "updated",
+    "latest": {
+      "kind": "fixed",
+      "page": "button",
+      "text": {
+        "en": "Press a button, hold it and drag away: in the frame the pull began, its shadow grew at both sides at once, and shrank back in steps while the button was held and when it came to rest. The canvas takes more room in that frame, for the stretch, and the shadow fades out before the canvas's edge, so it moved out with it. The engine now knows which room is for the glass alone (`room` on a lens), and the shadow ends where it did before the pull. Button, Action Button and Button Group; a button that is not pulled draws what it drew, to the pixel.",
+        "tr": "Bir butona bas, basılı tut ve sürükle: çekmenin başladığı karede gölgesi iki yanda birden büyüyor, buton tutulurken ve yerine dönerken de basamak basamak küçülüyordu. Tuval o karede esneme için daha çok yer alıyor, gölge de tuvalin kenarından önce sönüyor; kenarla birlikte o da dışarı kayıyordu. Motor artık hangi yerin yalnızca cam için olduğunu biliyor (lens'te `room`) ve gölge çekmeden önce bittiği yerde bitiyor. Button, Action Button ve Button Group; çekilmeyen buton pikseline kadar eskisi gibi çiziliyor."
+      },
+      "version": "3.4.12",
+      "date": "2026-12-12"
+    }
+  },
+  "action-button": {
+    "badge": null,
+    "latest": {
+      "kind": "improved",
+      "page": "action-button",
+      "text": {
+        "en": "The button of the first example is blue with white text, and what it sends across the page on a success is now the wave, in the same blue (`colors`), in place of the band.",
+        "tr": "İlk örneğin butonu mavi, yazısı beyaz; başarıda sayfadan geçirdiği şey de artık bant değil, aynı mavide dalga (`colors`)."
+      },
+      "version": "3.0.18",
+      "date": "2026-12-05"
+    }
+  },
+  "tabs": {
+    "badge": "updated",
+    "latest": {
+      "kind": "improved",
+      "page": "tabs",
+      "text": {
+        "en": "The figure in the first Tabs example rolls the same way, with `GlassCounter` in place of the digit swap of 3.4.7. The Tabs item installs the file too.",
+        "tr": "İlk Tabs örneğindeki rakam da aynı şekilde dönüyor: 3.4.7'deki basamak değişiminin yerinde `GlassCounter` var. Tabs öğesi de dosyayı kuruyor."
+      },
+      "version": "3.4.8",
+      "date": "2026-12-11"
+    }
+  },
+  "badge": {
+    "badge": null,
+    "latest": {
+      "kind": "fixed",
+      "page": "badge",
+      "text": {
+        "en": "Once its glass has drawn, a Badge hides its plain CSS look, but the marquee in that look kept running unseen. It ran on the main thread, so on every frame of anything else on the page the browser worked out all of the page's layers again: several milliseconds a frame, on every page with a Badge. The hidden marquee now stops; without WebGL2 it runs as before.",
+        "tr": "Camı çizildikten sonra Badge düz CSS görünümünü gizler, ama o görünümdeki kayan yazı görünmeden çalışmaya devam ediyordu. Ana iş parçacığında çalıştığı için, sayfadaki başka herhangi bir şeyin her karesinde tarayıcı sayfanın bütün katmanlarını yeniden hesaplıyordu: Badge olan her sayfada kare başına birkaç milisaniye. Gizlenen kayan yazı artık duruyor; WebGL2 yoksa eskisi gibi çalışıyor."
+      },
+      "version": "2.0.2",
+      "date": "2026-11-25"
+    }
+  },
+  "slide-to-confirm": {
+    "badge": "updated",
+    "latest": {
+      "kind": "improved",
+      "page": "slide-to-confirm",
+      "text": {
+        "en": "A thumb that moves no longer makes the browser lay the page out again on every frame: the track's box is read before the frame writes the thumb, not after.",
+        "tr": "Hareket eden topuz artık her karede tarayıcıya sayfayı yeniden yerleştirtmiyor: rayın kutusu kare topuzu yazmadan önce okunuyor, sonra değil."
+      },
+      "version": "3.4.1",
+      "date": "2026-12-11"
+    }
+  },
+  "card": {
+    "badge": null,
+    "latest": {
+      "kind": "fixed",
+      "page": "card",
+      "also": [
+        "button"
+      ],
+      "text": {
+        "en": "The examples no longer link to the project: Card's calendar shows two ordinary events, and Button's `asChild` example is a link to the docs.",
+        "tr": "Örnekler artık projeye bağlantı vermiyor: Card'ın takviminde iki sıradan etkinlik var, Button'ın `asChild` örneği belgelere giden bir bağlantı."
+      },
+      "version": "3.1.7",
+      "date": "2026-12-07"
+    }
+  },
+  "slider": {
+    "badge": "updated",
+    "latest": {
+      "kind": "improved",
+      "page": "slider",
+      "text": {
+        "en": "The value beside the label no longer just changes: each digit turns on a drum to the new one, up for a larger value and down for a smaller one, keeps turning while the thumb is dragged and lands with a small bounce when it stops (the \"Spinning counter\" of Transitions.dev). It is a new file of the kit, `glass-counter.tsx` (`GlassCounter`), which the Slider installs with it; under reduced motion the number simply changes.",
+        "tr": "Etiketin yanındaki değer artık yalnızca değişmiyor: her basamak yeni rakama bir tambur üzerinde dönüyor; değer büyüyünce yukarı, küçülünce aşağı. Başparmak sürüklenirken dönmeyi sürdürüyor, durunca küçük bir yaylanmayla yerine oturuyor (Transitions.dev'in \"Spinning counter\" geçişi). Kit'in yeni bir dosyası: `glass-counter.tsx` (`GlassCounter`); Slider ile birlikte kuruluyor. Azaltılmış harekette rakam yalnızca değişiyor."
+      },
+      "version": "3.4.8",
+      "date": "2026-12-11"
+    }
+  },
+  "switch": {
+    "badge": null,
+    "latest": {
+      "kind": "improved",
+      "page": "switch",
+      "text": {
+        "en": "Drawn in plain WebGL2 and without `three`, like Slider; it looks as it did.",
+        "tr": "Slider gibi `three` olmadan, düz WebGL2 ile çiziliyor; görünüşü aynı."
+      },
+      "version": "3.0.19",
+      "date": "2026-12-05"
+    }
+  },
+  "checkbox": {
+    "badge": "updated",
+    "latest": {
+      "kind": "fixed",
+      "page": "checkbox",
+      "text": {
+        "en": "On some screens and graphics cards a Checkbox showed a few dark pixels inside its box, on the diagonal towards its top left corner, checked or not. The shader of Checkbox, Switch and Slider asked for the direction of a slope that is flat exactly there, which has no answer, and some GPUs drew the pixel wrong. Those pixels are now drawn as the flat glass they are; every other pixel is unchanged.",
+        "tr": "Bazı ekranlarda ve ekran kartlarında Checkbox, işaretli olsun olmasın, kutusunun içinde, sol üst köşesine giden köşegende birkaç koyu piksel gösteriyordu. Checkbox, Switch ve Slider'ın gölgelendiricisi tam orada düz olan bir eğimin yönünü soruyordu; bunun bir cevabı yok ve bazı GPU'lar o pikseli yanlış çiziyordu. O pikseller artık oldukları gibi, düz cam olarak çiziliyor; diğer bütün pikseller aynı."
+      },
+      "version": "3.2.13",
+      "date": "2026-12-10"
+    }
+  },
+  "select": {
+    "badge": null,
+    "latest": {
+      "kind": "improved",
+      "page": "select",
+      "also": [
+        "dropdown-menu",
+        "popover",
+        "menu"
+      ],
+      "text": {
+        "en": "The control of a surface that opens keeps its picture of the page while the page scrolls under it, as a Button does, instead of painting the page again on every frame of a scroll. Reading the page for any glass also leaves out sooner what lies outside it.",
+        "tr": "Açılan bir yüzeyin kontrolü, sayfa altından kayarken sayfanın resmini bir Button gibi koruyor; kaydırmanın her karesinde sayfayı yeniden boyamıyor. Herhangi bir cam için sayfa okunurken camın dışında kalanlar da artık daha erken eleniyor."
+      },
+      "version": "2.0.2",
+      "date": "2026-11-25"
+    }
+  },
+  "button-group": {
+    "badge": "updated",
+    "latest": {
+      "kind": "fixed",
+      "page": "button-group",
+      "text": {
+        "en": "On a page that sets `interpolate-size: allow-keywords` (this site does), an item with `reveal` opened to its word and shut again by itself as the page loaded, pushing the groups beside it: once the word was measured its width went from `auto` to a number, and with that setting the change is a transition. The word now keeps `interpolate-size: numeric-only` for itself, so a closed item stays closed from the first paint.",
+        "tr": "`interpolate-size: allow-keywords` kullanan bir sayfada (bu site kullanıyor) `reveal` verilen bir öğe sayfa yüklenirken kendiliğinden kelimesine açılıp kapanıyor, yanındaki grupları da itiyordu: kelime ölçülünce genişliği `auto`dan bir sayıya geçiyor, o ayarla bu değişim bir geçiş oluyordu. Kelime artık kendi içinde `interpolate-size: numeric-only` tutuyor; kapalı bir öğe ilk çizimden itibaren kapalı kalıyor."
+      },
+      "version": "3.2.11",
+      "date": "2026-12-09"
+    }
+  },
+  "dropdown-menu": {
+    "badge": null,
+    "latest": {
+      "kind": "fixed",
+      "page": "dropdown-menu",
+      "text": {
+        "en": "With `over`, an icon on the control (the three dots of a Button Group, an icon beside a label) now comes back with the letters, out of the same blur and dark, instead of fading in on its own ahead of them.",
+        "tr": "`over` ile kontroldeki ikon (Button Group'un üç noktası, yazının yanındaki ikon) artık harflerle birlikte, aynı bulanıklıktan ve karanlıktan geri geliyor; onlardan önce kendi başına belirmiyor."
+      },
+      "version": "1.6.11",
+      "date": "2026-11-24"
+    }
+  },
+  "popover": {
+    "badge": null,
+    "latest": {
+      "kind": "improved",
+      "page": "popover",
+      "also": [
+        "button",
+        "button-group",
+        "select",
+        "dropdown-menu",
+        "menu",
+        "search",
+        "accordion",
+        "action-button"
+      ],
+      "text": {
+        "en": "A `tempo` prop: `quick` plays the same motion on Emil Kowalski's timings, `default` (left out) the speed each glass was made with. Select, Dropdown Menu, Popover, Menu and Search open in 250 ms and close in 200; Accordion's card opens in 300 ms and closes in 250; a changing label in Button and Button Group comes in over 250 ms on a strong ease-out. `setGlassTempo('quick')` sets it for the whole page, and a prop on one component wins over it. Each of these pages has a Default / Quick switch over its preview. Dialog and Action Button have no switch: they keep Emil Kowalski's way by default (the dialog's ease-out exit; the action button's label and check coming in over 250 ms on a strong ease-out, its swell after a success held that much shorter).",
+        "tr": "Bir `tempo` prop'u: `quick` aynı hareketi Emil Kowalski'nin süreleriyle oynuyor, `default` (verilmezse) her camın yapıldığı hızla. Select, Dropdown Menu, Popover, Menu ve Search 250 ms'de açılıp 200 ms'de kapanıyor; Accordion'ın kartı 300 ms'de açılıp 250 ms'de kapanıyor; Button ve Button Group'ta değişen bir etiket güçlü bir ease-out ile 250 ms'de geliyor. `setGlassTempo('quick')` bunu bütün sayfa için ayarlıyor, tek bir bileşendeki prop onu geçiyor. Bu sayfaların her birinde önizlemenin üstünde Varsayılan / Hızlı seçimi var. Dialog ve Action Button'da seçim yok: varsayılan olarak Emil Kowalski'nin yolunda kalıyorlar (dialog'un ease-out çıkışı; action button'ın etiketi ve onay işareti güçlü bir ease-out ile 250 ms'de geliyor, başarıdan sonraki şişkinliği de o kadar kısa sürüyor)."
+      },
+      "version": "3.0.9",
+      "date": "2026-12-04"
+    }
+  },
+  "menu": {
+    "badge": "updated",
+    "latest": {
+      "kind": "improved",
+      "page": "menu",
+      "text": {
+        "en": "Menu has a new opening, in the same time as before. The button's glass used to pour towards the menu on one spring, tall and narrow first, while the items waited in their place. It is now thrown towards the menu as a pill and swells into it: the edge that faces the menu and the size run on springs of their own, so the edge by the button is carried along behind the body, the glass lands past the menu (about a seventh of the way along, a little across) and comes back, and takes the menu's own corners as it settles. The label goes at once, and the items come into focus under the glass a fifth larger than they are and settle to their size. The motion is the context menu of iOS 26, measured frame by frame on a screen recording and played over Menu's own time. Closing, the glass shrinks back into the button box to box. `MENU` has the new springs (`reach`, `size`, `reachAcross`, `sizeAcross`, `contentZoom`) in place of `lead` and `follow`, and `/menu-lab` has their sliders.",
+        "tr": "Menu'nün açılışı yenilendi, süresi aynı kaldı. Butonun camı eskiden tek bir yayla, önce uzun ve dar olarak menüye doğru akıyor, öğeler yerlerinde bekliyordu. Artık bir hap olarak menüye doğru fırlıyor ve şişerek ona dönüşüyor: menüye bakan kenar ile boyut kendi yaylarında gidiyor; böylece butondaki kenar gövdenin peşinden sürükleniyor, cam menüyü aşıyor (yol boyunca yaklaşık yedide bir, enine biraz) ve geri geliyor, otururken de menünün kendi köşelerini alıyor. Etiket hemen gidiyor; öğeler camın altında, olduklarından beşte bir büyük netleşip kendi boyutlarına oturuyor. Hareket iOS 26'nın bağlam menüsü: bir ekran kaydında kare kare ölçüldü ve Menu'nün kendi süresine yayıldı. Kapanırken cam kutudan kutuya butona geri küçülüyor. `MENU` içinde `lead` ve `follow` yerine yeni yaylar var (`reach`, `size`, `reachAcross`, `sizeAcross`, `contentZoom`); `/menu-lab` da bunların sürgülerini taşıyor."
+      },
+      "version": "3.4.6",
+      "date": "2026-12-11"
+    }
+  },
+  "search": {
+    "badge": null,
+    "latest": {
+      "kind": "fixed",
+      "page": "search",
+      "text": {
+        "en": "The field no longer draws a blue ring around itself. The ring 3.0.16 added for the keyboard showed on every press as well, since a text field counts as focused by the keyboard however it was reached; the caret says where focus is, as before.",
+        "tr": "Alan artık çevresine mavi bir halka çizmiyor. 3.0.16'nın klavye için eklediği halka her basışta da görünüyordu, çünkü bir metin alanı nasıl gelinirse gelinsin klavyeyle odaklanmış sayılır; odağın nerede olduğunu eskisi gibi imleç söylüyor."
+      },
+      "version": "3.0.18",
+      "date": "2026-12-05"
+    }
+  },
+  "input": {
+    "badge": "updated",
+    "latest": {
+      "kind": "fixed",
+      "page": "input",
+      "text": {
+        "en": "In the first example Subscribe goes under the field wherever the two do not fit side by side, not only on a phone: the example now asks its own width (`@container`), not the screen's. In a narrow column, such as its tile on the docs index, the field was squeezed to a few letters beside the button.",
+        "tr": "İlk örnekte Subscribe, ikisinin yan yana sığmadığı her yerde alanın altına iniyor, yalnızca telefonda değil: örnek artık ekranın değil kendi genişliğine bakıyor (`@container`). Dar bir sütunda, örneğin doküman girişindeki karosunda, alan butonun yanında birkaç harfe sıkışıyordu."
+      },
+      "version": "3.4.13",
+      "date": "2026-12-12"
+    }
+  },
+  "dialog": {
+    "badge": null,
+    "latest": {
+      "kind": "improved",
+      "page": "dialog",
+      "text": {
+        "en": "The inside of the pane follows the Alerts page of Apple's Human Interface Guidelines, measured on its drawings: the title and the message 22 px in from the edge, the buttons 14 px, as 48 px capsules that share the row in one width with the main action trailing, and corners of 38 px that run with the buttons' own. Three answers, or two whose words need more than half the row, stack with the main action on top and Cancel at the bottom (`stack` on the footer decides it yourself). The main action is Apple's blue, and `destructive` is now Apple's red in words on the soft button, for an answer that destroys what the visitor did not set out to destroy. An alert is narrower (20rem), `GlassDialogIcon` puts an icon over the title, and Command-Period closes the pane as Escape does. The trash example now confirms with the main action and offers \"Don't ask again\", and a new example asks with three answers.",
+        "tr": "Panonun içi, Apple'ın İnsan Arayüzü Yönergeleri'ndeki Alerts sayfasını izliyor, çizimleri üzerinden ölçülerek: başlık ve mesaj kenardan 22 px, butonlar 14 px içeride; butonlar satırı eşit genişlikte paylaşan 48 px'lik kapsüller, ana eylem sonda; 38 px'lik köşeler de butonların köşeleriyle birlikte akıyor. Üç yanıt ya da sözcükleri satırın yarısından fazlasını isteyen iki yanıt, ana eylem en üstte ve Cancel en altta olacak biçimde alt alta diziliyor (footer'daki `stack` bunu senin seçmeni sağlıyor). Ana eylem Apple'ın mavisi; `destructive` artık ziyaretçinin yok etmeye niyetlenmediği bir şeyi yok eden yanıt için yumuşak buton üstünde Apple'ın kırmızısıyla sözcükler. Uyarı daha dar (20rem), `GlassDialogIcon` başlığın üstüne bir ikon koyuyor ve Command-Nokta panoyu Escape gibi kapatıyor. Çöp örneği artık ana eylemle onaylıyor ve \"Bir daha sorma\" sunuyor; yeni bir örnek de üç yanıtla soruyor."
+      },
+      "version": "3.1.1",
+      "date": "2026-12-06"
+    }
+  },
+  "accordion": {
+    "badge": null,
+    "latest": {
+      "kind": "improved",
+      "page": "accordion",
+      "text": {
+        "en": "Accordion is now a list of glass pills that each expand into a card: the pill grows in width and height over 0.45 s while the others make room, its label leaves and the content rises in. `GlassAccordionPrevious` and `GlassAccordionNext` step from card to card without closing one, `GlassAccordionClose` or Escape hands the card back to its pill, and focus follows the card. The items now go inside `GlassAccordionList`. The motion and the behaviour are those of Chánh Đại's Apple Accordion (MIT), on UI SDK's accordion and the kit's engine.",
+        "tr": "Accordion artık her biri bir karta genişleyen cam haplardan bir liste: hap 0,45 saniyede eni ve boyuyla büyür, diğerleri yer açar, etiketi çekilir ve içerik yükselerek gelir. `GlassAccordionPrevious` ve `GlassAccordionNext` kartı kapatmadan karttan karta geçer, `GlassAccordionClose` ya da Escape kartı hapına geri verir, odak da kartı izler. Öğeler artık `GlassAccordionList` içine girer. Hareket ve davranış Chánh Đại'nin Apple Accordion'ından (MIT) alındı; UI SDK'nın accordion'u ve kitin motoru üzerinde."
+      },
+      "version": "2.3.4",
+      "date": "2026-12-01"
+    }
+  },
+  "toast": {
+    "badge": null,
+    "latest": {
+      "kind": "fixed",
+      "page": "toast",
+      "text": {
+        "en": "With two toasters on the page in different places (one at the top, one at the bottom), a toast arriving in one left the other's toasts on the screen, and both stood there at once. Now the newest news wins: as a toast arrives, the toasters standing elsewhere with a queue of their own are cleared, and their toasts leave as they always do. A stack in the same place, the swipe and an update to a toast that is already showing are as they were.",
+        "tr": "Sayfada farklı yerlerde iki toaster varken (biri üstte, biri altta), birine gelen toast ötekinin toast'larını ekranda bırakıyordu ve ikisi aynı anda duruyordu. Artık son gelen haber baskın: bir toast gelince başka yerde duran, kendi kuyruğu olan toaster'lar temizleniyor ve toast'ları her zamanki gibi gidiyor. Aynı yerdeki yığın, kaydırarak kapatma ve zaten görünen bir toast'un güncellenmesi olduğu gibi."
+      },
+      "version": "3.1.3",
+      "date": "2026-12-06"
+    }
+  },
+  "date-reel": {
+    "badge": "new",
+    "latest": {
+      "kind": "improved",
+      "page": "date-reel",
+      "text": {
+        "en": "In Date Reel's example, the tinted Monday, 9:00 button is purple instead of green.",
+        "tr": "Date Reel örneğinde renkli Pazartesi, 09:00 butonu yeşil yerine mor."
+      },
+      "version": "3.2.4",
+      "date": "2026-12-08"
+    }
+  },
+  "sweep": {
+    "badge": "updated",
+    "latest": {
+      "kind": "improved",
+      "page": "sweep",
+      "text": {
+        "en": "A ring from under a control (`from: 'center'`: Action Button's `sweep`, the Pay now button on this page) now gathers before it leaves, as the Center wave of Distortion Waves does and as a wave from an edge has done since 3.4.9: for a quarter of a second the page is drawn a little towards the control, and the ring leaves. That is its whole way in: the page is no longer leaned in while the work runs, in a picture of its own, nor struck when it is done, so nothing moves while the page waits and the wave begins as soon as the work is done, where it used to wait a second and a half at the least. The turn is lighter for it: measured as a phone runs it (the processor slowed six times), the ring on this page takes two pictures of the page where it took four or five, and 10 frames come late where 24 did. Only a page that a slide has already pulled in (`pullPage`, as on this site's landing page) keeps its lean and its blow, and its ring leaves at once, as before.",
+        "tr": "Bir kontrolün altından çıkan halka (`from: 'center'`: Action Button'ın `sweep`'i, bu sayfadaki Pay now butonu) artık kalkmadan önce toplanıyor; Distortion Waves'in Center dalgası gibi ve 3.4.9'dan beri kenardan gelen dalganın yaptığı gibi: çeyrek saniye boyunca sayfa kontrole doğru biraz çekiliyor ve halka kalkıyor. Girişin tamamı bu: sayfa artık iş sürerken kendi resminin içinde içe bükülmüyor, iş bitince de vurulmuyor; beklerken hiçbir şey kıpırdamıyor ve dalga iş biter bitmez başlıyor, eskiden en az bir buçuk saniye beklerdi. Dönüş bununla hafifledi: bir telefonun çalıştırdığı gibi ölçüldüğünde (işlemci altı kat yavaşlatılmış) bu sayfadaki halka, sayfanın dört beş resmi yerine iki resmini alıyor ve 24 yerine 10 kare geç geliyor. Yalnızca bir kaydırmanın önceden içe çektiği sayfa (`pullPage`, bu sitenin ana sayfasındaki gibi) bükülmesini ve vuruşunu koruyor; halkası da eskisi gibi hemen kalkıyor."
+      },
+      "version": "3.4.10",
+      "date": "2026-12-12"
+    }
+  }
+}

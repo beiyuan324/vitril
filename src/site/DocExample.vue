@@ -12,6 +12,14 @@ const role=shallowRef<string|null>(null), input=shallowRef(''), label=shallowRef
 const button=shallowRef<HTMLElement>()
 const toaster=createToaster()
 const widgetOn=shallowRef(true),widgetValue=shallowRef(42)
+const pillars=[
+ {value:'shahada',label:'Shahada',description:'The testimony that there is no god but Allah, and that Muhammad is His messenger.'},
+ {value:'salah',label:'Salah',description:'Five prayers a day, at dawn, noon, afternoon, sunset and night, facing the Kaaba.'},
+ {value:'zakat',label:'Zakat',description:'One fortieth of the savings held for a year, given to those in need.'},
+ {value:'sawm',label:'Sawm',description:'The fast of Ramadan: no food or drink from dawn until sunset, for a month.'},
+ {value:'hajj',label:'Hajj',description:'The pilgrimage to Mecca, once in a lifetime for those who are able to make it.'},
+]
+const pillFade=(i:number)=>Math.min(1,Math.max(0,(1-Math.hypot((i%15-7)/7.5,(Math.floor(i/15)-6)/6.5))/.45))
 const badgeColors=[
  {title:'Mail',style:'bg-[#0a84ff]',dot:'#64d2ff',note:'New'},
  {title:'Music',style:'bg-[#ff375f]',dot:'#ffd60a',note:'Live'},
@@ -111,7 +119,13 @@ function doTurn(){
   <GlassDialog v-else-if="slug==='dialog'" trigger="Open dialog" title="Save your changes?" description="Your changes will be available the next time you open this file." :alert="variant('alert')" :inline="variant('inline')"><template #close>Cancel</template><template v-if="variant('stack')" #footer><GlassDialog trigger="Details" title="Second pane"><template #close>Done</template></GlassDialog></template></GlassDialog>
   <GlassInput v-else-if="slug==='input'" v-model="input" aria-label="Website" placeholder="your-site"><template #start>https://</template><template #end>.com</template></GlassInput>
   <GlassSearch v-else-if="slug==='search'" label="Search" placeholder="Search people and places" :layers="[{value:'people',label:'People',items:[{value:'ada',label:'Ada Lovelace'}]},{value:'places',label:'Places',items:[{value:'tokyo',label:'Tokyo'}]}]" :on-action="x=>{label=x.label}"/>
-  <GlassAccordion v-else-if="slug==='accordion'" :variant="variant('tiles')?'tiles':'pills'" :items="[{value:'first',label:'Appearance',description:'The glass holds this content as it opens.'},{value:'second',label:'Notifications',description:'Changes move the surrounding glass.'}]"/>
+  <div v-else-if="slug==='accordion'&&!variant('tiles')" class="relative isolate flex h-[34rem] w-full max-w-xl items-center justify-center gap-4 px-4 sm:gap-6">
+    <div aria-hidden="true" class="pointer-events-none absolute left-1/2 top-1/2 -z-10 grid -translate-x-1/2 -translate-y-1/2 grid-cols-[repeat(15,40px)]">
+     <span v-for="i in 195" :key="i" class="size-10 border-l border-t border-black/10 dark:border-white/10" :style="{opacity:pillFade(i-1)}"/>
+    </div>
+    <GlassAccordion :items="pillars" control-alignment="side" class="max-w-[26rem]" />
+  </div>
+  <GlassAccordion v-else-if="slug==='accordion'" variant="tiles" :items="[{value:'first',label:'Appearance',description:'The glass holds this content as it opens.'},{value:'second',label:'Notifications',description:'Changes move the surrounding glass.'}]"/>
   <template v-else-if="slug==='toast'">
    <div class="relative isolate flex min-h-56 w-full flex-wrap items-center justify-center gap-3">
     <div aria-hidden="true" class="pointer-events-none absolute left-1/2 top-1/2 -z-10 grid -translate-x-1/2 -translate-y-1/2 grid-cols-[repeat(13,30px)]">

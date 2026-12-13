@@ -52,7 +52,7 @@ async function copyInstall() {
 <template>
   <main class="-mt-16">
     <section class="relative overflow-hidden">
-      <div class="mx-auto max-w-[1200px] border-x border-border bg-background">
+      <div class="mx-auto w-[calc(100%-2rem)] max-w-[1320px] sm:w-[calc(100%-3rem)] border-x border-border bg-background">
         <div class="relative flex min-h-[max(560px,calc(100svh-var(--band,0px)))] flex-col items-center justify-center px-4 pt-28 pb-20 text-center sm:px-5 sm:pt-32 sm:pb-24">
           <h1 class="font-display text-[46px] leading-[1] tracking-[-0.015em] text-balance text-foreground sm:text-[clamp(46px,7.2vw,104px)] sm:whitespace-nowrap">
             <span class="enter -m-6 block p-6" :style="first(.4)">{{ t.hero.lines.join(' ') }}</span>
@@ -66,7 +66,7 @@ async function copyInstall() {
         </div>
       </div>
     </section>
-    <section class="mx-auto max-w-[1200px] border border-border px-6 pt-24 pb-32 sm:pt-28 md:pb-40">
+    <section class="mx-auto w-[calc(100%-2rem)] max-w-[1320px] sm:w-[calc(100%-3rem)] border border-border px-6 pt-24 pb-32 sm:pt-28 md:pb-40">
       <p class="mx-auto max-w-[30ch] text-center font-display text-[26px] leading-[1.18] tracking-[-0.01em] text-balance sm:text-[36px]">
         <span class="text-foreground">{{t.set.title}}</span> <span class="text-muted-foreground">{{t.set.description}}</span>
       </p>
@@ -75,12 +75,12 @@ async function copyInstall() {
         <li><RouterLink :to="docs" class="text-foreground">{{t.nav.allComponents}} →</RouterLink></li>
       </ul>
     </section>
-    <section class="mx-auto grid max-w-[1200px] grid-cols-2 border-x border-border sm:grid-cols-5">
+    <section class="mx-auto grid w-[calc(100%-2rem)] max-w-[1320px] sm:w-[calc(100%-3rem)] grid-cols-2 border-x border-border sm:grid-cols-5">
       <div v-for="framework in FRAMEWORKS" :key="framework.id" class="border-r border-b border-border p-6 text-center">
         <p class="font-display text-xl">{{framework.name}}</p><p class="mt-3 text-caption text-muted-foreground">{{framework.id === 'vue' ? (locale === 'tr' ? 'Vue sürümü' : 'Vue port') : ''}}</p>
       </div>
     </section>
-    <section class="mx-auto max-w-[1200px] border-x border-border px-6 py-28 sm:px-10 md:py-40">
+    <section class="mx-auto w-[calc(100%-2rem)] max-w-[1320px] sm:w-[calc(100%-3rem)] border-x border-border px-6 py-28 sm:px-10 md:py-40">
       <h2 class="mx-auto max-w-[20ch] text-center font-display text-[32px] leading-[1.06] tracking-[-0.01em] text-balance sm:text-[48px]">{{t.facts.title}}</h2>
       <div class="mt-16 grid gap-14 md:mt-24 md:grid-cols-3 md:gap-8">
         <div v-for="item in t.facts.items" :key="item.fig" class="flex flex-col items-center text-center">
@@ -91,7 +91,7 @@ async function copyInstall() {
         </div>
       </div>
     </section>
-    <section id="start" class="mx-auto max-w-[1200px] scroll-mt-16 border-x border-rail p-2 sm:p-3">
+    <section id="start" class="mx-auto w-[calc(100%-2rem)] max-w-[1320px] sm:w-[calc(100%-3rem)] scroll-mt-16 border-x border-rail p-2 sm:p-3">
       <div class="rounded-[28px] bg-[linear-gradient(to_bottom,var(--background),var(--muted)_420px)] px-6 pt-24 pb-14 sm:px-12 md:pt-32 md:pb-16">
         <div class="mx-auto flex max-w-[34rem] flex-col items-center gap-4 text-center">
           <h2 class="font-display text-[32px] leading-[1.06] tracking-[-0.01em] text-balance text-foreground sm:text-[48px]">{{t.install.title}}</h2>
