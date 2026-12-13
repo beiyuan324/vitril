@@ -331,12 +331,13 @@ export const GlassStyles = defineComponent({
   name: 'GlassStyles',
   setup() { onMounted(installGlassStyles); return () => null },
 })
-export function useGlassTempo(own?: () => GlassTempo | undefined) {
+export const GLASS_REVEAL = 'duration-[320ms] ease-[cubic-bezier(0.4,0,0.6,1)] motion-reduce:transition-none'
+export function useGlassTempo(own?: GlassTempo | (() => GlassTempo | undefined)) {
   const revision = shallowRef(0)
   onMounted(() => { stop = onGlassTempo(() => revision.value++) })
   let stop: undefined | (() => void)
   onScopeDispose(() => stop?.())
-  return computed(() => { void revision.value; return tempoOf(own?.()) })
+  return computed(() => { void revision.value; return tempoOf(typeof own==='function'?own():own) })
 }
 
 /** The roots whose glass is being followed. */
