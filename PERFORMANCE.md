@@ -5,7 +5,7 @@
 - Reuse upstream WebGL2 shader programs, DOM snapshot logic, and spring integration where applicable.
 - Share renderers between views. Rendering stops when unchanged, and screen visibility observers exclude offscreen canvas work. Search's height spring is driven by the same renderer clock so its canvas samples the updated geometry on the same frame.
 - Vue refs carry settled values and user intent. The WebGL loop and drag springs update canvases and animation state without driving per-frame component renders.
-- Route bundles for docs and the showroom are lazy. Documentation is split by slug, and the two landing routes are prerendered. The stress panel disables its moving backdrop when outside the viewport.
+- Route bundles for docs and the showroom are lazy. Documentation is split by slug, and all 58 localized production pages are prerendered. The stress panel disables its moving backdrop when outside the viewport.
 - Reduced motion and CSS/no-WebGL paths preserve functionality.
 
 ## Reproduce
@@ -35,3 +35,8 @@ The entry-size count excludes runtime-discovered chunks. The results are mixed: 
 The first cloud software-GPU stress pass (see `perf-demo-before-budget.json`) showed very long frame gaps with every visible glass surface active. The final demo therefore defaults to a rendering budget: at 30-card density it selects two sufficiently visible cards for WebGL, uses live backdrop capture for the lead card, and gives the remaining cards a CSS glass fallback. The live backdrop and its capture stop when the scene is offscreen. **Full glass** is available as an explicit stress mode. The standalone browser test verifies both the low canvas count in the budgeted mode and that full mode actually enables the full scene. An improvement in draw workload is not equivalent to a real-device frame-rate promise.
 
 The follow-up run is saved as `perf-demo-report.json`. The 30-card animated trace still dropped frames substantially under SwiftShader in both modes (P95 frame gap about 1.13 s budgeted vs. 1.88 s full glass in this short run). These contain only a few samples, so they identify a real cloud stress bottleneck but do not provide a reliable speedup percentage. In particular, the complex scene has **not passed** a 60 fps acceptance criterion on this environment.
+
+
+### Follow-up after the adaptive tier and software raster cap
+
+The operating-system/browser capability check only changes the showcase’s default quality tier on identified software renderers or after sustained observed slow frames. Full glass remains an explicit stress choice. Hardware rendering keeps the upstream pixel-ratio ceiling, while known software rasterizers cap backing canvases at a 0.8 raster scale to reduce fragment and copy work; the shader and motion equations are unchanged. The latest recorded SwiftShader desktop run (perf-demo-report.json) observed a P95 frame interval of **16.8 ms** for 30 cards with a moving background in the lightweight tier and **16.7 ms** after making that scene static. The full-optical 30-card run still reported **383.4 ms** P95 with only five frame samples. This clears no physical-device or full-optical readiness gate.

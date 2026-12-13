@@ -22,14 +22,14 @@ npm run build:demo
 npm run perf
 ```
 
-`build:demo` writes a self-contained HTML file next to the project. Open it in a browser; it needs no server or package installation. The production web build is in `dist/`; deploy behind an SPA fallback for deep links. The English and Turkish homepages have prerendered HTML.
+`build:demo` writes a self-contained HTML file next to the project. Open it in a browser; it needs no server or package installation. The production web build is in `dist/`; deploy behind an SPA fallback for deep links. All 58 English and Turkish production routes have prerendered HTML, including documentation, changelog, sponsors and 404.
 
 ## What it includes
 
 - Vue-native Button, Action Button, Tabs, Badge, Slide to Confirm, Card, Button Group, Slider, Switch, Checkbox, Select, Dropdown Menu, Popover, Menu, Search, Input, Dialog, Accordion, Toaster, Date Reel, and page Sweep.
 - Carousel, which the upstream project parks from its main public catalog, plus the reusable layer, lens, counter, and popup primitives.
 - A dedicated showroom containing all named component families, combined forms, async success, validation, layered focus, popup nesting, an animated backdrop, nested scrolling, 8/30 card density, light/dark and reduced-motion paths.
-- Upstream WebGL rendering, page snapshots, core physics, and sweep source. Vue owns UI state and lifecycle; high-frequency drawing and springs do not trigger Vue component rerenders.
+- Upstream WebGL shaders, page snapshots, core physics, and sweep source; known software rasterizers keep the optical path but cap backing resolution. Vue owns UI state and lifecycle; high-frequency drawing and springs do not trigger Vue component rerenders.
 
 ## Compatibility limits
 

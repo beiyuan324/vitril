@@ -6,6 +6,7 @@ import navigation from '../docs/data/navigation.json'
 import type { DocPage } from '../docs/content'
 import { hasDoc, loadDoc, readInitialDoc } from '../docs/load'
 import { UI } from './ui'
+import {vueExampleFor} from '../docs/vue-examples'
 const Example = defineAsyncComponent(() => import('./DocExample.vue'))
 const route = useRoute()
 const locale = computed(() => route.params.locale === 'tr' ? 'tr' : 'en')
@@ -25,20 +26,7 @@ const copied=shallowRef('')
 async function copy(key:string,value:string){
  try {await navigator.clipboard.writeText(value);copied.value=key;setTimeout(()=>{if(copied.value===key)copied.value=''},1400)} catch {}
 }
-function codeFor(entry:string){
- const name=page.value?.name||'GlassButton'
- const components:Record<string,string>={
-   GlassTabs:'<GlassTabs v-model="tab" :options="options" aria-label="View" />',
-   Switch:'<Switch v-model="enabled" label="Notifications" />',
-   Checkbox:'<Checkbox v-model="checked" label="Remember this device" />',
-   RangeSlider:'<RangeSlider v-model="value" label="Volume" />',
-   GlassSlideToConfirm:'<GlassSlideToConfirm label="Slide to confirm" :on-confirm="save" />',
-   GlassDateReel:'<GlassDateReel v-model="date" mode="datetime" />',
-   GlassSelect:'<GlassSelect v-model="role" label="Role" :options="roles" />',
-   sweepPage:'<GlassButton @click="turn">Turn page</GlassButton>',
- }
- return ['<script setup lang="ts">',`import { ${name} } from '@/components/liquid-glass'`,'</'+'script>','', '<template>', '  '+(components[name] ?? `<${name}>${entry.includes('tinted')?'Save':'Example'}</${name}>`),'</template>'].join('\n')
-}
+function codeFor(entry:string){return vueExampleFor(page.value?.slug??'button',entry)}
 const navGroups=computed(()=>['start','components'].map(group=>({group,items:navigation.filter(x=>x.group===group)})))
 </script>
 <template>

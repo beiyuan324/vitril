@@ -9,6 +9,7 @@
 // backend, the shader as a TSL node graph), and this draws the same pixels: FRAGMENT is the GLSL
 // three made of that graph, statement for statement, with its variables given names.
 import { HANDED_ON, LIGHT, stepSpring, type Spring } from '../../engine'
+import { rendererPixelLimit } from '../../render-budget'
 import type { LensState } from './physics'
 import { glassTokens, hexToRgb, type GlassThemeName, type GlassTokens } from './tokens'
 
@@ -384,6 +385,7 @@ async function createRuntime() {
   const context = glCanvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false })
   if (!context) throw new Error('WebGL2 is not available')
   const gl = context
+  const maxDpr = rendererPixelLimit(gl)
   let glW = 0
   let glH = 0
   /** Where each member of the Lens block starts, in floats, and the block as it is sent. */
@@ -509,7 +511,7 @@ async function createRuntime() {
   new MutationObserver(themeChanged).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] })
 
   function resizeLayers(v: View, spec: GlassViewSpec) {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2)
+    const dpr = Math.min(window.devicePixelRatio || 1, maxDpr)
     const devW = Math.max(2, Math.round(spec.width * dpr))
     const devH = Math.max(2, Math.round(spec.height * dpr))
     if (devW === v.devW && devH === v.devH && dpr === v.dpr) return

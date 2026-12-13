@@ -5,35 +5,35 @@
   "data": [
     {
       "name": "8 cards, moving backdrop, budgeted live rendering",
-      "tier": "budgeted",
-      "frames": 4,
-      "p95ms": 2416.6,
+      "tier": "lightweight",
+      "frames": 45,
+      "p95ms": 16.8,
       "over33ms": 1,
-      "draws": 7
+      "draws": 10
     },
     {
       "name": "30 cards, moving backdrop, budgeted live rendering",
       "tier": "lightweight",
-      "frames": 13,
-      "p95ms": 433.3,
-      "over33ms": 4,
-      "draws": 52
+      "frames": 61,
+      "p95ms": 16.8,
+      "over33ms": 2,
+      "draws": 24
     },
     {
       "name": "30 cards, moving backdrop, full glass",
       "tier": "full",
-      "frames": 10,
-      "p95ms": 450.1,
-      "over33ms": 4,
-      "draws": 36
+      "frames": 5,
+      "p95ms": 383.4,
+      "over33ms": 5,
+      "draws": 20
     },
     {
       "name": "30 cards, budgeted, static backdrop; no input",
       "tier": "lightweight",
       "frames": 73,
-      "p95ms": 16.8,
+      "p95ms": 16.7,
       "over33ms": 0,
-      "draws": 0
+      "draws": 88
     }
   ],
   "errors": []

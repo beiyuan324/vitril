@@ -5,6 +5,7 @@ import {
  GlassCard, GlassCarousel, GlassCounter, GlassDateReel, GlassDialog, GlassDropdownMenu, GlassInput, GlassMenu, GlassPopover,
  GlassSearch, GlassSelect, GlassSlideToConfirm, GlassTabs, GlassToaster, Checkbox, RangeSlider, Switch, createToaster, sweepFrom, sweepPage,
 } from '../components/liquid-glass'
+import { softwareRenderer } from '../components/liquid-glass/render-budget'
 import type { GlassMenuEntry } from '../components/liquid-glass/GlassMenu.vue'
 import { setGlassTempo } from '../components/liquid-glass/engine'
 const nav=[['core','基础组件'],['forms','表单和手势'],['layers','浮层和内容'],['stress','渲染压力场景']]
@@ -110,9 +111,7 @@ onMounted(()=>{
  const context=document.createElement('canvas').getContext('webgl2')
  webgl.value=!!context
  if(context){
-  const info=context.getExtension('WEBGL_debug_renderer_info')
-  const renderer=String(context.getParameter(info?.UNMASKED_RENDERER_WEBGL??context.RENDERER)??'')
-  if(/swiftshader|llvmpipe|lavapipe|software rasterizer|software adapter/i.test(renderer))paintBudgetTight.value=true
+  if(softwareRenderer(context))paintBudgetTight.value=true
   context.getExtension('WEBGL_lose_context')?.loseContext()
  }else paintBudgetTight.value=true
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches

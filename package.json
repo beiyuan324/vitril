@@ -19,7 +19,9 @@
     "registry": "node scripts/generate-registry.mjs",
     "prebuild": "npm run registry",
     "test:static": "node scripts/check-static.mjs",
-    "test:touch": "node scripts/touch-test.mjs"
+    "test:touch": "node scripts/touch-test.mjs",
+    "test:fallback": "node scripts/fallback-test.mjs",
+    "test:popups": "node scripts/popups-test.mjs"
   },
   "dependencies": {
     "@fontsource-variable/geist": "^5.3.1",

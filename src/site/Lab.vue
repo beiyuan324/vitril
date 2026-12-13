@@ -1,10 +1,40 @@
 <script setup lang="ts">
-import { computed, shallowRef } from 'vue'
+import { computed, onScopeDispose, shallowRef, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { GlassButton, GlassCard, GlassTabs, RangeSlider, Switch, sweepFrom, sweepPage, setGlassTempo, type GlassOptics } from '../components/liquid-glass'
 import DocExample from './DocExample.vue'
+import { COHESION, GLOW, GOOEY, LIGHT, MIRROR, MORPH, MORPH_GLOW, PULL, getGlassEngine } from '../components/liquid-glass/engine'
+import { GATHER } from '../components/liquid-glass/glass-gather'
+import { SWEEP } from '../components/liquid-glass/glass-sweep'
+import { TOAST_ARRIVE, TOAST_LEAVE } from '../components/liquid-glass/toast-motion'
+import knobConfig from './lab-knobs.json'
+type Knob={target:string;key:string;min:number;max:number;step:number;en:string;tr:string;hintEn:string;hintTr:string}
+const sets={COHESION,GLOW,GOOEY,LIGHT,MIRROR,MORPH,MORPH_GLOW,PULL,GATHER,SWEEP,TOAST_ARRIVE,TOAST_LEAVE} as unknown as Record<string,Record<string,unknown>>
+const snapshot=Object.fromEntries(Object.entries(sets).map(([key,record])=>[key,{...record}]))
+const levels=shallowRef<Record<string,number>>({})
+function keyOf(knob:Knob){return knob.target+':'+knob.key}
+function reset(){
+ for(const [target,initial] of Object.entries(snapshot))Object.assign(sets[target],initial)
+ levels.value={}
+ getGlassEngine()?.wake()
+}
+function set(knob:Knob,value:number){
+ if(typeof sets[knob.target]?.[knob.key]!=='number')return
+ sets[knob.target][knob.key]=value
+ levels.value={...levels.value,[keyOf(knob)]:value}
+ getGlassEngine()?.wake()
+}
+const numberOf=(knob:Knob)=>levels.value[keyOf(knob)]??Number(snapshot[knob.target]?.[knob.key]??knob.min)
+async function copy(){
+ try{await navigator.clipboard.writeText(JSON.stringify(Object.fromEntries([...new Set(knobs.value.map(n=>n.target))].map(k=>[k,sets[k]])),null,2))}catch{}
+}
+
 const route=useRoute()
 const lab=computed(()=>String(route.params.lab))
+const tr=computed(()=>route.params.locale==='tr')
+const knobs=computed(()=>((knobConfig as Record<string,Knob[]>)[lab.value]??[]).filter(k=>typeof snapshot[k.target]?.[k.key]==='number'))
+watch(lab,reset)
+onScopeDispose(reset)
 const map:Record<string,[string,string]>={ 'search-lab':['search','basic'],'card-lab':['card','widgets'],'dialog-lab':['dialog','stack'],'popover-lab':['popover','basic'],'sweep-lab':['sweep','options'],'menu-lab':['menu','options'],'toast-lab':['toast','types'],'carousel-lab':['carousel','vertical'],'select-lab':['select','basic'],'popup-lab':['dropdown-menu','stretch'],'pull-lab':['button','pull'],'wave-lab':['sweep','options'],'light-lab':['button','tinted'] }
 const match=computed(()=>map[lab.value])
 const tint=shallowRef(60), blur=shallowRef(3), light=shallowRef(100), mirror=shallowRef(25), saturation=shallowRef(150), refraction=shallowRef(100)
@@ -15,8 +45,17 @@ const title=computed(()=>lab.value.replace(/-lab$/,'').replaceAll('-',' ').repla
 <template>
  <main class="mx-auto min-h-[70vh] max-w-[1200px] border-x border-border p-6 sm:p-12">
    <h1 class="font-display text-5xl">{{title}}</h1>
-   <p class="mt-4 text-muted-foreground">Interactive Vue counterpart of the upstream lab. Full tuning and motion parity is tracked separately.</p>
+   <p class="mt-4 text-muted-foreground">Development-only controls for the Vue port. Upstream numeric knobs update the shared renderer models.</p>
    <DocExample v-if="match" :slug="match[0]" :example="match[1]" class="mt-8" />
+   <section v-if="knobs.length" class="mt-6 rounded-2xl border border-border p-5">
+     <div class="mb-4 flex flex-wrap items-center gap-2"><h2 class="mr-auto font-display text-2xl">Motion model</h2><GlassButton size="sm" @click="reset">Reset</GlassButton><GlassButton size="sm" @click="copy">Copy values</GlassButton></div>
+     <div class="grid gap-x-5 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">
+       <label v-for="knob in knobs" :key="keyOf(knob)" class="flex flex-col gap-1" :title="tr?knob.hintTr:knob.hintEn">
+         <span class="flex justify-between gap-2 text-ui"><span>{{tr?knob.tr:knob.en}}</span><output class="font-mono text-muted-foreground">{{numberOf(knob)}}</output></span>
+         <input type="range" :min="knob.min" :max="knob.max" :step="knob.step" :value="numberOf(knob)" @input="set(knob,Number(($event.target as HTMLInputElement).value))" />
+       </label>
+     </div>
+   </section>
    <div class="mt-8 grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
     <div class="space-y-4 rounded-2xl border border-border p-5">
       <RangeSlider v-model="tint" label="Tint" />

@@ -1,0 +1,72 @@
+type Example = { imports:string; setup?:string; markup:string }
+const examples:Record<string,Example>={
+ button:{imports:'GlassButton',setup:"const saved = ref(false)",markup:`<GlassButton :action="async () => { saved = !saved }">
+  {{ saved ? 'Saved' : 'Save' }}
+</GlassButton>`},
+ 'action-button':{imports:'GlassActionButton',setup:"const publish = () => new Promise<void>(resolve => setTimeout(resolve, 450))",markup:`<GlassActionButton
+  label="Publish" pending-label="Publishing…" success-label="Published"
+  :on-action="publish" :reset-after="1800"
+/>`},
+ tabs:{imports:'GlassTabs',setup:"const view = ref('week')\nconst options = [{ value: 'week', label: 'Week' }, { value: 'month', label: 'Month' }]",markup:`<GlassTabs v-model="view" aria-label="View" :options="options" />`},
+ badge:{imports:'GlassBadge',markup:`<GlassBadge text="New" dot-color="#ffd60a" class="bg-rose-600" />`},
+ card:{imports:'GlassCard',markup:`<GlassCard class="w-64 p-5">
+  <h2 class="font-semibold">Glass card</h2>
+  <p>Frosted glass bends what sits behind it.</p>
+</GlassCard>`},
+ 'slide-to-confirm':{imports:'GlassSlideToConfirm',setup:"const send = () => new Promise<void>(resolve => setTimeout(resolve, 600))",markup:`<GlassSlideToConfirm
+  label="Slide to send" pending-label="Sending…" success-label="Sent"
+  :on-confirm="send" :reset-after="2200" class="max-w-sm"
+/>`},
+ 'button-group':{imports:'GlassButtonGroup, GlassButtonGroupItem, GlassButtonGroupSeparator',markup:`<GlassButtonGroup aria-label="Message actions">
+  <GlassButtonGroupItem>Archive</GlassButtonGroupItem>
+  <GlassButtonGroupSeparator />
+  <GlassButtonGroupItem reveal="Undo">↶</GlassButtonGroupItem>
+</GlassButtonGroup>`},
+ slider:{imports:'RangeSlider',setup:'const volume = ref(50)',markup:`<RangeSlider v-model="volume" label="Volume" :min="0" :max="100" />`},
+ switch:{imports:'Switch',setup:'const enabled = ref(false)',markup:`<Switch v-model="enabled" label="Notifications" />`},
+ checkbox:{imports:'Checkbox',setup:'const checked = ref(true)',markup:`<Checkbox v-model="checked" label="Remember this device" />`},
+ select:{imports:'GlassSelect',setup:"const role = ref<string | null>(null)\nconst roles = [{ value: 'admin', label: 'Admin' }, { value: 'editor', label: 'Editor' }]",markup:`<GlassSelect v-model="role" label="Role" placeholder="Pick a role" :options="roles" />`},
+ 'dropdown-menu':{imports:'GlassDropdownMenu',setup:"const items = [{ id: 'share', label: 'Share' }, { id: 'rename', label: 'Rename' }]",markup:`<GlassDropdownMenu label="Actions" :items="items" over="center" />`},
+ menu:{imports:'GlassMenu',setup:"const items = [{ id: 'move', kind: 'sub' as const, label: 'Move to…', items: [{ id: 'archive', label: 'Archive' }] }]",markup:`<GlassMenu label="Actions" :items="items" side="bottom" />`},
+ popover:{imports:'GlassPopover',markup:`<GlassPopover label="Details">
+  <h3 class="font-semibold">Project details</h3>
+  <p>The pane grows out of its trigger.</p>
+  <template #close>Done</template>
+</GlassPopover>`},
+ dialog:{imports:'GlassDialog, GlassButton',markup:`<GlassDialog trigger="Open dialog" title="Save your changes?" description="Choose how to proceed.">
+  <template #footer="{ close }">
+    <GlassButton material="tinted" class="bg-[#0088ff] text-white" @click="close">Save</GlassButton>
+  </template>
+  <template #close>Cancel</template>
+</GlassDialog>`},
+ input:{imports:'GlassInput',setup:"const domain = ref('')",markup:`<GlassInput v-model="domain" aria-label="Website" placeholder="your-site">
+  <template #start>https://</template>
+  <template #end>.com</template>
+</GlassInput>`},
+ search:{imports:'GlassSearch',setup:"const layers = [{ value: 'people', label: 'People', items: [{ value: 'ada', label: 'Ada Lovelace' }] }, { value: 'cities', label: 'Cities', items: [{ value: 'tokyo', label: 'Tokyo' }] }]",markup:`<GlassSearch label="Search" placeholder="People or places" :layers="layers" />`},
+ accordion:{imports:'GlassAccordion',setup:"const open = ref<string | string[]>()\nconst items = [{ value: 'style', label: 'Appearance', description: 'Set your theme.' }, { value: 'notice', label: 'Notifications', description: 'Choose when to be notified.' }]",markup:`<GlassAccordion v-model="open" :items="items" variant="pills" />`},
+ toast:{imports:'GlassButton, GlassToaster, toast',markup:`<GlassButton @click="toast.success('Saved', { description: 'All changes are current.' })">
+  Save changes
+</GlassButton>
+<GlassToaster />`},
+ 'date-reel':{imports:'GlassDateReel',setup:"const date = ref('2026-12-14T09:30')",markup:`<GlassDateReel v-model="date" aria-label="Send at" :minute-step="5" :hour-cycle="24" />`},
+ sweep:{imports:'GlassButton, sweepFrom, sweepPage',setup:`const control = ref<HTMLElement>()
+const turned = ref(false)
+const change = () => { turned.value = !turned.value }
+function turn() {
+  const host = control.value?.querySelector('button')
+  if (!host || !sweepPage({ ...sweepFrom(host, 'center'), work: Promise.resolve(), change })) change()
+}`,markup:`<div ref="control">
+  <GlassButton @click="turn">{{ turned ? 'Turn back' : 'Turn page' }}</GlassButton>
+</div>`},
+ carousel:{imports:'GlassCarousel',setup:"const slides = [{ id: 'first', title: 'Morning' }, { id: 'second', title: 'Night' }]",markup:`<GlassCarousel :slides="slides" fade />`},
+}
+export function vueExampleFor(slug:string, variant?:string){
+ let e=examples[slug]??examples.button
+ if(slug==='tabs'&&variant?.includes('vertical'))e={...e,markup:e.markup.replace('v-model="view"','v-model="view" orientation="vertical"')}
+ if(slug==='accordion'&&variant?.includes('tiles'))e={...e,markup:e.markup.replace('variant="pills"','variant="tiles"')}
+ if(slug==='slider'&&variant?.includes('colors'))e={...e,markup:e.markup.replace('label="Volume"','label="Volume" color="#c05bdd"')}
+ if(slug==='dialog'&&variant?.includes('alert'))e={...e,markup:e.markup.replace('trigger="Open dialog"','trigger="Open alert" alert')}
+ const imports=[e.setup?.includes('ref')?"import { ref } from 'vue'":'',`import { ${e.imports} } from '@/components/liquid-glass'`].filter(Boolean).join('\n')
+ return ['<script setup lang="ts">',imports,e.setup?'\n'+e.setup:'','</'+'script>','', '<template>',e.markup.split('\n').map(line=>'  '+line).join('\n'),'</template>'].filter((line,i)=>line||i!==2).join('\n')
+}
