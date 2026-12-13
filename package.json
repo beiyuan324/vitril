@@ -6,7 +6,7 @@
     "dev": "vite",
     "build": "vite build && vite build --ssr src/entry-server.ts --outDir .ssr && node scripts/prerender.mjs",
     "preview": "vite preview",
-    "test": "npm run smoke && npm run test:accordion && npm run test:search && npm run test:demo",
+    "test": "npm run smoke && npm run test:accordion && npm run test:search && npm run test:popups && npm run test:demo",
     "typecheck": "vue-tsc --noEmit",
     "smoke": "node scripts/smoke.mjs",
     "perf": "node scripts/perf.mjs",
@@ -17,11 +17,13 @@
     "test:accordion": "node scripts/accordion-test.mjs",
     "test:search": "node scripts/search-test.mjs",
     "registry": "node scripts/generate-registry.mjs",
-    "prebuild": "npm run registry",
+    "prebuild": "npm run registry && npm run docs:exports",
     "test:static": "node scripts/check-static.mjs",
     "test:touch": "node scripts/touch-test.mjs",
     "test:fallback": "node scripts/fallback-test.mjs",
-    "test:popups": "node scripts/popups-test.mjs"
+    "test:popups": "node scripts/popups-test.mjs",
+    "test:carousel": "node scripts/carousel-test.mjs",
+    "docs:exports": "node scripts/export-docs.mjs"
   },
   "dependencies": {
     "@fontsource-variable/geist": "^5.3.1",
