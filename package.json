@@ -11,7 +11,8 @@
     "smoke": "node scripts/smoke.mjs",
     "perf": "node scripts/perf.mjs",
     "test:demo": "node scripts/demo-test.mjs",
-    "build:demo": "vite build --config vite.offline.config.ts && node scripts/embed-demo.mjs"
+    "build:demo": "vite build --config vite.offline.config.ts && node scripts/embed-demo.mjs",
+    "test:offline": "node scripts/check-offline.mjs"
   },
   "dependencies": {
     "reka-ui": "^2.6.0",
