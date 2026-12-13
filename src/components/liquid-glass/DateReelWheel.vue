@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { computed, inject, onMounted, onScopeDispose, shallowRef, watch } from 'vue'
+import { computed, inject, nextTick, onMounted, onScopeDispose, shallowRef, watch } from 'vue'
 import { rubberBand, stepSpring, type Spring } from './engine'
 import { DATE_REEL as R, makeReelClock, mod, ReelClock } from './date-reel'
 
-const props=withDefaults(defineProps<{label:string;entries:string[];value:number;loop?:boolean;disabled?:boolean;readOnly?:boolean;intro?:boolean;order?:number;year?:boolean;minuteStep?:number}>(),
+const props=withDefaults(defineProps<{label:string;entries:string[];values?:number[];value:number;invalid?:boolean;loop?:boolean;disabled?:boolean;readOnly?:boolean;intro?:boolean;order?:number;year?:boolean;minuteStep?:number}>(),
  {intro:true,order:0,minuteStep:1})
 const emit=defineEmits<{change:[index:number]}>()
 const root=shallowRef<HTMLDivElement>(), drum=shallowRef<HTMLSpanElement>(), lens=shallowRef<HTMLSpanElement>()
@@ -42,7 +42,13 @@ function paint(){
 function finish(){
  const landed=index(Math.round(goal))
  goal=body.x=landed;body.v=0
- if(notify){notify=false;if(landed!==props.value)emit('change',landed)}
+ if(notify){
+  notify=false
+  if(landed!==props.value){
+   emit('change',landed)
+   void nextTick(()=>{if(index(Math.round(goal))===landed&&props.value!==landed&&!drag)move(toAbsolute(props.value),'set')})
+  }
+ }
 }
 function tick(dt:number){
  if(delay>0){delay-=dt;return true}
@@ -173,14 +179,14 @@ const visibleStyle=computed(()=>({opacity:introDone.value?1:0,transition:`opacit
 const cellStyle={height:R.row+'px',marginTop:-R.row/2+'px',lineHeight:R.row+'px',opacity:0}
 </script>
 <template>
- <div ref="root" role="spinbutton" :aria-label="label" :aria-valuemin="0" :aria-valuemax="entries.length-1" :aria-valuenow="value" :aria-valuetext="entries[value]"
+ <div ref="root" role="spinbutton" :aria-label="label" :aria-valuemin="values?.[0]??0" :aria-valuemax="values?.at(-1)??entries.length-1" :aria-valuenow="values?.[value]??value" :aria-invalid="invalid||undefined" :aria-valuetext="entries[value]"
   :aria-disabled="disabled||undefined" :aria-readonly="readOnly||undefined" :tabindex="disabled?-1:0" :data-pressed="pressed?'':undefined"
   class="relative cursor-grab touch-none rounded-xl px-2 text-lg tabular-nums outline-none select-none focus-visible:not-data-pressed:ring-2 focus-visible:not-data-pressed:ring-[#3291FF]"
   :style="{minWidth:'calc('+minWidth+' + 1rem)',height:reelHeight+'px'}" @pointerdown="down" @pointermove="dragMove" @pointerup="up" @pointercancel="up" @wheel="scroll" @keydown="key" @blur="pressed=false">
   <span ref="drum" aria-hidden="true" class="pointer-events-none absolute inset-x-2 inset-y-0 z-0 text-neutral-500 dark:text-neutral-400 motion-reduce:transition-none" :style="visibleStyle">
    <span v-for="i in 11" :key="i" class="absolute inset-x-0 top-1/2 whitespace-nowrap text-center will-change-transform" :style="cellStyle"/>
   </span>
-  <span ref="lens" aria-hidden="true" class="pointer-events-none absolute inset-x-2 top-1/2 z-[2] -translate-y-1/2 overflow-hidden font-medium text-neutral-900 dark:text-white motion-reduce:transition-none"
+  <span ref="lens" aria-hidden="true" class="pointer-events-none absolute inset-x-2 top-1/2 z-[2] -translate-y-1/2 overflow-hidden font-medium text-neutral-900 dark:text-white motion-reduce:transition-none" :class="invalid&&'!text-[#ff383c] dark:!text-[#ff453a]'"
     :style="{...visibleStyle,height:R.row+'px'}">
    <span v-for="i in 11" :key="i" class="absolute inset-x-0 top-1/2 whitespace-nowrap text-center will-change-transform" :style="cellStyle"/>
   </span>

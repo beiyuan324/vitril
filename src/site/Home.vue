@@ -34,12 +34,26 @@ async function openDocs() {
   await new Promise((resolve) => setTimeout(resolve, 520))
   return router.push(docs.value)
 }
+const usage = `import { GlassButton, GlassTabs } from '@/components/liquid-glass'
+
+<GlassTabs v-model="view" aria-label="View" :options="[
+  { value: 'week', label: 'Week' },
+  { value: 'month', label: 'Month' },
+]" />
+<GlassButton material="tinted" class="bg-sky-500 text-white">
+  Save
+</GlassButton>`
+const copied = shallowRef(false)
+const install = 'npm ci && npm run dev'
+async function copyInstall() {
+  try { await navigator.clipboard.writeText(install); copied.value=true; window.setTimeout(()=>copied.value=false,1400) } catch {}
+}
 </script>
 <template>
-  <main>
+  <main class="-mt-16">
     <section class="relative overflow-hidden">
       <div class="mx-auto max-w-[1200px] border-x border-border bg-background">
-        <div class="relative flex min-h-[max(560px,calc(100svh-64px))] flex-col items-center justify-center px-4 pt-28 pb-20 text-center sm:px-5 sm:pt-32 sm:pb-24">
+        <div class="relative flex min-h-[max(560px,calc(100svh-var(--band,0px)))] flex-col items-center justify-center px-4 pt-28 pb-20 text-center sm:px-5 sm:pt-32 sm:pb-24">
           <h1 class="font-display text-[46px] leading-[1] tracking-[-0.015em] text-balance text-foreground sm:text-[clamp(46px,7.2vw,104px)] sm:whitespace-nowrap">
             <span class="enter -m-6 block p-6" :style="first(.4)">{{ t.hero.lines.join(' ') }}</span>
           </h1>
@@ -74,6 +88,21 @@ async function openDocs() {
           <p class="mt-6 text-[64px] leading-none font-semibold tracking-[-0.05em] tabular-nums sm:text-[80px]">{{item.stat}}</p>
           <p class="mt-4 text-lead font-medium">{{item.title}}</p>
           <p class="mt-3 max-w-[32ch] text-body leading-relaxed text-muted-foreground">{{item.body}}</p>
+        </div>
+      </div>
+    </section>
+    <section id="start" class="mx-auto max-w-[1200px] scroll-mt-16 border-x border-rail p-2 sm:p-3">
+      <div class="rounded-[28px] bg-[linear-gradient(to_bottom,var(--background),var(--muted)_420px)] px-6 pt-24 pb-14 sm:px-12 md:pt-32 md:pb-16">
+        <div class="mx-auto flex max-w-[34rem] flex-col items-center gap-4 text-center">
+          <h2 class="font-display text-[32px] leading-[1.06] tracking-[-0.01em] text-balance text-foreground sm:text-[48px]">{{t.install.title}}</h2>
+          <p class="max-w-[46ch] text-lead text-pretty text-muted-foreground">{{locale==='tr'?'Vue sürümünü indirin ve projeyi çalıştırın.':'Run the Vue checkout locally, or copy the components into your Vue project.'}}</p>
+        </div>
+        <div class="mx-auto mt-14 grid max-w-[1040px] gap-5 md:grid-cols-[5fr_6fr] md:items-start">
+          <div class="flex min-w-0 flex-col gap-5">
+            <div class="flex justify-between gap-3 rounded-xl border border-rail bg-background px-4 py-3"><code class="overflow-auto font-mono text-xs">{{install}}</code><button type="button" class="cursor-pointer text-ui" @click="copyInstall">{{copied?'Copied':'Copy'}}</button></div>
+            <p class="px-1 text-body-sm leading-relaxed text-muted-foreground">{{t.install.ai}} <RouterLink :to="{...docs,params:{...docs.params,slug:'ai'}}" class="text-foreground underline underline-offset-4">{{t.install.aiLink}}</RouterLink></p>
+          </div>
+          <div class="min-w-0 rounded-xl border border-rail bg-background"><div class="border-b border-rail px-4 py-2 text-ui text-muted-foreground">Toolbar.vue</div><pre class="overflow-x-auto p-4 text-xs leading-relaxed"><code>{{usage}}</code></pre></div>
         </div>
       </div>
     </section>

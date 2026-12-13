@@ -1,40 +1,45 @@
 <script setup lang="ts">
-import { shallowRef } from 'vue'
+import { computed, provide } from 'vue'
 import {
  DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuItemIndicator, DropdownMenuLabel,
  DropdownMenuPortal, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuRoot, DropdownMenuSeparator,
  DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger,
 } from 'reka-ui'
 import GlassCard from './GlassCard.vue'
-import { GlassPopupAnchor, GlassPopupSurface, GlassPopupText, SURFACE_CARD, useGlassPopup, usePopupPresence, type GlassPopupFrom } from './glass-popup'
+import { GlassPopupAnchor, GlassPopupContext, GlassPopupSurface, GlassPopupText, SURFACE_CARD, useGlassPopup, usePopupPresence, type GlassPopupFrom } from './glass-popup'
 import type { GlassTempo } from './engine'
 export type GlassMenuEntry =
- | {kind?:'item';id:string;label:string;shortcut?:string;disabled?:boolean;action?:()=>void}
+ | {kind?:'item';id:string;label:string;shortcut?:string;disabled?:boolean;destructive?:boolean;action?:()=>void}
  | {kind:'separator';id:string}
  | {kind:'label';id:string;label:string}
  | {kind:'checkbox';id:string;label:string;checked:boolean;disabled?:boolean;change:(checked:boolean)=>void}
  | {kind:'radio';id:string;value:string;change:(value:string)=>void;items:{id:string;label:string;disabled?:boolean}[]}
- | {kind:'sub';id:string;label:string;items:{id:string;label:string;shortcut?:string;disabled?:boolean;action?:()=>void}[]}
+ | {kind:'sub';id:string;label:string;items:{id:string;label:string;shortcut?:string;disabled?:boolean;destructive?:boolean;action?:()=>void}[]}
 const props = withDefaults(defineProps<{
- label:string;items:GlassMenuEntry[];opening?:'morph'|'grow';from?:GlassPopupFrom;
+ label:string;items:GlassMenuEntry[];opening?:'morph'|'grow'|'stretch';over?:'center'|'edge';from?:GlassPopupFrom;
  side?:'bottom'|'top'|'left'|'right';align?:'start'|'center'|'end';sideOffset?:number;tempo?:GlassTempo;modal?:boolean
 }>(), {opening:'grow',from:'top',side:'bottom',modal:true})
 const open=defineModel<boolean>('open',{default:false})
 const {present,state}=usePopupPresence(open)
-const popup=useGlassPopup({opening:props.opening,from:props.from,tempo:() => props.tempo})
+const popup=useGlassPopup({opening:props.over?'morph':props.opening,from:props.from,tempo:() => props.tempo})
+provide(GlassPopupContext,popup)
+const overlap=computed(()=>props.over??(props.opening==='morph'?'center':undefined))
+const offset=computed(()=>props.sideOffset??(overlap.value?0:props.opening==='stretch'?12:8))
 const row = 'relative flex min-h-10 cursor-pointer items-center justify-between gap-3 rounded-xl px-3 text-sm outline-none select-none data-[highlighted]:bg-black/8 dark:data-[highlighted]:bg-white/12 data-[disabled]:cursor-not-allowed data-[disabled]:opacity-40'
 const trigger = 'inline-flex h-12 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full border border-black/10 bg-white/60 px-5 text-[15px] font-medium whitespace-nowrap text-neutral-900 outline-none select-none focus-visible:ring-2 focus-visible:ring-[#3291FF] focus-visible:ring-offset-2 dark:border-white/15 dark:bg-white/10 dark:text-white data-[glass-tone=dark]:text-white data-[glass-tone=light]:text-neutral-900'
 </script>
 <template>
   <DropdownMenuRoot v-model:open="open" :modal="modal">
-    <DropdownMenuTrigger data-glass-host :class="trigger">
+    <slot v-if="$slots.anchor" name="anchor" :trigger="DropdownMenuTrigger" />
+    <DropdownMenuTrigger v-else data-glass-host :class="trigger">
       <GlassPopupAnchor :popup="popup" />
-      <span class="inline-flex items-center gap-2"><slot name="trigger"><GlassPopupText :text="label" /><span aria-hidden="true" class="opacity-60">⌄</span></slot></span>
+      <span class="inline-flex items-center gap-2"><slot name="trigger"><GlassPopupText v-if="overlap" :text="label" /><span v-else>{{label}}</span><span aria-hidden="true" class="opacity-60">⌄</span></slot></span>
     </DropdownMenuTrigger>
     <DropdownMenuPortal v-if="present" force-mount>
-      <DropdownMenuContent force-mount v-bind="state" data-glass-popup data-glass-skip :side="side" :align="align ?? (opening==='grow' ? 'start' : 'center')"
-        :side-offset="sideOffset ?? (opening==='grow' ? 8 : 0)" :inert="!open"
-        :class="['relative z-50 min-w-52 rounded-3xl p-1.5 text-neutral-900 outline-none data-[glass-tone=dark]:text-white data-[glass-tone=light]:text-neutral-900',opening==='morph' && 'data-[side=bottom]:-translate-y-1/2 data-[side=top]:translate-y-1/2']">
+      <DropdownMenuContent force-mount v-bind="state" data-glass-popup data-glass-skip :side="overlap==='center'?'bottom':side" :align="align ?? (opening==='grow' ? 'start' : 'center')"
+        :side-offset="offset" :avoid-collisions="overlap!=='center'" :inert="!open"
+        :class="['relative z-50 min-w-52 rounded-3xl p-1.5 text-neutral-900 outline-none data-[glass-tone=dark]:text-white data-[glass-tone=light]:text-neutral-900',sideOffset===undefined && overlap==='center' && 'data-[side=bottom]:[translate:0_calc(-50%-var(--reka-dropdown-menu-trigger-height)/2)] data-[side=top]:[translate:0_calc(50%+var(--reka-dropdown-menu-trigger-height)/2)]',
+          sideOffset===undefined && overlap==='edge' && 'data-[side=bottom]:-translate-y-(--reka-dropdown-menu-trigger-height) data-[side=top]:translate-y-(--reka-dropdown-menu-trigger-height)']">
         <GlassPopupSurface :popup="popup" />
         <DropdownMenuGroup data-glass-list class="flex flex-col">
           <template v-for="(item,i) in items" :key="item.id">
@@ -58,7 +63,7 @@ const trigger = 'inline-flex h-12 shrink-0 cursor-pointer items-center justify-c
                 </DropdownMenuSubContent>
               </DropdownMenuPortal>
             </DropdownMenuSub>
-            <DropdownMenuItem v-else :class="row" :disabled="item.disabled" data-glass-item :style="{'--glass-i':i}" @select="item.action?.()">
+            <DropdownMenuItem v-else :class="[row,item.destructive&&'text-red-600 dark:text-red-400']" :disabled="item.disabled" data-glass-item :style="{'--glass-i':i}" @select="item.action?.()">
               <span>{{item.label}}</span><span v-if="item.shortcut" class="text-xs opacity-55">{{item.shortcut}}</span>
             </DropdownMenuItem>
           </template>

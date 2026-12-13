@@ -15,8 +15,8 @@ const date=shallowRef('2026-12-14T09:30'), slide=shallowRef(0), accordion=shallo
 const message=shallowRef('就绪'), dark=shallowRef(false), motion=shallowRef(true), dense=shallowRef(false), quick=shallowRef(false)
 const webgl=shallowRef<boolean|null>(null)
 const scene=shallowRef<HTMLElement>(), scrollBox=shallowRef<HTMLElement>(),sceneVisible=shallowRef(false)
-const fullGlass=shallowRef(false), visibleCards=shallowRef<number[]>([])
-const cardLimit=computed(()=>dense.value?2:3)
+const fullGlass=shallowRef(false), visibleCards=shallowRef<number[]>([]), paintBudgetTight=shallowRef(false)
+const cardLimit=computed(()=>paintBudgetTight.value?0:dense.value?2:3)
 const activeCards=computed(()=>new Set(visibleCards.value.slice(0,cardLimit.value)))
 let sceneObserver:IntersectionObserver|undefined, cardObserver:IntersectionObserver|undefined
 const inBox=new Set<number>()
@@ -36,9 +36,27 @@ function bindCards(){
  for(const el of root.querySelectorAll('[data-scene-card]'))cardObserver.observe(el)
 }
 watch([dense,sceneVisible,fullGlass],bindCards,{flush:'post'})
+// One finite probe, only with the stress panel visible. If this particular device cannot keep up,
+ // prefer tint over per-frame optical capture in the automatic mode. Full-glass is always explicit.
+watch([sceneVisible, motion, fullGlass],([visible,moving,full],_,clean)=>{
+ if(!visible||!moving||full||paintBudgetTight.value)return
+ let frames=0, slow=0, last=0, raf=0
+ const sample=(at:number)=>{
+   if(last){
+    const dt=at-last
+    frames++
+    slow += dt>45 ? 1 : 0
+   }
+   last=at
+   if(slow>=3){paintBudgetTight.value=true;return}
+   if(frames<24)raf=requestAnimationFrame(sample)
+ }
+ raf=requestAnimationFrame(sample)
+ clean(()=>cancelAnimationFrame(raf))
+},{flush:'post'})
 function cardGlass(n:number){return fullGlass.value || activeCards.value.has(n)}
 function buttonGlass(n:number){return fullGlass.value || activeCards.value.has(n)&&n===visibleCards.value[0]}
-function cardLive(n:number){return motion.value&&sceneVisible.value&&(fullGlass.value?n<=3:n===visibleCards.value[0])}
+function cardLive(n:number){return motion.value&&sceneVisible.value&&(fullGlass.value?n<=3:!paintBudgetTight.value&&n===visibleCards.value[0])}
 
 const changing=shallowRef(false), sweepControl=shallowRef<HTMLElement>(), opened=shallowRef(false)
 const toaster=createToaster()
@@ -89,7 +107,14 @@ function validate(){invalid.value=!title.value.trim();say(invalid.value?'Validat
 const gapCards=computed(()=>Array.from({length:dense.value?30:8},(_,i)=>i+1))
 onMounted(()=>{
  dark.value=document.documentElement.dataset.theme==='dark'
- const context=document.createElement('canvas').getContext('webgl2');webgl.value=!!context;context?.getExtension('WEBGL_lose_context')?.loseContext()
+ const context=document.createElement('canvas').getContext('webgl2')
+ webgl.value=!!context
+ if(context){
+  const info=context.getExtension('WEBGL_debug_renderer_info')
+  const renderer=String(context.getParameter(info?.UNMASKED_RENDERER_WEBGL??context.RENDERER)??'')
+  if(/swiftshader|llvmpipe|lavapipe|software rasterizer|software adapter/i.test(renderer))paintBudgetTight.value=true
+  context.getExtension('WEBGL_lose_context')?.loseContext()
+ }else paintBudgetTight.value=true
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
  motion.value=!reduced
  if(scene.value){
@@ -115,11 +140,11 @@ onScopeDispose(()=>{sceneObserver?.disconnect();cardObserver?.disconnect();toast
     </div>
    </div>
   </header>
-  <nav aria-label="演示章节" class="sticky top-0 z-20 flex flex-wrap justify-center gap-x-5 gap-y-2 border-b border-border bg-background/90 px-4 py-3 text-sm backdrop-blur">
+  <nav aria-label="演示章节" class="sticky top-0 z-20 flex flex-wrap justify-center gap-x-5 gap-y-2 border-b border-border px-4 py-3 text-sm" :class="paintBudgetTight?'bg-background':'bg-background/90 backdrop-blur'">
    <a v-for="[id,label] in nav" :key="id" :href="'#'+id" :aria-current="section===id?'location':undefined" :class="section===id?'font-semibold text-foreground':'text-muted-foreground'" @click="section=id">{{label}}</a>
   </nav>
   <div class="space-y-16 p-5 sm:p-10">
-   <section id="core" class="scroll-mt-20">
+   <section id="core" class="demo-lazy scroll-mt-20">
     <h2 class="demo-kicker">01 / 基础组件</h2>
     <div class="demo-grid">
      <GlassCard class="demo-cell">
@@ -147,7 +172,7 @@ onScopeDispose(()=>{sceneObserver?.disconnect();cardObserver?.disconnect();toast
      </GlassCard>
     </div>
    </section>
-   <section id="forms" class="scroll-mt-20">
+   <section id="forms" class="demo-lazy scroll-mt-20">
     <h2 class="demo-kicker">02 / 表单和手势</h2>
     <div class="demo-grid">
      <GlassCard class="demo-cell">
@@ -172,7 +197,7 @@ onScopeDispose(()=>{sceneObserver?.disconnect();cardObserver?.disconnect();toast
      </GlassCard>
     </div>
    </section>
-   <section id="layers" class="scroll-mt-20">
+   <section id="layers" class="demo-lazy scroll-mt-20">
     <h2 class="demo-kicker">03 / 浮层与内容</h2>
     <div class="demo-grid">
      <GlassCard class="demo-cell">
@@ -201,17 +226,17 @@ onScopeDispose(()=>{sceneObserver?.disconnect();cardObserver?.disconnect();toast
    </section>
    <section id="stress" class="scroll-mt-20">
     <h2 class="demo-kicker">04 / 渲染压力场景</h2>
-    <div class="relative overflow-hidden rounded-[26px] border border-border p-4 sm:p-6" ref="scene" data-showcase-scene>
+    <div class="relative overflow-hidden rounded-[26px] border border-border p-4 sm:p-6" ref="scene" data-showcase-scene :data-performance-tier="fullGlass?'full':paintBudgetTight?'lightweight':'budgeted'">
      <div class="aurora-ribbon pointer-events-none absolute inset-[-25%] opacity-55 dark:opacity-40" :class="motion && sceneVisible && 'aurora-run'" aria-hidden="true" />
      <div class="relative mb-5 flex flex-wrap items-center justify-between gap-3">
-       <div><h3 class="font-display text-2xl">动态背景 × 嵌套滚动 × 高密度</h3><p class="mt-1 text-sm text-muted-foreground">流畅模式只给少量可见卡片做实时折射。切到全折射可测试 GPU 上限。</p></div>
+       <div><h3 class="font-display text-2xl">动态背景 × 嵌套滚动 × 高密度</h3><p class="mt-1 text-sm text-muted-foreground">流畅模式只给少量可见卡片做实时折射。切到全折射可测试 GPU 上限。</p><p v-if="paintBudgetTight&&!fullGlass" class="mt-1 text-caption text-muted-foreground">当前渲染环境启用了轻量玻璃；仍可切换到全折射。</p></div>
        <div class="flex flex-wrap gap-2">
-       <GlassButton :aria-pressed="dense" @click="dense=!dense">密度：{{dense?'30':'8'}}</GlassButton>
-       <GlassButton :aria-pressed="fullGlass" @click="fullGlass=!fullGlass">{{fullGlass?'全折射':'流畅模式'}}</GlassButton>
+       <GlassButton :render-glass="fullGlass || !paintBudgetTight" :aria-pressed="dense" @click="dense=!dense">密度：{{dense?'30':'8'}}</GlassButton>
+       <GlassButton :render-glass="fullGlass || !paintBudgetTight" :aria-pressed="fullGlass" @click="fullGlass=!fullGlass">{{fullGlass?'全折射':'流畅模式'}}</GlassButton>
        </div>
      </div>
      <div ref="scrollBox" class="relative max-h-[28rem] overflow-auto rounded-[20px] border border-white/35 p-3 overscroll-contain" aria-label="渲染压力滚动区">
-       <div class="sticky top-0 z-10 mb-3"><GlassCard :live="motion && sceneVisible && fullGlass" :render-glass="fullGlass" class="rounded-[20px] p-3"><GlassTabs v-model="view" aria-label="Scene range" :options="tabs" /></GlassCard></div>
+       <div class="sticky top-0 z-10 mb-3"><GlassCard :live="motion && sceneVisible && fullGlass" :render-glass="fullGlass" class="rounded-[20px] p-3"><GlassTabs v-model="view" :render-glass="fullGlass || !paintBudgetTight" aria-label="Scene range" :options="tabs" /></GlassCard></div>
        <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
          <GlassCard v-for="n in gapCards" :key="n" :data-scene-card="n" :render-glass="cardGlass(n)" backdrop="[data-showcase-scene]" except="[data-scene-card]" :live="cardLive(n)" :tint=".72" class="min-h-28 rounded-[20px] p-3">
            <p class="font-mono text-caption opacity-70">LAYER / {{String(n).padStart(2,'0')}}</p>
@@ -223,10 +248,11 @@ onScopeDispose(()=>{sceneObserver?.disconnect();cardObserver?.disconnect();toast
    </section>
    <footer class="border-t border-border pt-5 text-sm text-muted-foreground">上次操作：<output aria-live="polite">{{message}}</output></footer>
   </div>
-  <GlassToaster :toaster="toaster" />
+  <GlassToaster portal-to="#liquid-glass-overlays" :toaster="toaster" />
  </main>
 </template>
 <style scoped>
+.demo-lazy{content-visibility:auto;contain-intrinsic-size:auto 560px}
 .demo-kicker{margin-bottom:1rem;font-size:1.3rem;font-weight:650;letter-spacing:-.03em}
 .demo-grid{display:grid;gap:1rem}
 @media(min-width:768px){.demo-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}

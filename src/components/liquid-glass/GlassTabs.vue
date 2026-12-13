@@ -5,8 +5,8 @@ defineOptions({ inheritAttrs: false })
 const model = defineModel<string | null>({ default: null })
 const props = withDefaults(defineProps<{
   options: readonly { value: string; label: string; 'aria-label'?: string; disabled?: boolean }[];
-  orientation?: 'horizontal'|'vertical'; name?: string; size?: 'sm'|'md'|'lg'; highlightClassName?: string;
-}>(), {orientation:'horizontal', size:'md', highlightClassName:'bg-white dark:bg-neutral-700'})
+  orientation?: 'horizontal'|'vertical'; name?: string; size?: 'sm'|'md'|'lg'; highlightClassName?: string; renderGlass?:boolean;
+}>(), {orientation:'horizontal', size:'md', highlightClassName:'bg-white dark:bg-neutral-700',renderGlass:true})
 const attrs = useAttrs()
 const root = shallowRef<HTMLDivElement>()
 const sizes = {sm:'h-7 px-3 text-xs gap-1.5 [&_svg]:size-3.5',md:'h-8 px-3.5 text-[13px] gap-1.5 [&_svg]:size-4',lg:'h-10 px-4 text-sm gap-2 [&_svg]:size-4'}
@@ -32,7 +32,7 @@ function key(e:KeyboardEvent) {
   <div v-bind="$attrs" ref="root" role="radiogroup" :aria-orientation="orientation" data-glass-host
     :class="['relative isolate inline-flex gap-1 bg-black/[0.05] p-1 dark:bg-white/[0.08]',vertical ? 'flex-col items-stretch' : 'items-center',
       !/(^|\s)!?rounded-/.test(String(attrs.class ?? '')) && (vertical ? stacked[size] : 'rounded-full')]" @keydown="key">
-    <GlassLens :value="model" :orientation="orientation" />
+    <GlassLens v-if="renderGlass" :value="model" :orientation="orientation" />
     <button v-for="o in options" :key="o.value" :data-value="o.value" role="radio" type="button"
       :aria-checked="o.value === model" :aria-label="o['aria-label']" :disabled="o.disabled" :tabindex="o.value === current ? 0 : -1"
       :class="['relative inline-flex cursor-pointer items-center justify-center rounded-full font-semibold whitespace-nowrap transition-colors duration-200 outline-none [[data-glass-moving]_&]:transition-none select-none focus-visible:ring-2 focus-visible:ring-[#3291FF] [&_svg]:shrink-0', sizes[size],

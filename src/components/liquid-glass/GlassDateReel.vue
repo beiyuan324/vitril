@@ -7,9 +7,11 @@ provide(ReelClock,clock)
 onScopeDispose(()=>clock.stop())
 type Mode='datetime'|'date'|'time'
 type Parts={year:number;month:number;day:number;hour:number;minute:number}
-const props=withDefaults(defineProps<{mode?:Mode;defaultValue?:string;min?:string;max?:string;hourCycle?:12|24;locale?:string;minuteStep?:1|5|10|15|30;intro?:boolean;disabled?:boolean;readOnly?:boolean;name?:string;form?:string;required?:boolean}>(),
- {mode:'datetime',minuteStep:1,intro:true})
+const props=withDefaults(defineProps<{mode?:Mode;defaultValue?:string;min?:string;max?:string;hourCycle?:12|24;locale?:string;minuteStep?:1|5|10|15|30;intro?:boolean;disabled?:boolean;readOnly?:boolean;name?:string;form?:string;required?:boolean;label?:string;unavailable?:readonly string[]|((iso:string)=>boolean)}>(),
+ {mode:'datetime',minuteStep:1,intro:true,label:'Date and time'})
 const model=defineModel<string|null>()
+const emit=defineEmits<{invalid:[value:string]}>()
+const invalid=shallowRef(false)
 const seed=new Date()
 seed.setMinutes(Math.round(seed.getMinutes()/props.minuteStep)*props.minuteStep,0,0)
 const now={year:seed.getFullYear(),month:seed.getMonth()+1,day:seed.getDate(),hour:seed.getHours(),minute:seed.getMinutes()}
@@ -34,24 +36,24 @@ const state=computed(()=>decode(model.value??props.defaultValue))
 const range=(n:number,from=0)=>Array.from({length:Math.max(0,n)},(_,i)=>i+from)
 const lo=computed(()=>props.min&&props.mode!=='time'?decode(props.min).year:now.year-100)
 const hi=computed(()=>props.max&&props.mode!=='time'?decode(props.max).year:now.year+20)
-type Reel={id:keyof Parts|'ampm';label:string;entries:string[];index:number;loop:boolean}
+type Reel={id:keyof Parts|'ampm';label:string;entries:string[];values:number[];index:number;loop:boolean}
 const reels=computed<Reel[]>(()=>{
  const a=state.value, L=locale.value
  const dtf=new Intl.DateTimeFormat(L,{month:'short',timeZone:'UTC'})
  const months=range(12).map(i=>dtf.format(new Date(Date.UTC(2024,i,1))))
  const date:Reel[]=[
-   {id:'month',label:'Month',entries:months,index:a.month-1,loop:true},
-   {id:'day',label:'Day',entries:range(daysIn(a.year,a.month),1).map(String),index:a.day-1,loop:true},
-   {id:'year',label:'Year',entries:range(Math.min(1000,hi.value-lo.value+1),lo.value).map(String),index:a.year-lo.value,loop:false},
+   {id:'month',label:'Month',entries:months,values:range(12,1),index:a.month-1,loop:true},
+   {id:'day',label:'Day',entries:range(daysIn(a.year,a.month),1).map(String),values:range(daysIn(a.year,a.month),1),index:a.day-1,loop:true},
+   {id:'year',label:'Year',entries:range(Math.min(1000,hi.value-lo.value+1),lo.value).map(String),values:range(Math.min(1000,hi.value-lo.value+1),lo.value),index:a.year-lo.value,loop:false},
  ]
  const order=new Intl.DateTimeFormat(L,{year:'numeric',month:'short',day:'numeric'}).formatToParts(seed).map(p=>p.type)
  date.sort((a,b)=>order.indexOf(a.id as Intl.DateTimeFormatPartTypes)-order.indexOf(b.id as Intl.DateTimeFormatPartTypes))
  const period=(hour:number)=>new Intl.DateTimeFormat(L,{hour:'numeric',hour12:true,timeZone:'UTC'}).formatToParts(new Date(Date.UTC(2024,0,1,hour))).find(p=>p.type==='dayPeriod')?.value??(hour<12?'AM':'PM')
  const time:Reel[]=[
-   {id:'hour',label:'Hour',entries:twelve.value?range(12,1).map(String):range(24).map(pad2),index:twelve.value?(a.hour+11)%12:a.hour,loop:true},
-   {id:'minute',label:'Minute',entries:range(60/props.minuteStep).map(i=>pad2(i*props.minuteStep)),index:Math.min(60/props.minuteStep-1,Math.round(a.minute/props.minuteStep)),loop:true}
+   {id:'hour',label:'Hour',entries:twelve.value?range(12,1).map(String):range(24).map(pad2),values:twelve.value?range(12,1):range(24),index:twelve.value?(a.hour+11)%12:a.hour,loop:true},
+   {id:'minute',label:'Minute',entries:range(60/props.minuteStep).map(i=>pad2(i*props.minuteStep)),values:range(60/props.minuteStep).map(i=>i*props.minuteStep),index:Math.min(60/props.minuteStep-1,Math.round(a.minute/props.minuteStep)),loop:true}
  ]
- if(twelve.value)time.push({id:'ampm',label:'AM or PM',entries:[period(0),period(12)],index:a.hour>=12?1:0,loop:false})
+ if(twelve.value)time.push({id:'ampm',label:'AM or PM',entries:[period(0),period(12)],values:[0,1],index:a.hour>=12?1:0,loop:false})
  return props.mode==='date'?date:props.mode==='time'?time:[...date,...time]
 })
 function change(id:Reel['id'],index:number){
@@ -68,13 +70,17 @@ function change(id:Reel['id'],index:number){
  let value=encode(a)
  if(props.min && value<props.min)value=props.min
  if(props.max && value>props.max)value=props.max
+ const day=value.split('T')[0]
+ const barred=typeof props.unavailable==='function'?props.unavailable(value):props.unavailable?.some(candidate=>candidate===value||candidate===day)
+ invalid.value=Boolean(barred)
+ if(barred){emit('invalid',value);return}
  model.value=value
 }
 </script>
 <template>
-  <div role="group" class="relative isolate inline-flex max-w-full overflow-x-auto px-2" aria-label="Date and time">
+  <div role="group" class="relative isolate inline-flex max-w-full overflow-x-auto px-2" :aria-label="label">
     <div aria-hidden="true" class="pointer-events-none absolute inset-x-1 top-1/2 z-[1] h-9 -translate-y-1/2 rounded-xl bg-black/[0.05] dark:bg-white/[0.1]" />
-    <DateReelWheel v-for="(r,i) in reels" :key="r.id" :label="r.label" :entries="r.entries" :value="Math.max(0,r.index)" :loop="r.loop"
+    <DateReelWheel v-for="(r,i) in reels" :key="r.id" :label="r.label" :entries="r.entries" :values="r.values" :invalid="invalid" :value="Math.max(0,r.index)" :loop="r.loop"
       :order="i" :year="r.id==='year'" :minute-step="r.id==='minute'?minuteStep:1" :intro="intro" :disabled="disabled" :read-only="readOnly" @change="change(r.id,$event)" />
     <input v-if="name" type="hidden" :form="form" :name="name" :disabled="disabled" :value="model ?? encode(state)" />
   </div>

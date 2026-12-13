@@ -4,7 +4,7 @@ export function makeRouter(history: RouterHistory = createWebHistory()) {
  return createRouter({
   history,
   routes: [
-    { path: '/:locale(tr)?/:lab(search-lab|mirror-lab|pull-lab|card-lab|dialog-lab|popover-lab|cohesion-lab|sweep-lab|tune|menu-lab|toast-lab|carousel-lab|select-lab|popup-lab|light-lab|wave-lab)', name: 'lab', component: () => import('./site/Lab.vue') },
+    ...(import.meta.env.DEV ? [{ path: '/:locale(tr)?/:lab(search-lab|mirror-lab|pull-lab|card-lab|dialog-lab|popover-lab|cohesion-lab|sweep-lab|tune|menu-lab|toast-lab|carousel-lab|select-lab|popup-lab|light-lab|wave-lab)', name: 'lab', component: () => import('./site/Lab.vue') }] : []),
     { path: '/:locale(tr)?/changelog', name: 'changelog', component: () => import('./site/ReleaseNotes.vue') },
     { path: '/:locale(tr)?/sponsors', name: 'sponsors', component: () => import('./site/Sponsors.vue') },
     { path: '/demo', name: 'demo', component: () => import('./site/Demo.vue') },

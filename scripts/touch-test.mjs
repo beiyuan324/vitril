@@ -1,0 +1,36 @@
+import assert from 'node:assert/strict'
+import {chromium} from 'playwright'
+import packaged from '@sparticuz/chromium'
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH??await packaged.executablePath(),args:packaged.args})
+try{
+ const context=await browser.newContext({viewport:{width:390,height:844},deviceScaleFactor:2,isMobile:true,hasTouch:true,reducedMotion:'reduce'})
+ const page=await context.newPage()
+ const cdp=await context.newCDPSession(page)
+ const errs=[]
+ page.on('pageerror',e=>errs.push(e.message))
+ await page.goto(new URL('../../Liquid-Glass-Vue-Demo.html',import.meta.url).href,{waitUntil:'domcontentloaded'})
+ async function touch(locator,from,to,steps=16){
+  await locator.scrollIntoViewIfNeeded()
+  const b=await locator.boundingBox()
+  assert.ok(b&&b.width>0)
+  const a=from(b),z=to(b)
+  const event=(type,x,y)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x,y,id:0,radiusX:3,radiusY:3,force:1}]})
+  await event('touchStart',...a)
+  for(let i=1;i<=steps;i++){
+   await event('touchMove',a[0]+(z[0]-a[0])*i/steps,a[1]+(z[1]-a[1])*i/steps)
+   await page.waitForTimeout(14)
+  }
+  await event('touchEnd',...z)
+ }
+ const slide=page.getByRole('slider',{name:'滑动确认发送'})
+ await touch(slide,b=>[b.x+25,b.y+b.height/2],b=>[b.x+b.width*.27,b.y+b.height/2],18)
+ await page.waitForFunction(()=>document.querySelector('[role=slider][aria-label="滑动确认发送"]')?.getAttribute('aria-valuenow')==='0',{},{timeout:9000})
+ await touch(slide,b=>[b.x+25,b.y+b.height/2],b=>[b.x+b.width-13,b.y+b.height/2],23)
+ await page.getByRole('complementary',{name:'Notifications'}).getByText('Message sent',{exact:true}).waitFor({timeout:16000})
+ const range=page.getByRole('slider',{name:'亮度'})
+ const before=Number(await range.getAttribute('aria-valuenow'))
+ await touch(range,b=>[b.x+b.width*.45,b.y+b.height/2],b=>[b.x+b.width*.76,b.y+b.height/2])
+ assert.ok(Number(await range.getAttribute('aria-valuenow'))>before)
+ assert.deepEqual(errs,[])
+ console.log('PASS: touch cancellation and full slide, touch range drag at 390×844 / DPR 2')
+}finally{await browser.close()}

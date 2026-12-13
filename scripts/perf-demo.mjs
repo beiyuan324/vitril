@@ -34,7 +34,7 @@ try{
    requestAnimationFrame(sample)
   }))
   const sorted=m.frames.toSorted((a,b)=>a-b)
-  return {name,frames:sorted.length,p95ms:+(sorted[Math.max(0,Math.ceil(sorted.length*.95)-1)]??0).toFixed(1),over33ms:sorted.filter(x=>x>33.4).length,draws:m.draws}
+  return {name,tier:await scene.getAttribute('data-performance-tier'),frames:sorted.length,p95ms:+(sorted[Math.max(0,Math.ceil(sorted.length*.95)-1)]??0).toFixed(1),over33ms:sorted.filter(x=>x>33.4).length,draws:m.draws}
  }
  const data=[await measure('8 cards, moving backdrop, budgeted live rendering')]
  await page.getByRole('button',{name:'密度：8',exact:true}).click()

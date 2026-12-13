@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent, shallowRef, watch } from 'vue'
+import { computed, defineAsyncComponent, onServerPrefetch, shallowRef, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import catalog from '../docs/data/catalog.json'
 import navigation from '../docs/data/navigation.json'
 import type { DocPage } from '../docs/content'
+import { hasDoc, loadDoc, readInitialDoc } from '../docs/load'
 import { UI } from './ui'
 const Example = defineAsyncComponent(() => import('./DocExample.vue'))
 const route = useRoute()
@@ -11,13 +12,14 @@ const locale = computed(() => route.params.locale === 'tr' ? 'tr' : 'en')
 const localized = (slug?: string) => ({name:'docs',params:{locale:route.params.locale || '',slug:slug || ''}})
 const page = shallowRef<DocPage>()
 const slug = computed(() => typeof route.params.slug==='string'&&route.params.slug ? route.params.slug : 'introduction')
-const modules = import.meta.glob('../docs/data/*.json',{import:'default'})
+page.value=readInitialDoc(slug.value)
+onServerPrefetch(async()=>{page.value=await loadDoc(slug.value)})
 watch(slug, (s,_,cleanup)=>{
-  let stale=false
-  cleanup(()=>{stale=true})
-  page.value=undefined
-  const load=modules['../docs/data/'+s+'.json']
-  if(load)void load().then(item=>{if(!stale)page.value=item as DocPage})
+ if(typeof document==='undefined' || page.value?.slug===s)return
+ let stale=false
+ cleanup(()=>{stale=true})
+ page.value=readInitialDoc(s)
+ if(!page.value)void loadDoc(s).then(item=>{if(!stale)page.value=item})
 },{immediate:true})
 const copied=shallowRef('')
 async function copy(key:string,value:string){
@@ -76,8 +78,8 @@ const navGroups=computed(()=>['start','components'].map(group=>({group,items:nav
      </section>
      <section v-else-if="block.type==='install'" class="mt-6 rounded-xl border border-border bg-muted p-4">
       <p class="text-ui font-semibold">Vue 3 · Tailwind CSS 4</p>
-      <p class="mt-2 text-body-sm">Use the Vue checkout. The upstream shadcn registry installs the original React components, not this port.</p>
-      <div class="mt-2 flex justify-between gap-3"><code class="overflow-auto text-xs">npm ci &amp;&amp; npm run dev</code><button class="cursor-pointer text-ui" type="button" @click="copy('install'+i,'npm ci && npm run dev')">{{copied==='install'+i?'Copied':'Copy'}}</button></div>
+      <p class="mt-2 text-body-sm">Use the Vue checkout, or copy the generated source registry entry into a Vue project. The upstream React shadcn registry installs React components instead.</p>
+      <div class="mt-2 flex justify-between gap-3"><code class="overflow-auto text-xs">npm ci &amp;&amp; npm run dev</code><button class="cursor-pointer text-ui" type="button" @click="copy('install'+i,'npm ci && npm run dev')">{{copied==='install'+i?'Copied':'Copy'}}</button></div><a :href="'/r/'+block.item+'.json'" class="mt-2 inline-block text-xs underline">Vue source registry JSON</a>
      </section>
      <dl v-else-if="block.type==='props'" class="mt-6 divide-y divide-border rounded-xl border border-border px-4">
       <div v-for="row in block.rows" :key="row.name" class="grid gap-1 py-3 sm:grid-cols-[10rem_1fr]"><dt class="font-mono text-ui">{{row.name}}</dt><dd class="break-words text-body-sm text-muted-foreground">{{row.description[locale]}} <small v-if="row.default" class="font-mono">({{row.default}})</small></dd></div>
@@ -88,7 +90,7 @@ const navGroups=computed(()=>['start','components'].map(group=>({group,items:nav
     </template>
     <RouterLink to="/demo" class="mt-10 inline-block underline">Open the all-components demo →</RouterLink>
    </template>
-   <template v-else-if="!(('../docs/data/'+slug+'.json') in modules)"><h1 class="font-display text-5xl">{{locale==='tr'?'Sayfa bulunamadı':'Page not found'}}</h1><RouterLink :to="localized()" class="mt-6 inline-block underline">{{UI[locale].nav.allComponents}}</RouterLink></template>
+   <template v-else-if="!hasDoc(slug)"><h1 class="font-display text-5xl">{{locale==='tr'?'Sayfa bulunamadı':'Page not found'}}</h1><RouterLink :to="localized()" class="mt-6 inline-block underline">{{UI[locale].nav.allComponents}}</RouterLink></template>
   </article>
  </main>
 </template>

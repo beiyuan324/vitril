@@ -33,6 +33,10 @@ npm run perf
 
 ## Compatibility limits
 
-This is a usable first Vue port, not a claim of 1:1 React API, pixel, or timing parity. The accordion uses the upstream pill and tile geometry and the search preserves original ranking, async results, completion and spring behavior. The public API still follows Vue conventions; date/time availability schemes, advanced toast presentation, and the experimental carousel and lab controls still have compatibility differences. The lab routes share a Vue tuning surface instead of porting every private lab control verbatim. The original React shadcn registry and AI exports are not published as Vue equivalents. The documentation retains some upstream descriptions and marks the Vue code examples separately; use the Vue components and TypeScript declarations as the API source of truth.
+This is a usable first Vue port, not a claim of 1:1 React API, pixel, or timing parity. The accordion uses the upstream pill and tile geometry and the search preserves original ranking, async results, completion and spring behavior. The public API still follows Vue conventions; date/time availability schemes, advanced toast presentation, and the experimental carousel and lab controls still have compatibility differences. The lab routes share a Vue tuning surface instead of porting every private lab control verbatim. The local build produces a Vue source registry under `/r/`; it does not publish to the upstream React registry. The documentation retains some upstream descriptions and marks the Vue code examples separately; use the Vue components and TypeScript declarations as the API source of truth.
 
 See `PERFORMANCE.md` and `perf-report.json` for the test setup and results. The cloud browser uses software rendering. No mobile hardware performance or universal frame rate is implied.
+
+### Vue source registry
+
+After `npm run build`, run `npm run preview -- --host 127.0.0.1`. In a Vue 3 app with Tailwind CSS 4, a `src/` layout, and the Vue JSX plugin configured, point shadcn-vue at `http://127.0.0.1:4173/r/liquid-glass.json` (whole library) or a specific component entry. These files are generated locally and are not linked to a public deployment.

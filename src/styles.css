@@ -1,13 +1,16 @@
 @import 'tailwindcss';
+@import '@fontsource/cal-sans';
+@import '@fontsource-variable/geist';
+@import '@fontsource-variable/geist-mono';
 
 /* `dark:` follows <html data-theme="dark"> (set before paint by site/head-script.ts). */
 @custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
 
 @theme {
-  --font-sans: 'Geist', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-sans: 'Geist Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
   /* Display: page titles and landing headings only. One weight (400), so never pair with font-semibold. */
-  --font-display: 'Cal Sans', 'Geist', ui-sans-serif, system-ui, sans-serif;
-  --font-mono: 'Geist Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  --font-display: 'Cal Sans', 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'Geist Mono Variable', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
 
   /* Type scale: one size per role, in rem so the reader's font size still applies. Tailwind's
      own sizes (text-sm…) stay untouched: the demos use them and must match users' projects.
