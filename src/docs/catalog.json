@@ -1,0 +1,149 @@
+[
+  {
+    "slug": "button",
+    "title": {
+      "en": "Button",
+      "tr": "Button"
+    }
+  },
+  {
+    "slug": "action-button",
+    "title": {
+      "en": "Action Button",
+      "tr": "Action Button"
+    }
+  },
+  {
+    "slug": "tabs",
+    "title": {
+      "en": "Tabs",
+      "tr": "Tabs"
+    }
+  },
+  {
+    "slug": "badge",
+    "title": {
+      "en": "Badge",
+      "tr": "Badge"
+    }
+  },
+  {
+    "slug": "slide-to-confirm",
+    "title": {
+      "en": "Slide to Confirm",
+      "tr": "Slide to Confirm"
+    }
+  },
+  {
+    "slug": "card",
+    "title": {
+      "en": "Card",
+      "tr": "Card"
+    }
+  },
+  {
+    "slug": "slider",
+    "title": {
+      "en": "Slider",
+      "tr": "Slider"
+    }
+  },
+  {
+    "slug": "switch",
+    "title": {
+      "en": "Switch",
+      "tr": "Switch"
+    }
+  },
+  {
+    "slug": "checkbox",
+    "title": {
+      "en": "Checkbox",
+      "tr": "Checkbox"
+    }
+  },
+  {
+    "slug": "select",
+    "title": {
+      "en": "Select",
+      "tr": "Select"
+    }
+  },
+  {
+    "slug": "button-group",
+    "title": {
+      "en": "Button Group",
+      "tr": "Button Group"
+    }
+  },
+  {
+    "slug": "dropdown-menu",
+    "title": {
+      "en": "Dropdown Menu",
+      "tr": "Dropdown Menu"
+    }
+  },
+  {
+    "slug": "popover",
+    "title": {
+      "en": "Popover",
+      "tr": "Popover"
+    }
+  },
+  {
+    "slug": "menu",
+    "title": {
+      "en": "Menu",
+      "tr": "Menu"
+    }
+  },
+  {
+    "slug": "search",
+    "title": {
+      "en": "Search",
+      "tr": "Search"
+    }
+  },
+  {
+    "slug": "input",
+    "title": {
+      "en": "Input",
+      "tr": "Input"
+    }
+  },
+  {
+    "slug": "dialog",
+    "title": {
+      "en": "Dialog",
+      "tr": "Dialog"
+    }
+  },
+  {
+    "slug": "accordion",
+    "title": {
+      "en": "Accordion",
+      "tr": "Accordion"
+    }
+  },
+  {
+    "slug": "toast",
+    "title": {
+      "en": "Toast",
+      "tr": "Toast"
+    }
+  },
+  {
+    "slug": "date-reel",
+    "title": {
+      "en": "Date Reel",
+      "tr": "Date Reel"
+    }
+  },
+  {
+    "slug": "sweep",
+    "title": {
+      "en": "Sweep",
+      "tr": "Sweep"
+    }
+  }
+]

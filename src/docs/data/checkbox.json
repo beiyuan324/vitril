@@ -1,0 +1,223 @@
+{
+  "slug": "checkbox",
+  "group": "components",
+  "title": {
+    "en": "Checkbox",
+    "tr": "Checkbox"
+  },
+  "name": "Checkbox",
+  "description": {
+    "en": "A checkbox under a cap of clear glass: the box and its mark are always seen through the lens.",
+    "tr": "Berrak bir cam kapağın altındaki onay kutusu: kutu ve işareti hep merceğin içinden görünür."
+  },
+  "verb": {
+    "en": "Tick",
+    "tr": "İşaretle"
+  },
+  "signature": {
+    "en": "Always glass: the mark draws itself beneath a clear cap that swells when pressed.",
+    "tr": "Hep cam: işaret, basınca şişen berrak bir kapağın altında kendini çizer."
+  },
+  "hero": "checkbox",
+  "blocks": [
+    {
+      "type": "when",
+      "use": [
+        {
+          "en": "Choosing any number of items in a list or a form.",
+          "tr": "Bir listede ya da formda istediğin kadar öğe seçmek."
+        },
+        {
+          "en": "Agreeing to something that is submitted later.",
+          "tr": "Sonradan gönderilecek bir şeyi onaylamak."
+        }
+      ],
+      "avoid": [
+        {
+          "en": "A setting that takes effect at once: use Switch.",
+          "tr": "Hemen etkili olan bir ayar: Switch kullan."
+        },
+        {
+          "en": "One choice out of several: use Tabs.",
+          "tr": "Birkaç seçenekten biri: Tabs kullan."
+        }
+      ]
+    },
+    {
+      "type": "install",
+      "item": "checkbox"
+    },
+    {
+      "type": "h",
+      "text": {
+        "en": "Usage",
+        "tr": "Kullanım"
+      }
+    },
+    {
+      "type": "code",
+      "title": "app.tsx",
+      "code": "import { Checkbox } from '@/components/liquid-glass/controls/Checkbox'\n\nconst [remember, setRemember] = useState(true)\n\n<Checkbox label=\"Remember this device\" checked={remember} onChange={setRemember} />"
+    },
+    {
+      "type": "p",
+      "text": {
+        "en": "The glass cap is there at rest, not only while pressed. Needs UI SDK, like Slider.",
+        "tr": "Cam kapak yalnız basılıyken değil, dururken de oradadır. Slider gibi UI SDK gerektirir."
+      }
+    },
+    {
+      "type": "h",
+      "text": {
+        "en": "Examples",
+        "tr": "Örnekler"
+      }
+    },
+    {
+      "type": "demo",
+      "id": "checkbox-colors",
+      "title": {
+        "en": "Colours",
+        "tr": "Renkler"
+      }
+    },
+    {
+      "type": "p",
+      "text": {
+        "en": "`color` is the box while checked; without it the checkbox is the kit's blue. The mark stays white.",
+        "tr": "`color` işaretliyken kutunun rengidir; verilmezse onay kutusu kitin mavisidir. İşaret beyaz kalır."
+      }
+    },
+    {
+      "type": "h",
+      "text": {
+        "en": "API reference",
+        "tr": "API referansı"
+      }
+    },
+    {
+      "type": "props",
+      "rows": [
+        {
+          "name": "checked",
+          "type": "boolean",
+          "default": "true",
+          "description": {
+            "en": "Checked or not.",
+            "tr": "İşaretli ya da değil."
+          }
+        },
+        {
+          "name": "onChange",
+          "type": "(checked: boolean) => void",
+          "description": {
+            "en": "Called with the new state.",
+            "tr": "Yeni durumla çağrılır."
+          }
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "default": "'Remember this device'",
+          "description": {
+            "en": "Text beside the box; an empty string leaves the box alone.",
+            "tr": "Kutunun yanındaki metin; boş dize yalnız kutuyu bırakır."
+          }
+        },
+        {
+          "name": "description",
+          "type": "string",
+          "description": {
+            "en": "A second, quieter line under the label.",
+            "tr": "Etiketin altında ikinci, daha sessiz bir satır."
+          }
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "description": {
+            "en": "Submits with the form around it under this name.",
+            "tr": "Çevresindeki formla bu adla gönderilir."
+          }
+        },
+        {
+          "name": "shape",
+          "type": "'rounded' | 'circle'",
+          "default": "'rounded'",
+          "description": {
+            "en": "A rounded square or a circle.",
+            "tr": "Köşeleri yuvarlak kare ya da daire."
+          }
+        },
+        {
+          "name": "size",
+          "type": "'sm' | 'md' | 'lg'",
+          "default": "'md'",
+          "description": {
+            "en": "Box size 18, 22 or 28 px.",
+            "tr": "Kutu boyutu 18, 22 ya da 28 px."
+          }
+        },
+        {
+          "name": "color",
+          "type": "string",
+          "default": "'#3291FF'",
+          "description": {
+            "en": "The box while checked: a hex, `rgb()` or named colour, not a CSS variable.",
+            "tr": "İşaretliyken kutunun rengi: hex, `rgb()` ya da adlandırılmış bir renk; CSS değişkeni olmaz."
+          }
+        },
+        {
+          "name": "theme",
+          "type": "'light' | 'dark'",
+          "description": {
+            "en": "Overrides the page theme for this checkbox.",
+            "tr": "Bu onay kutusu için sayfa temasını ezer."
+          }
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "default": "false",
+          "description": {
+            "en": "Dimmed and not interactive.",
+            "tr": "Soluk ve etkileşimsiz."
+          }
+        },
+        {
+          "name": "swell",
+          "type": "number",
+          "default": "1.18",
+          "description": {
+            "en": "How much the cap grows while pressed.",
+            "tr": "Kapağın basılıyken ne kadar büyüdüğü."
+          }
+        }
+      ]
+    },
+    {
+      "type": "h",
+      "text": {
+        "en": "Accessibility",
+        "tr": "Erişilebilirlik"
+      }
+    },
+    {
+      "type": "list",
+      "items": [
+        {
+          "en": "A `<button role=\"checkbox\">` with `aria-checked`: Space toggles it.",
+          "tr": "`aria-checked` taşıyan bir `<button role=\"checkbox\">`: Space ile işaretlenir."
+        },
+        {
+          "en": "The `label` is a real `<label>` tied to the button.",
+          "tr": "`label`, butona bağlı gerçek bir `<label>` öğesidir."
+        },
+        {
+          "en": "With reduced motion the mark and the cap change without springs.",
+          "tr": "Hareketi azalt açıksa işaret ve kapak yaysız değişir."
+        }
+      ]
+    }
+  ]
+}

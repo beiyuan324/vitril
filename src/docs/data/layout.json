@@ -1,0 +1,256 @@
+{
+  "slug": "layout",
+  "group": "start",
+  "title": {
+    "en": "Building a screen",
+    "tr": "Ekran kurmak"
+  },
+  "description": {
+    "en": "The rules for a whole screen of glass: where it goes, one height per row, icons, gaps, and a list to check before you finish.",
+    "tr": "Camdan bütün bir ekranın kuralları: nereye konur, her satıra tek boy, ikonlar, boşluklar ve bitirmeden önce bakılacak bir liste."
+  },
+  "blocks": [
+    {
+      "type": "p",
+      "text": {
+        "en": "Each component page shows one glass on its own. A real screen (an editor, a dashboard, a settings page) holds many at once, and the layout is yours: panels, grid and spacing are your own plain markup. The heights and the 8 px between glass buttons are the kit's and always hold. The gaps are starting points: where your project has a spacing scale, use its tokens.",
+        "tr": "Her bileşen sayfası tek bir camı tek başına gösterir. Gerçek bir ekranda (bir editör, bir pano, bir ayarlar sayfası) aynı anda pek çoğu durur ve yerleşim senindir: paneller, ızgara ve boşluklar kendi düz işaretlemen. Boylar ve cam butonlar arasındaki 8 px kitindir, her zaman geçerlidir. Boşluklar başlangıç değeridir: projenin bir boşluk ölçeği varsa onun değerlerini kullan."
+      }
+    },
+    {
+      "type": "h",
+      "text": {
+        "en": "Glass on the controls, plain panels",
+        "tr": "Cam kontrollerde, paneller düz"
+      }
+    },
+    {
+      "type": "p",
+      "text": {
+        "en": "Buttons, a toolbar, tabs, a slider and a menu are glass. The panels that hold them (a sidebar, an inspector, a timeline) are plain elements with your own background and border. `GlassCard` is a small card of content over colour or motion, never a layout box. Keep `GlassActionButton` to one per screen, for the action the screen exists for.",
+        "tr": "Butonlar, araç çubuğu, sekmeler, kaydırıcı ve menü camdır. Onları taşıyan paneller (kenar çubuğu, denetçi, zaman çizelgesi) kendi arka planı ve kenarlığı olan düz öğelerdir. `GlassCard` renk ya da hareket üstünde duran küçük bir içerik kartıdır, asla yerleşim kutusu değil. `GlassActionButton` ekranda bir tane olsun: ekranın var olma sebebi olan eylem için."
+      }
+    },
+    {
+      "type": "h",
+      "text": {
+        "en": "Give clear glass something to bend",
+        "tr": "Berrak cama bükecek bir şey ver"
+      }
+    },
+    {
+      "type": "p",
+      "text": {
+        "en": "Clear glass shows what is behind it: colour, an image, text, shapes. Over a flat, empty panel it reads as a grey pill; there, use `material=\"tinted\"` with a `bg-*` class. The backdrop is painted from your DOM: background colours, linear and radial gradients, images, text and inline SVG. A mask that is one gradient (a fade at an edge) is seen too. The glass does not see shadows, `::before`/`::after`, conic gradients, other masks, rotation or CSS filters.",
+        "tr": "Berrak cam arkasındakini gösterir: renk, görsel, yazı, şekiller. Düz, boş bir panelin üstünde gri bir hap gibi okunur; orada `material=\"tinted\"` ile bir `bg-*` sınıfı kullan. Zemin senin DOM'undan boyanır: arka plan renkleri, doğrusal ve dairesel gradyanlar, görseller, yazı ve satır içi SVG. Tek bir gradyandan oluşan bir maske de (bir kenardaki sönme) görülür. Cam gölgeleri, `::before`/`::after` öğelerini, konik gradyanları, diğer maskeleri, döndürmeyi ve CSS filtrelerini görmez."
+      }
+    },
+    {
+      "type": "h",
+      "text": {
+        "en": "One height per row",
+        "tr": "Her satıra tek boy"
+      }
+    },
+    {
+      "type": "p",
+      "text": {
+        "en": "A row of controls is 40 or 48 px tall, and everything in it takes the `size` that gives that height. Set density with `size`, never by scaling or by overriding the height.",
+        "tr": "Bir kontrol satırı 40 ya da 48 px boyundadır ve içindeki her şey o boyu veren `size`'ı alır. Sıklığı `size` ile kur; ölçekleyerek ya da yüksekliği ezerek değil."
+      }
+    },
+    {
+      "type": "list",
+      "items": [
+        {
+          "en": "A 40 px row: `GlassButton`, `GlassActionButton`, `GlassButtonGroup` and `GlassTabs` at `md` (their default), `GlassSlideToConfirm` at `sm`.",
+          "tr": "40 px'lik satır: `GlassButton`, `GlassActionButton`, `GlassButtonGroup` ve `GlassTabs` `md` boyda (varsayılanları), `GlassSlideToConfirm` `sm` boyda."
+        },
+        {
+          "en": "A 48 px row: the same four at `lg`, `GlassSlideToConfirm` at `md`, and `GlassSelect` and `GlassSearch`, which are 48 px and take no `size`. A row that holds a select or a search is a 48 px row.",
+          "tr": "48 px'lik satır: aynı dördü `lg` boyda, `GlassSlideToConfirm` `md` boyda, bir de 48 px olan ve `size` almayan `GlassSelect` ile `GlassSearch`. İçinde select ya da arama olan satır 48 px'lik satırdır."
+        },
+        {
+          "en": "A compact 32 px row: `GlassButton`, `GlassActionButton` and `GlassButtonGroup` at `sm`. `GlassTabs` at `sm` is 36 px.",
+          "tr": "Sıkışık, 32 px'lik satır: `GlassButton`, `GlassActionButton` ve `GlassButtonGroup` `sm` boyda. `GlassTabs` `sm` boyda 36 px'tir."
+        },
+        {
+          "en": "`Switch` (22, 28, 36 px) and `Checkbox` (18, 22, 28 px) sit centred in the row. `RangeSlider` and `GlassSlideToConfirm` fill the width of their container; `GlassSelect` is 256 px wide unless `className` gives it a width (`w-full`), and `GlassSearch` takes its width from `className`.",
+          "tr": "`Switch` (22, 28, 36 px) ve `Checkbox` (18, 22, 28 px) satırın ortasında durur. `RangeSlider` ve `GlassSlideToConfirm` kabının genişliğini doldurur; `GlassSelect`, `className` bir genişlik vermedikçe (`w-full`) 256 px enindedir, `GlassSearch` enini `className`'den alır."
+        }
+      ]
+    },
+    {
+      "type": "h",
+      "text": {
+        "en": "Icons for actions, words for choices",
+        "tr": "Eylemlere ikon, seçimlere kelime"
+      }
+    },
+    {
+      "type": "p",
+      "text": {
+        "en": "The kit ships no icons: install an icon set before you build a toolbar. The examples use Hugeicons (`@hugeicons/react` with `@hugeicons/core-free-icons`), written `<HugeiconsIcon icon={PlayIcon} />`; any set of inline SVG icons works. Transport and editing actions (play, skip, undo, redo, split, zoom) are icons, each with an `aria-label`. Choices the user reads (tabs, options, the main call to action) stay words. `GlassButton` takes its icon as `icon`; an icon alone is `className=\"w-10 !px-0\"` at `md`. The component sizes the icon: never set its size.",
+        "tr": "Kit ikon getirmez: araç çubuğu kurmadan önce bir ikon seti kur. Örnekler Hugeicons kullanır (`@hugeicons/react` ile `@hugeicons/core-free-icons`), `<HugeiconsIcon icon={PlayIcon} />` diye yazılır; satır içi SVG olan her set çalışır. Oynatma ve düzenleme eylemleri (oynat, atla, geri al, yinele, böl, yakınlaştır) ikondur ve her biri bir `aria-label` taşır. Kullanıcının okuduğu seçimler (sekmeler, seçenekler, ana eylem) kelime kalır. `GlassButton` ikonunu `icon` ile alır; tek başına ikon `md` boyda `className=\"w-10 !px-0\"` olur. İkonun boyunu bileşen kurar: asla kendin verme."
+      }
+    },
+    {
+      "type": "code",
+      "title": "toolbar.tsx",
+      "code": "import { HugeiconsIcon } from '@hugeicons/react'\nimport { PlayIcon, Redo02Icon, ScissorsIcon, SkipBackIcon, SkipForwardIcon, Undo02Icon } from '@hugeicons/core-free-icons'\nimport { GlassButton, GlassButtonGroup, GlassButtonGroupItem, GlassButtonGroupSeparator } from '@/components/liquid-glass'\n\n// Good: one 40 px row. Actions that belong together share a group, icons carry the\n// actions, the action that cannot run is disabled, and one tinted button is the main action.\nexport function Toolbar() {\n  return (\n    <header className=\"flex h-14 items-center gap-2 px-4\">\n      <span className=\"text-sm font-semibold\">Untitled project</span>\n      <GlassButtonGroup aria-label=\"Transport\" className=\"mx-auto\">\n        <GlassButtonGroupItem aria-label=\"Back 2 seconds\"><HugeiconsIcon icon={SkipBackIcon} /></GlassButtonGroupItem>\n        <GlassButtonGroupItem aria-label=\"Play\"><HugeiconsIcon icon={PlayIcon} /></GlassButtonGroupItem>\n        <GlassButtonGroupItem aria-label=\"Forward 2 seconds\"><HugeiconsIcon icon={SkipForwardIcon} /></GlassButtonGroupItem>\n      </GlassButtonGroup>\n      <GlassButtonGroup aria-label=\"Edit\">\n        <GlassButtonGroupItem aria-label=\"Undo\"><HugeiconsIcon icon={Undo02Icon} /></GlassButtonGroupItem>\n        <GlassButtonGroupItem aria-label=\"Redo\" disabled><HugeiconsIcon icon={Redo02Icon} /></GlassButtonGroupItem>\n        <GlassButtonGroupSeparator />\n        <GlassButtonGroupItem aria-label=\"Split\"><HugeiconsIcon icon={ScissorsIcon} /></GlassButtonGroupItem>\n      </GlassButtonGroup>\n      <GlassButton material=\"tinted\" className=\"bg-blue-600 text-white\">Export</GlassButton>\n    </header>\n  )\n}"
+    },
+    {
+      "type": "code",
+      "title": "toolbar.tsx",
+      "code": "// Bad: words where icons belong, three heights in one row, buttons 4 px apart (they melt),\n// a button faded by hand, a badge holding a sentence and an empty strip in the middle.\n<header className=\"flex items-center gap-1 px-2\">\n  <GlassBadge>draft · saved</GlassBadge>\n  <div className=\"flex-1\" />\n  <GlassButton size=\"sm\">Undo</GlassButton>\n  <GlassButton size=\"lg\">Redo</GlassButton>\n  <GlassButton className=\"opacity-40\">Split</GlassButton>\n</header>"
+    },
+    {
+      "type": "h",
+      "text": {
+        "en": "Group with space, on one scale",
+        "tr": "Boşlukla grupla, tek ölçekte"
+      }
+    },
+    {
+      "type": "list",
+      "items": [
+        {
+          "en": "Without a scale of your own, start here: 8 px between the controls of a row, 12 px between rows, 16 px of padding inside a panel, 12 px between panels. The gap between two groups is at least twice the gap inside one.",
+          "tr": "Kendi ölçeğin yoksa buradan başla: bir satırın kontrolleri arasında 8 px, satırlar arasında 12 px, panelin içinde 16 px dolgu, paneller arasında 12 px. İki grup arasındaki boşluk, grubun içindekinin en az iki katıdır."
+        },
+        {
+          "en": "Two glass buttons closer than 6 px begin to melt into one body. Keep separate buttons 8 px or more apart, whatever your scale says; actions that belong together go into one `GlassButtonGroup` instead of standing side by side.",
+          "tr": "Aralarında 6 px'ten az kalan iki cam buton tek gövdede erimeye başlar. Ölçeğin ne derse desin ayrı butonları 8 px ya da daha uzak tut; birbirine ait eylemler yan yana durmak yerine tek bir `GlassButtonGroup` içine girer."
+        },
+        {
+          "en": "Every label, value and control of a panel sits on the panel's two edges: the label on the leading edge, the value on the trailing one. A control that floats between them looks misplaced.",
+          "tr": "Bir panelin her etiketi, değeri ve kontrolü panelin iki kenarına oturur: etiket baştaki kenara, değer sondakine. İkisinin arasında yüzen kontrol yanlış yerde durur gibi görünür."
+        }
+      ]
+    },
+    {
+      "type": "h",
+      "text": {
+        "en": "Fill the screen",
+        "tr": "Ekranı doldur"
+      }
+    },
+    {
+      "type": "p",
+      "text": {
+        "en": "The columns stretch to the bottom and each scrolls inside itself; a panel that ends where its content ends leaves a hole under it. A bar across the top is full: the name at one end, the actions at the other and the screen's main control between them.",
+        "tr": "Sütunlar en alta kadar uzar ve her biri kendi içinde kayar; içeriğinin bittiği yerde biten panel altında bir boşluk bırakır. Üstteki çubuk doludur: bir ucunda ad, öbür ucunda eylemler, ikisinin arasında ekranın ana kontrolü."
+      }
+    },
+    {
+      "type": "code",
+      "title": "editor.tsx",
+      "code": "// Good: the page is as tall as the viewport, the row under the bar takes what is left\n// (minmax(0, 1fr), so a long list scrolls instead of pushing the page) and every panel scrolls inside itself.\n<div className=\"grid h-dvh grid-rows-[auto_minmax(0,1fr)]\">\n  <Toolbar />\n  <main className=\"grid min-h-0 grid-cols-[280px_minmax(0,1fr)_320px] gap-3 p-3\">\n    <aside className=\"min-h-0 overflow-auto rounded-2xl border border-white/10 bg-white/5 p-4\">{/* media */}</aside>\n    <section className=\"grid min-h-0 grid-rows-[minmax(0,1fr)_auto] gap-3\">{/* preview, timeline */}</section>\n    <aside className=\"min-h-0 overflow-auto rounded-2xl border border-white/10 bg-white/5 p-4\">{/* inspector */}</aside>\n  </main>\n</div>"
+    },
+    {
+      "type": "h",
+      "text": {
+        "en": "One word in a badge",
+        "tr": "Rozete tek kelime"
+      }
+    },
+    {
+      "type": "p",
+      "text": {
+        "en": "`GlassBadge` is 22 by 64 px and its text flows through the glass, over and over. It is made for one short word that fits the glass whole (\"New\", \"Beta\": about six letters). Anything longer is never seen in one piece: a status with more to say (\"Draft · saved\") is a plain element of your own.",
+        "tr": "`GlassBadge` 22'ye 64 px'tir ve yazısı camın içinden durmadan akar. Cama bütün olarak sığan tek, kısa bir kelime içindir (\"Yeni\", \"Beta\": altı harf kadar). Daha uzunu hiçbir an tek parça görünmez: söyleyecek daha çok şeyi olan durum (\"Taslak · kaydedildi\") senin kendi düz öğendir."
+      }
+    },
+    {
+      "type": "h",
+      "text": {
+        "en": "Pick what opens by what it holds",
+        "tr": "Açılanı, taşıdığına göre seç"
+      }
+    },
+    {
+      "type": "list",
+      "items": [
+        {
+          "en": "A value of a form field, one among several (a blend mode, a role): `GlassSelect`.",
+          "tr": "Bir form alanının değeri, birkaçından biri (bir karışım modu, bir rol): `GlassSelect`."
+        },
+        {
+          "en": "A few plain actions out of a button, or out of the three dots of a `GlassButtonGroup`: `GlassDropdownMenu`.",
+          "tr": "Bir butondan ya da bir `GlassButtonGroup`'un üç noktasından çıkan birkaç düz eylem: `GlassDropdownMenu`."
+        },
+        {
+          "en": "Checkbox or radio items, groups, shortcuts, submenus, or a menu that must open on a set side: `GlassMenu`.",
+          "tr": "Onay ya da radyo öğeleri, gruplar, kısayollar, alt menüler ya da belli bir yöne açılması gereken menü: `GlassMenu`."
+        },
+        {
+          "en": "A little more about one control, with the page still usable around it: `GlassPopover`.",
+          "tr": "Tek bir kontrol hakkında biraz daha fazlası, çevresindeki sayfa kullanılır kalırken: `GlassPopover`."
+        },
+        {
+          "en": "A task the whole page waits for: `GlassDialog`.",
+          "tr": "Bütün sayfanın beklediği bir iş: `GlassDialog`."
+        }
+      ]
+    },
+    {
+      "type": "h",
+      "text": {
+        "en": "Before you finish",
+        "tr": "Bitirmeden önce"
+      }
+    },
+    {
+      "type": "p",
+      "text": {
+        "en": "Look for each of these in what you built. Each is a mistake a first draft of a screen makes, with its fix.",
+        "tr": "Kurduğun şeyde bunların her birini ara. Her biri bir ekranın ilk taslağında yapılan bir hata ve düzeltmesi."
+      }
+    },
+    {
+      "type": "list",
+      "items": [
+        {
+          "en": "A word on a transport or editing action (`>Undo<`, `>Play<`, `>+2s<`) → an icon with an `aria-label`.",
+          "tr": "Oynatma ya da düzenleme eyleminde kelime (`>Undo<`, `>Play<`, `>+2s<`) → `aria-label` taşıyan bir ikon."
+        },
+        {
+          "en": "Two values of `size` in one row, or `h-*` and `scale-*` on a glass control → one `size` for the row: 40 or 48 px.",
+          "tr": "Aynı satırda iki ayrı `size` ya da cam bir kontrolde `h-*` ve `scale-*` → satıra tek `size`: 40 ya da 48 px."
+        },
+        {
+          "en": "`gap-1` or `gap-0.5` between `GlassButton`s → `gap-2` or more, or one `GlassButtonGroup`.",
+          "tr": "`GlassButton`'lar arasında `gap-1` ya da `gap-0.5` → `gap-2` ya da fazlası, ya da tek bir `GlassButtonGroup`."
+        },
+        {
+          "en": "`GlassBadge` with a space or more than about six letters in it → a plain element.",
+          "tr": "İçinde boşluk ya da altı harften fazlası olan `GlassBadge` → düz bir öğe."
+        },
+        {
+          "en": "`opacity-*` on a button that cannot be used → `disabled`.",
+          "tr": "Kullanılamayan butonda `opacity-*` → `disabled`."
+        },
+        {
+          "en": "`GlassCard` around a sidebar, an inspector or the whole page → a plain panel.",
+          "tr": "Kenar çubuğunu, denetçiyi ya da bütün sayfayı saran `GlassCard` → düz bir panel."
+        },
+        {
+          "en": "Clear glass over a panel of one flat colour → `material=\"tinted\"` and a `bg-*` class.",
+          "tr": "Tek düz renkli bir panelin üstünde berrak cam → `material=\"tinted\"` ve bir `bg-*` sınıfı."
+        },
+        {
+          "en": "A panel shorter than its column, or `1fr` beside a long list → `min-h-0` on the panel, `minmax(0, 1fr)` on the track, the scrolling inside the panel.",
+          "tr": "Sütunundan kısa bir panel ya da uzun bir listenin yanında `1fr` → panelde `min-h-0`, izde `minmax(0, 1fr)`, kaydırma panelin içinde."
+        },
+        {
+          "en": "A `flex-1` spacer with nothing in it across the top bar → the screen's main control goes there, or the bar closes up.",
+          "tr": "Üst çubukta içi boş bir `flex-1` ara parçası → oraya ekranın ana kontrolü gelir ya da çubuk toplanır."
+        },
+        {
+          "en": "A `GlassSelect` and a `md` button in one row → the row is 48 px: the button takes `lg`.",
+          "tr": "Aynı satırda bir `GlassSelect` ve `md` bir buton → satır 48 px'tir: buton `lg` alır."
+        }
+      ]
+    }
+  ]
+}

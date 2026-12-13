@@ -1,0 +1,73 @@
+{
+  "slug": "ai",
+  "group": "start",
+  "title": {
+    "en": "For AI agents",
+    "tr": "Yapay zekâ ajanları için"
+  },
+  "description": {
+    "en": "Machine-readable docs and a skill, so assistants install the real components instead of re-inventing them.",
+    "tr": "Makinece okunur dokümanlar ve bir skill: asistanlar bileşenleri yeniden icat etmek yerine gerçeğini kursun."
+  },
+  "blocks": [
+    {
+      "type": "p",
+      "text": {
+        "en": "Every page of these docs exists as Markdown, and the whole set is published as `llms.txt` and `llms-full.txt`. Point your assistant at them, or install the skill.",
+        "tr": "Bu dokümanın her sayfası Markdown olarak da var; tamamı `llms.txt` ve `llms-full.txt` olarak yayımlanır. Asistanını bunlara yönlendir ya da skill'i kur."
+      }
+    },
+    {
+      "type": "list",
+      "items": [
+        {
+          "en": "`/llms.txt` — index of every page with one line each.",
+          "tr": "`/llms.txt` — her sayfanın tek satırlık dizini."
+        },
+        {
+          "en": "`/llms-full.txt` — every page, every example, every prop in one file.",
+          "tr": "`/llms-full.txt` — tüm sayfalar, örnekler ve prop'lar tek dosyada."
+        },
+        {
+          "en": "`/docs/<page>.md` — one page as Markdown (also under `/tr/docs/`).",
+          "tr": "`/docs/<sayfa>.md` — tek sayfa Markdown olarak (`/tr/docs/` altında da)."
+        },
+        {
+          "en": "`/r/<item>.json` — shadcn registry items.",
+          "tr": "`/r/<öğe>.json` — shadcn registry öğeleri."
+        }
+      ]
+    },
+    {
+      "type": "h",
+      "text": {
+        "en": "Install the skill",
+        "tr": "Skill'i kur"
+      }
+    },
+    {
+      "type": "code",
+      "title": "terminal",
+      "code": "npx skills add bilalgursen/liquid-glass"
+    },
+    {
+      "type": "p",
+      "text": {
+        "en": "The skill teaches an agent which component fits which need, the install command, the props, and the rule that matters most: copy the files verbatim and customise only through props and classes. From an example it takes how a component is called; the example's text, data and links are placeholders it replaces with yours.",
+        "tr": "Skill, ajana hangi bileşenin hangi ihtiyaca uyduğunu, kurulum komutunu, prop'ları ve en önemli kuralı öğretir: dosyaları birebir kopyala, yalnız prop ve sınıflarla özelleştir. Bir örnekten bileşenin nasıl çağrıldığını alır; örneğin metni, verisi ve bağlantıları yer tutucudur, onları seninkilerle değiştirir."
+      }
+    },
+    {
+      "type": "h",
+      "text": {
+        "en": "A prompt that works",
+        "tr": "İşe yarayan bir istem"
+      }
+    },
+    {
+      "type": "code",
+      "title": "prompt",
+      "code": "Add a glass \"Deploy\" button that shows Deploying… then Deployed ✓.\nUse Liquid Glass UI (https://liquidglass.onemorethink.dev/llms.txt):\ninstall it with the shadcn CLI, use its GlassActionButton as documented,\nand do not modify the files in components/liquid-glass/."
+    }
+  ]
+}

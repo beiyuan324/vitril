@@ -1,0 +1,303 @@
+{
+  "slug": "action-button",
+  "group": "components",
+  "title": {
+    "en": "Action Button",
+    "tr": "Action Button"
+  },
+  "name": "GlassActionButton",
+  "description": {
+    "en": "A button for one async action. Its arrow floats apart as a glass droplet; press it and the droplet melts into the body, and stays.",
+    "tr": "Tek bir asenkron eylem için buton. Oku ayrı bir cam damlası olarak durur; basınca damla gövdeye karışır ve öyle kalır."
+  },
+  "verb": {
+    "en": "Merge",
+    "tr": "Birleş"
+  },
+  "signature": {
+    "en": "The arrow is a droplet: press it and it melts in for good.",
+    "tr": "Ok bir damla: basınca gövdeye karışır ve öyle kalır."
+  },
+  "hero": "glass-action-button-basic",
+  "blocks": [
+    {
+      "type": "when",
+      "use": [
+        {
+          "en": "One async commit whose result belongs on the button: Deploy, Publish, Add to cart, Subscribe.",
+          "tr": "Sonucu butonun üstünde görünmesi gereken tek bir asenkron eylem: Yayınla, Gönder, Sepete ekle, Abone ol."
+        },
+        {
+          "en": "Actions that stay done: the merged \"Deployed ✓\" is the new state of the page.",
+          "tr": "Bir kez yapılınca öyle kalan eylemler: birleşmiş \"Deployed ✓\" sayfanın yeni durumudur."
+        }
+      ],
+      "avoid": [
+        {
+          "en": "Plain links and instant actions: use GlassButton.",
+          "tr": "Sıradan bağlantılar ve anlık eylemler: GlassButton kullan."
+        },
+        {
+          "en": "Toggling back and forth between two states: use GlassTabs.",
+          "tr": "İki durum arasında gidip gelmek: GlassTabs kullan."
+        },
+        {
+          "en": "More than one per screen: the droplet is the kit's one gooey effect, keep it special.",
+          "tr": "Ekran başına birden fazla: damla setin tek yapışkan efekti, özel kalsın."
+        }
+      ]
+    },
+    {
+      "type": "install",
+      "item": "action-button"
+    },
+    {
+      "type": "h",
+      "text": {
+        "en": "Usage",
+        "tr": "Kullanım"
+      }
+    },
+    {
+      "type": "code",
+      "title": "app.tsx",
+      "code": "import { GlassActionButton } from '@/components/liquid-glass'\n\n<GlassActionButton\n  material=\"tinted\"\n  className=\"bg-neutral-900 text-white\"\n  pendingLabel=\"Deploying\"\n  successLabel=\"Deployed\"\n  onAction={deploy} // return the promise\n>\n  Deploy\n</GlassActionButton>"
+    },
+    {
+      "type": "h",
+      "text": {
+        "en": "The flow",
+        "tr": "Akış"
+      }
+    },
+    {
+      "type": "list",
+      "items": [
+        {
+          "en": "**Idle.** The arrow floats apart from the body as a separate glass droplet.",
+          "tr": "**Boşta.** Ok, gövdeden ayrı bir cam damlası olarak durur."
+        },
+        {
+          "en": "**Press.** The droplet stretches back on a gooey bridge and melts into the body.",
+          "tr": "**Bas.** Damla yapışkan bir köprüyle geri uzanır ve gövdeye karışır."
+        },
+        {
+          "en": "**Pending.** One body; the label morphs to `pendingLabel` and a spinner turns where the arrow was, until the promise from `onAction` settles.",
+          "tr": "**Bekleme.** Tek gövde; etiket `pendingLabel`'a dönüşür ve okun yerinde bir döner simge, `onAction`'ın döndürdüğü söz sonuçlanana dek döner."
+        },
+        {
+          "en": "**Success.** Still one body: `successLabel` and a check that draws itself in. As it lands the glass swells, as if hovered and pressed at the same time, lights up from its middle as a press lights it, and stretches the label and the check with it; it lets go a moment after the label is in. It stays merged, unless you set `resetAfter`.",
+          "tr": "**Başarı.** Hâlâ tek gövde: `successLabel` ve kendini çizen bir onay işareti. O anda cam, aynı anda hem üstüne gelinmiş hem basılmış gibi şişer, bir basışın yaktığı gibi ortasından ışır; etiketi ve onay işaretini de kendisiyle birlikte esnetir, etiket yerine geldikten bir an sonra da bırakır. `resetAfter` vermezsen öyle kalır."
+        },
+        {
+          "en": "**Error.** If `onAction` throws, the droplet splits off again, `errorLabel` takes the label's place until the next press and `onActionError` gets the error.",
+          "tr": "**Hata.** `onAction` hata fırlatırsa damla yeniden ayrılır, bir sonraki basışa dek etiketin yerini `errorLabel` alır ve hata `onActionError`'a gider."
+        },
+        {
+          "en": "**Start over.** Change `resetKey` and the droplet splits off again from any state. Don't remount the button with `key`: that snaps it back.",
+          "tr": "**Baştan başla.** `resetKey`'i değiştirince damla her durumdan yeniden ayrılır. Butonu `key` ile baştan kurma: o zaman birden atlar."
+        }
+      ]
+    },
+    {
+      "type": "h",
+      "text": {
+        "en": "Examples",
+        "tr": "Örnekler"
+      }
+    },
+    {
+      "type": "demo",
+      "id": "glass-action-button-reset",
+      "title": {
+        "en": "Reset after success, and a failing action",
+        "tr": "Başarıdan sonra sıfırlama ve başarısız bir eylem"
+      }
+    },
+    {
+      "type": "p",
+      "text": {
+        "en": "With `resetAfter={2400}` the droplet splits off again 2.4 seconds after a success, ready for the next press. Any icon element can be the droplet with `icon`; the spinner and the check are built in.",
+        "tr": "`resetAfter={2400}` ile damla, başarıdan 2,4 saniye sonra yeniden ayrılır ve bir sonraki basışa hazır olur. `icon` ile herhangi bir ikon damla olabilir; döner simge ve onay işareti hazır gelir."
+      }
+    },
+    {
+      "type": "h",
+      "text": {
+        "en": "An action that turns the page",
+        "tr": "Sayfayı çeviren bir eylem"
+      }
+    },
+    {
+      "type": "p",
+      "text": {
+        "en": "Some actions change everything on the screen: Publish, Pay, Sign in. Give that one button `sweep`. The button shows its `pendingLabel` and its spinner for as long as the action runs; when the action succeeds the page is drawn a little towards where the wave will leave from (the top of the screen, unless `from` says otherwise), a wave of colour crosses the screen, and behind it the success has landed and the page is the next one. The button at the top of this page has it, as a ring opening from under the button (`from: 'center'`) in four blues of its own (`colors`): press Deploy.",
+        "tr": "Bazı eylemler ekrandaki her şeyi değiştirir: Yayınla, Öde, Giriş yap. O tek butona `sweep` ver. Eylem sürdükçe buton `pendingLabel`'ını ve döner simgesini gösterir; eylem başarıyla bitince sayfa dalganın kalkacağı yere doğru (`from` başka bir şey demedikçe ekranın üstüne doğru) biraz çekilir, ekrandan bir renk dalgası geçer ve onun ardında başarı yerine oturmuş, sayfa da sıradaki sayfa olmuştur. Bu sayfanın başındaki butonda var; butonun altından açılan bir halka olarak (`from: 'center'`) ve kendi dört mavisiyle (`colors`): Deploy'a bas."
+      }
+    },
+    {
+      "type": "code",
+      "title": "publish.tsx",
+      "code": "<GlassActionButton\n  pendingLabel=\"Publishing\"\n  successLabel=\"Published\"\n  onAction={publish}                                   // what the page waits on\n  sweep={{\n    change: () => router.push('/published'),           // what turns the page\n    from: 'top',                                       // or bottom, left, right, center\n    colors: ['#cb30e0', '#ff2d55', '#ff8d28', '#ffcc00'],\n  }}\n>\n  Publish\n</GlassActionButton>"
+    },
+    {
+      "type": "p",
+      "text": {
+        "en": "This is Sweep (`sweepPage` of `glass-sweep.ts`), called from the button: `onAction` is the work the page waits on, and `sweep.change` is what turns the page, a navigation or a state update (flushed for you). `from` and `colors` are Sweep's own, and default to `SWEEP`'s; `sweep` alone, with no `change`, sends the band across the page as it is. The page is given a second and a half to lean in however soon the action is done, so keep `sweep` for an action worth that wait. An action that fails lets the page go without turning it. Where no sweep can play (reduced motion, no WebGL, no view transitions) the button behaves as it does without `sweep`, and `change` is still called. It is the same motion as glimm's Publish demo (glimm.dev, MIT), from which Sweep is ported.",
+        "tr": "Bu, butondan çağrılan Sweep'tir (`glass-sweep.ts` içindeki `sweepPage`): `onAction` sayfanın beklediği iştir, `sweep.change` de sayfayı çeviren şeydir; bir gezinme ya da bir durum güncellemesi (senin yerine hemen işlenir). `from` ve `colors` Sweep'in kendi seçenekleridir, varsayılanları `SWEEP`'ten gelir; `change` vermeden yalnızca `sweep` yazarsan bant sayfanın üstünden olduğu gibi geçer. Eylem ne kadar çabuk biterse bitsin sayfaya bükülmesi için bir buçuk saniye verilir; bu yüzden `sweep`'i o bekleyişe değen bir eyleme sakla. Başarısız olan bir eylem sayfayı çevirmeden bırakır. Dönüşün oynayamadığı yerde (hareketi azalt açıkken, WebGL ya da görünüm geçişi yokken) buton `sweep` yokmuş gibi davranır ve `change` yine çağrılır. Hareket, Sweep'in taşındığı glimm'in Publish demosundaki hareketle aynıdır (glimm.dev, MIT)."
+      }
+    },
+    {
+      "type": "h",
+      "text": {
+        "en": "API reference",
+        "tr": "API referansı"
+      }
+    },
+    {
+      "type": "props",
+      "rows": [
+        {
+          "name": "children",
+          "type": "ReactNode",
+          "description": {
+            "en": "The idle label, and the button's accessible name.",
+            "tr": "Boştaki etiket; butonun erişilebilir adı da budur."
+          }
+        },
+        {
+          "name": "onAction",
+          "type": "() => unknown",
+          "description": {
+            "en": "Required. Runs on press; return a promise to stay pending until it settles.",
+            "tr": "Zorunlu. Basınca çalışır; sonuçlanana dek beklemede kalmak için bir söz (promise) döndür."
+          }
+        },
+        {
+          "name": "onActionError",
+          "type": "(error) => void",
+          "description": {
+            "en": "Called when `onAction` throws; the button returns to idle.",
+            "tr": "`onAction` hata fırlatınca çağrılır; buton boşta durumuna döner."
+          }
+        },
+        {
+          "name": "pendingLabel",
+          "type": "ReactNode",
+          "default": "children",
+          "description": {
+            "en": "Label while `onAction` runs.",
+            "tr": "`onAction` çalışırken etiket."
+          }
+        },
+        {
+          "name": "successLabel",
+          "type": "ReactNode",
+          "default": "children",
+          "description": {
+            "en": "Label after it succeeds.",
+            "tr": "Başarıdan sonraki etiket."
+          }
+        },
+        {
+          "name": "errorLabel",
+          "type": "ReactNode",
+          "default": "children",
+          "description": {
+            "en": "Replaces the idle label after a failure, until the next press. Say what went wrong and that a press tries again.",
+            "tr": "Bir hatadan sonra, bir sonraki basışa dek boştaki etiketin yerini alır. Neyin olmadığını ve bir basışın yeniden denediğini söylesin."
+          }
+        },
+        {
+          "name": "resetAfter",
+          "type": "number",
+          "default": "0",
+          "description": {
+            "en": "Milliseconds before splitting off again after a success. `0` stays merged.",
+            "tr": "Başarıdan sonra yeniden ayrılmadan önceki milisaniye. `0` birleşik kalır."
+          }
+        },
+        {
+          "name": "resetKey",
+          "type": "unknown",
+          "description": {
+            "en": "Change it to return to idle: the droplet splits off again. A running action's result is dropped.",
+            "tr": "Değiştirince buton boşta durumuna döner: damla yeniden ayrılır. Süren eylemin sonucu yok sayılır."
+          }
+        },
+        {
+          "name": "icon",
+          "type": "ReactNode",
+          "default": "arrow",
+          "description": {
+            "en": "The droplet's idle icon.",
+            "tr": "Damlanın boştaki ikonu."
+          }
+        },
+        {
+          "name": "sweep",
+          "type": "boolean | { change?: () => unknown; from?: SweepFrom; colors?: string[] | null; tune?: Partial<typeof SWEEP> }",
+          "default": "false",
+          "description": {
+            "en": "Turns the page on a success: when the action is done the page is drawn a little towards where the wave will leave from, then a wave of colour crosses the screen with the success, and what `change` did, behind it. `from`, `colors` and `tune` (numbers of `SWEEP` for this turn alone) as on Sweep.",
+            "tr": "Başarıyla birlikte sayfayı çevirir: eylem bitince sayfa dalganın kalkacağı yere doğru biraz çekilir, sonra ekrandan bir renk dalgası geçer; başarı ve `change`'in yaptığı onun ardındadır. `from`, `colors` ve `tune` (yalnız bu çeviriş için `SWEEP` sayıları) Sweep'teki gibidir."
+          }
+        },
+        {
+          "name": "material",
+          "type": "'clear' | 'tinted'",
+          "default": "'clear'",
+          "description": {
+            "en": "As on GlassButton.",
+            "tr": "GlassButton'daki gibi."
+          }
+        },
+        {
+          "name": "size",
+          "type": "'sm' | 'md' | 'lg'",
+          "default": "'md'",
+          "description": {
+            "en": "Height 32, 40 or 48 px.",
+            "tr": "Yükseklik 32, 40 ya da 48 px."
+          }
+        },
+        {
+          "name": "…rest",
+          "type": "button attributes",
+          "description": {
+            "en": "Passed to the `<button>` (not `onClick`: use `onAction`).",
+            "tr": "`<button>`'a aktarılır (`onClick` değil: `onAction` kullan)."
+          }
+        }
+      ]
+    },
+    {
+      "type": "h",
+      "text": {
+        "en": "Accessibility",
+        "tr": "Erişilebilirlik"
+      }
+    },
+    {
+      "type": "list",
+      "items": [
+        {
+          "en": "A real `<button>`; Enter and Space run the action.",
+          "tr": "Gerçek bir `<button>`; Enter ve Space eylemi çalıştırır."
+        },
+        {
+          "en": "Pending sets `aria-busy`, and pending or done sets `aria-disabled` instead of `disabled`, so focus stays on the button.",
+          "tr": "Bekleme `aria-busy` koyar; bekleme ya da bitmiş durum `disabled` yerine `aria-disabled` koyar, böylece odak butonda kalır."
+        },
+        {
+          "en": "A `role=\"status\"` region announces the pending and success labels.",
+          "tr": "Bir `role=\"status\"` bölgesi bekleme ve başarı etiketlerini duyurur."
+        },
+        {
+          "en": "With reduced motion the droplet and labels switch without animation, and `sweep` plays nothing: the page just turns.",
+          "tr": "Hareketi azalt açıksa damla ve etiketler animasyonsuz değişir, `sweep` de hiçbir şey oynatmaz: sayfa yalnızca döner."
+        }
+      ]
+    }
+  ]
+}

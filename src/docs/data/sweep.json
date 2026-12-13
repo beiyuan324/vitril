@@ -1,0 +1,299 @@
+{
+  "slug": "sweep",
+  "group": "components",
+  "title": {
+    "en": "Sweep",
+    "tr": "Sweep"
+  },
+  "name": "sweepPage",
+  "description": {
+    "en": "A page that turns behind a wave of colour: when the work is done the page is drawn a little towards where the wave will leave from, the wave crosses the screen, bending and blurring the page as it passes and leaving its colour on the edges, and the next page is there behind it. You choose where it comes from and what it is coloured with.",
+    "tr": "Bir renk dalgasının ardında dönen sayfa: iş bitince sayfa dalganın kalkacağı yere doğru biraz çekilir, ekrandan bir dalga geçer, geçtiği yerde sayfayı büker, bulandırır ve rengini kenarlarda bırakır; sıradaki sayfa onun ardında durur. Nereden geleceğini ve renklerini sen seçersin."
+  },
+  "verb": {
+    "en": "Turn",
+    "tr": "Dön"
+  },
+  "signature": {
+    "en": "A wave of colour crosses the screen, and the next page is there behind it.",
+    "tr": "Ekrandan bir renk dalgası geçer ve sıradaki sayfa onun ardında durur."
+  },
+  "hero": "glass-sweep-basic",
+  "blocks": [
+    {
+      "type": "when",
+      "use": [
+        {
+          "en": "The one step that changes everything on the screen: signing in, paying, opening the product from its landing page.",
+          "tr": "Ekrandaki her şeyi değiştiren tek adım: giriş yapmak, ödemek, ürünü tanıtım sayfasından açmak."
+        },
+        {
+          "en": "A page that has to wait for something first (a route that loads, a request): the lean is the wait, and the wave leaves when it is over.",
+          "tr": "Önce bir şeyi beklemesi gereken sayfa (yüklenen bir rota, bir istek): bükülme bekleyiştir, bekleyiş bitince dalga yola çıkar."
+        },
+        {
+          "en": "The end of a Slide to Confirm: the page starts leaning in while the thumb is still being pulled (`pullPage`).",
+          "tr": "Bir Slide to Confirm'ün sonu: topuz daha çekilirken sayfa bükülmeye başlar (`pullPage`)."
+        }
+      ],
+      "avoid": [
+        {
+          "en": "Every link and every tab: it takes the whole screen for two seconds. Ordinary navigation just navigates.",
+          "tr": "Her bağlantı ve her sekme: iki saniyeliğine bütün ekranı alır. Sıradan gezinme yalnızca gezinir."
+        },
+        {
+          "en": "Something that changes a part of the page: a Dialog, a Popover or an Accordion opens where it is.",
+          "tr": "Sayfanın bir parçasını değiştiren şeyler: Dialog, Popover ya da Accordion olduğu yerde açılır."
+        },
+        {
+          "en": "News nobody asked for: that is Toast. Its page leans in the same way, and stays the same page.",
+          "tr": "Kimsenin istemediği haber: o Toast'tur. Onda da sayfa aynı biçimde bükülür, ama aynı sayfa olarak kalır."
+        }
+      ]
+    },
+    {
+      "type": "install",
+      "item": "sweep"
+    },
+    {
+      "type": "note",
+      "text": {
+        "en": "Sweep needs no package and is not a React component: it is a function you call. The turn is a view transition (the View Transitions API), and the wave and the lean are drawn with WebGL. Where one of them is missing, or with reduced motion on, `sweepPage` plays nothing and returns `false`: turn the page yourself, as the examples do. It brings its own CSS, added to the page on the first sweep.",
+        "tr": "Sweep paket istemez ve bir React bileşeni değildir: çağırdığın bir fonksiyondur. Dönüş bir görünüm geçişidir (View Transitions API); dalga ve bükülme WebGL ile çizilir. Bunlardan biri yoksa ya da hareketi azalt açıksa `sweepPage` hiçbir şey oynatmaz ve `false` döndürür: örneklerdeki gibi sayfayı kendin çevir. Kendi CSS'ini getirir; ilk dönüşte sayfaya eklenir."
+      }
+    },
+    {
+      "type": "h",
+      "text": {
+        "en": "Usage",
+        "tr": "Kullanım"
+      }
+    },
+    {
+      "type": "code",
+      "title": "open.tsx",
+      "code": "import { GlassButton } from '@/components/liquid-glass'\nimport { sweepFrom, sweepPage } from '@/components/liquid-glass/glass-sweep'\n\nfunction open(button: Element) {\n  const work = router.preloadRoute({ to: '/app' })      // what the page waits on\n  const change = () => router.navigate({ to: '/app' })  // what turns it\n  // false: nothing plays here (reduced motion, no WebGL, no view transitions).\n  if (!sweepPage({ ...sweepFrom(button), work, change })) work.then(change)\n}\n\n<GlassButton onClick={(event) => open(event.currentTarget)}>Open the app</GlassButton>"
+    },
+    {
+      "type": "p",
+      "text": {
+        "en": "`sweepFrom(control)` gives the sweep what it needs from the control that was pressed: the point the wave will come from (the place on that side of the screen in line with the control, or the control itself for a ring), and the control itself, which is left as it is, live. `work` is a promise the page waits on, as it is: nothing moves until it settles. Then `change` runs, inside a view transition: whatever it does (a navigation, a state update flushed with `flushSync`), the new page has to be there when it returns or resolves. The wave gathers for a moment, drawing the page a little towards where it leaves from, and crosses, with the old page still ahead of it and the new one behind. The new page takes presses as soon as the wave's front has left the screen, and a press, a scroll or a key ends the turn at once. One sweep plays at a time, and what was pressed takes no second press until the turn is over (it is `inert` for that long). A `work` that fails lets the page go without turning it.",
+        "tr": "`sweepFrom(control)`, dönüşe basılan kontrolden gerekenleri verir: dalganın geleceği yer (ekranın o kenarında kontrolle aynı hizadaki yer; halkada kontrolün kendisi) ve kontrolün kendisi; kontrol olduğu gibi, canlı bırakılır. `work`, sayfanın beklediği bir promise'tir; sayfa onu olduğu gibi bekler: sonuçlanana kadar hiçbir şey kıpırdamaz. Sonra `change` çalışır, bir görünüm geçişinin içinde: ne yaparsa yapsın (bir gezinme, `flushSync` ile hemen işlenen bir durum güncellemesi), döndüğünde ya da sonuçlandığında yeni sayfa orada olmalıdır. Dalga bir an toplanır, sayfayı kalkacağı yere doğru biraz çeker ve geçer; eski sayfa hâlâ önünde, yenisi ardındadır. Dalganın ön kenarı ekrandan çıkar çıkmaz yeni sayfa basışları alır; bir basış, bir kaydırma ya da bir tuş dönüşü hemen bitirir. Aynı anda tek bir dönüş oynar ve basılan şey, dönüş bitene kadar ikinci bir basış almaz (o süre boyunca `inert` olur). Başarısız olan bir `work`, sayfayı çevirmeden bırakır."
+      }
+    },
+    {
+      "type": "h",
+      "text": {
+        "en": "Where it comes from, and its colours",
+        "tr": "Geldiği yer ve renkleri"
+      }
+    },
+    {
+      "type": "p",
+      "text": {
+        "en": "`from` is where the wave comes from: `top` (the default), `bottom`, `left` or `right` send a front across the screen from that side; `center` opens a ring from under the control instead: the wave goes around the control, never over it, and the control stays in front until the ring has left it behind. Before it leaves, the wave draws the page a little towards that same place. `colors` is four colours of your own, as hex; `null` is the kit's own palette (cyan, blue, indigo, purple). The wave runs through the four, read from its back to its front: deep, vivid, light, pale. The pale one rides ahead of the front, and the deep one trails it. Give them to one call, or set them once for the whole app on `SWEEP`, the object every sweep reads its defaults from. Choose below and play it: a set fills the four colours, and each of the four can be changed. What you see is what the call under the button gives you.",
+        "tr": "`from`, dalganın geldiği yerdir: `top` (varsayılan), `bottom`, `left` ya da `right` o kenardan ekranı geçen bir cephe gönderir; `center` ise kontrolün altından açılan bir halkadır: dalga kontrolün üstünden değil çevresinden geçer ve halka onu geride bırakana kadar kontrol önde kalır. Dalga kalkmadan önce sayfayı biraz o yere doğru çeker. `colors`, kendi dört rengindir (hex); `null` kitin kendi paletidir (camgöbeği, mavi, çivit, mor). Dalga dört rengin içinden geçer; renkler arkasından önüne doğru okunur: koyu, canlı, açık, soluk. Soluk olan cephenin önünde gider, koyu olan ardından gelir. Bunları tek bir çağrıya ver ya da her dönüşün varsayılanlarını okuduğu `SWEEP` nesnesinde bütün uygulama için bir kez ayarla. Aşağıda seç ve oynat: bir takım dört rengi doldurur, dördünün her biri de değiştirilebilir. Gördüğün, butonun altındaki çağrının verdiğidir."
+      }
+    },
+    {
+      "type": "demo",
+      "id": "glass-sweep-options",
+      "title": {
+        "en": "Choose a side and four colours, then play it",
+        "tr": "Bir kenar ve dört renk seç, sonra oynat"
+      }
+    },
+    {
+      "type": "code",
+      "title": "sweep.ts",
+      "code": "import { SWEEP, sweepFrom, sweepPage } from '@/components/liquid-glass/glass-sweep'\n\n// From the back of the wake to its front: deep, vivid, light, pale.\nconst GREEN = ['#0d4d1e', '#3fae2a', '#86d44a', '#e4f5dc']\n\n// For one call:\nsweepPage({ ...sweepFrom(button, 'left'), colors: GREEN, work, change })\n\n// Or once, for every sweep in the app:\nSWEEP.from = 'left'\nSWEEP.colors = GREEN"
+    },
+    {
+      "type": "h",
+      "text": {
+        "en": "After a slide",
+        "tr": "Bir kaydırmanın ardından"
+      }
+    },
+    {
+      "type": "p",
+      "text": {
+        "en": "A Slide to Confirm is pulled before it is confirmed, and the page can lean in with the pull: `pullPage(slider)` draws the page in a little as the thumb goes, and takes it back with the thumb when it is let go early. The `sweepPage` that the slide's `onConfirm` calls carries on from where the slide left the page. Give it the slide itself, the element with `role=\"slider\"`. A box around the slide marked `data-sweep-keep` is what the page leans in around, instead of the track alone: a held thumb's shadow falls outside the track, and the picture of the page would cut it off there. The picture fades out over the box's padding, from its edge inwards (over the narrowest of the four), so what the glass casts into that room, the light of a thumb that ended in success too, fades with it and is never cut on a line. Something above the control that moves by itself (a marquee) is marked `data-sweep-above`, and the lean stops short of it.",
+        "tr": "Bir Slide to Confirm onaylanmadan önce çekilir ve sayfa bu çekişle birlikte bükülebilir: `pullPage(slider)`, topuz ilerledikçe sayfayı biraz içe çeker, topuz erken bırakılırsa onunla birlikte geri verir. Kaydırmanın `onConfirm`'ünde çağrılan `sweepPage`, sayfayı kaydırmanın bıraktığı yerden devralır. Ona kaydırmanın kendisini ver: `role=\"slider\"` taşıyan elemanı. Kaydırmanın çevresinde `data-sweep-keep` ile işaretli bir kutu varsa sayfa yalnızca rayın değil o kutunun etrafında bükülür: tutulan topuzun gölgesi rayın dışına düşer ve sayfanın resmi onu orada keserdi. Resim, kutunun iç boşluğu boyunca (dördünün en darı kadar) kenardan içeri doğru söner; böylece camın o boşluğa düşürdüğü şey, başarıyla biten topuzun ışığı da, onunla birlikte söner ve hiçbir zaman bir çizgide kesilmez. Kontrolün üstünde kendi kendine hareket eden bir şey (kayan bir yazı) `data-sweep-above` ile işaretlenir; bükülme ona varmadan durur."
+      }
+    },
+    {
+      "type": "code",
+      "title": "hero.tsx",
+      "code": "import { useEffect, useRef } from 'react'\n\nimport { GlassSlideToConfirm } from '@/components/liquid-glass'\nimport { pullPage, sweepFrom, sweepPage } from '@/components/liquid-glass/glass-sweep'\n\nconst slide = useRef<HTMLDivElement>(null)\nconst slider = () => slide.current?.querySelector('[role=\"slider\"]')\n\n// The page leans in as the thumb is pulled. What it returns stops it.\nuseEffect(() => {\n  const control = slider()\n  if (control) return pullPage(control)\n}, [])\n\nconst open = () => {\n  const work = router.preloadRoute({ to: '/app' })\n  const change = () => router.navigate({ to: '/app' })\n  const control = slider()\n  if (!control || !sweepPage({ ...sweepFrom(control), work, change })) work.then(change)\n  return work  // the slide shows its spinner until then\n}\n\n// Room for the thumb's shadow: the page leans in around this box.\n<div ref={slide} data-sweep-keep=\"\" className=\"rounded-[80px] px-8 pt-3 pb-16\">\n  <GlassSlideToConfirm onConfirm={open}>Slide to open</GlassSlideToConfirm>\n</div>"
+    },
+    {
+      "type": "h",
+      "text": {
+        "en": "The numbers",
+        "tr": "Sayılar"
+      }
+    },
+    {
+      "type": "p",
+      "text": {
+        "en": "What crosses the screen is a wave (`SWEEP.look`, `'wave'`): it bends and blurs the page along its front, throws particles ahead and leaves its colour on the edges of the screen, and the new page is the page itself right behind it. It is Jakub Antalik's Distortion Waves (libraries.dev/waves, MIT), its two files taken whole into the kit (`glass-wave-model.ts`, `glass-wave-renderer.ts`); its own numbers go in `SWEEP.wave`, over the defaults of its type, and `SWEEP.letGo` is how long the page takes to let go as it leaves. On a light page it takes the package's look for a light surface (fainter colour, a lighter blur, a near-black line and particles), decided by the page's own colour as the wave leaves. A wave from an edge of the screen gathers on that edge first (the page drawn towards it, light and particles running in) and the page is not leaned in before it; a ring from under a control keeps the lean and the blow and leaves at once. Where there is no WebGL2 the band that came before it plays in its place. Everything else about the turn is a number on `SWEEP`, read as each sweep begins: how long the page leans in (`gather`), how far in it waits and how far the blow takes it (`hold`, `strike`), the ripple that leaves the control (`ripple`, `rippleRun`), how long the page takes to let go and the band to cross (`release`, `run`), how narrow and how curved the band is (`tight`, `curve`), its brightness on a light page and on a dark one (`brightness`, `dim`), the wake a band with colours of its own leaves, the line at its front and the specks of light in it (`wake`, `line`, `dots`; with `wake` at 0 that band is a crest like the palette's, its four colours run into one another), and how far a slide draws the page in (`drag`). Each is described in `glass-sweep.ts`. They are tuned together: change one at a time, and leave them alone if the turn already looks right. The motion is ported from glimm (glimm.dev, MIT); what was taken and what is different is written at the top of the file.",
+        "tr": "Ekrandan geçen şey bir dalgadır (`SWEEP.look`, `'wave'`): cephesi boyunca sayfayı büker ve bulandırır, önüne parçacıklar saçar, rengini ekranın kenarlarında bırakır; hemen ardındaki yeni sayfa sayfanın kendisidir. Bu, Jakub Antalik'in Distortion Waves'idir (libraries.dev/waves, MIT); iki dosyası olduğu gibi kite alındı (`glass-wave-model.ts`, `glass-wave-renderer.ts`). Kendi sayıları, türünün varsayılanlarının üstüne `SWEEP.wave` içine yazılır; `SWEEP.letGo` de dalga çıkarken sayfanın ne kadar sürede bırakıldığıdır. Açık sayfada paketin açık zemin görünümünü alır (daha soluk renk, daha hafif bulanıklık, siyaha yakın çizgi ve parçacıklar); karar, dalga kalkarken sayfanın kendi rengine göre verilir. Ekranın bir kenarından gelen dalga önce o kenarda toplanır (sayfa oraya çekilir, ışık ve parçacıklar oraya koşar) ve ondan önce sayfa içe bükülmez; bir kontrolün altından çıkan halka bükülmeyi ve vuruşu korur, hemen kalkar. WebGL2 yoksa onun yerine ondan önceki bant oynar. Dönüşün geri kalan her şeyi `SWEEP` üzerindeki bir sayıdır ve her dönüş başlarken okunur: sayfanın ne kadar sürede büküldüğü (`gather`), beklerken ne kadar içeride durduğu ve vuruşun onu nereye götürdüğü (`hold`, `strike`), kontrolden çıkan dalga (`ripple`, `rippleRun`), sayfanın bırakılma ve bandın geçiş süresi (`release`, `run`), bandın darlığı ve kavisi (`tight`, `curve`), açık ve koyu sayfadaki parlaklığı (`brightness`, `dim`), kendi renkleriyle gelen bir bandın bıraktığı iz, önündeki çizgi ve içindeki ışık noktaları (`wake`, `line`, `dots`; `wake` 0 iken o bant da paletinki gibi bir tepedir, dört rengi birbirine karışır) ve bir kaydırmanın sayfayı ne kadar içe çektiği (`drag`). Her biri `glass-sweep.ts` içinde anlatılır. Birlikte ayarlanmışlardır: birer birer değiştir, dönüş zaten doğru görünüyorsa dokunma. Hareket glimm'den (glimm.dev, MIT) taşındı; neyin alındığı ve neyin farklı olduğu dosyanın başında yazar."
+      }
+    },
+    {
+      "type": "h",
+      "text": {
+        "en": "A turn of its own",
+        "tr": "Kendi sayılarıyla bir dönüş"
+      }
+    },
+    {
+      "type": "p",
+      "text": {
+        "en": "One turn in an app can differ from the rest without touching `SWEEP`: `tune` takes any of its numbers for that call alone. This site's theme switch is such a turn. It is glimm's \"Toggle the theme\" (glimm.dev/demos/theme, MIT), with that demo's numbers: the page leans in all the way in 620 ms with nothing to wait on, the theme changes, and a narrower band takes 2.7 s to come down, with the new theme behind it. A `hold` that is no less than `strike` leaves nothing for a blow: the page then softens and the band comes up to strength with the lean itself. Two numbers exist for a turn like this one, and are off by default. `soft` lets the old page run into the new one under the band (in half-widths of the band, either side of its crest; 0 cuts the old page along the crest), which a turn between a light page and a dark one needs: a cut shows as a line there. `dusk` darkens the rest of the page a little while it leans in. `palette` is the cosine palette the band reads when `colors` is `null`.",
+        "tr": "Bir uygulamadaki tek bir dönüş, `SWEEP`'e dokunmadan ötekilerden farklı olabilir: `tune`, o sayılardan dilediğini yalnızca o çağrı için alır. Bu sitenin tema düğmesi böyle bir dönüştür. glimm'in \"Toggle the theme\" demosudur (glimm.dev/demos/theme, MIT), o demonun sayılarıyla: sayfa beklenecek bir iş olmadan 620 ms'de sonuna kadar içe bükülür, tema değişir ve daha dar bir bant 2,7 saniyede aşağı iner; ardında yeni tema durur. `strike`'tan küçük olmayan bir `hold`, vuruşa yer bırakmaz: o zaman sayfa bükülürken yumuşar ve bant da gücüne bükülmeyle birlikte ulaşır. Böyle bir dönüş için iki sayı daha var; ikisi de varsayılan olarak kapalıdır. `soft`, eski sayfanın bandın altında yenisine karışmasını sağlar (bandın yarı genişliği cinsinden, tepesinin iki yanında; 0 eski sayfayı tepe boyunca keser); açık bir sayfayla koyu bir sayfa arasındaki dönüş buna ihtiyaç duyar, çünkü orada kesik bir çizgi olarak görünür. `dusk`, sayfa bükülürken geri kalanını biraz karartır. `palette`, `colors` `null` iken bandın okuduğu kosinüs paletidir."
+      }
+    },
+    {
+      "type": "code",
+      "title": "theme.ts",
+      "code": "import { sweepFrom, sweepPage } from '@/components/liquid-glass/glass-sweep'\n\n// glimm's theme demo: a quick lean with no blow, a narrow band, a soft edge.\nconst TURN = { gather: 620, hold: 1, strike: 1, snap: 440, release: 220, run: 2700, tight: 28, curve: 0.12, alpha: 1.1, brightness: 1.15, dim: 1.15, swell: 0.15, tones: 0, soft: 1.2, dusk: 0.09 }\n\nfunction turnTheme(next: 'light' | 'dark', button: Element) {\n  const change = () => document.documentElement.setAttribute('data-theme', next)\n  if (!sweepPage({ ...sweepFrom(button, 'top'), tune: TURN, work: Promise.resolve(), change })) change()\n}"
+    },
+    {
+      "type": "h",
+      "text": {
+        "en": "API reference",
+        "tr": "API referansı"
+      }
+    },
+    {
+      "type": "props",
+      "rows": [
+        {
+          "name": "sweepPage(options)",
+          "type": "(options) => boolean",
+          "description": {
+            "en": "Turns the page behind a wave. Returns `false` when nothing plays (reduced motion, no WebGL, no view transitions, a hidden page, or a sweep already on the screen): `change` is not called then.",
+            "tr": "Sayfayı bir dalganın ardında çevirir. Hiçbir şey oynamadığında `false` döndürür (hareketi azalt, WebGL yok, görünüm geçişi yok, gizli sayfa ya da ekranda zaten bir dönüş var): o zaman `change` çağrılmaz."
+          }
+        },
+        {
+          "name": "work",
+          "type": "Promise<unknown>",
+          "description": {
+            "en": "What the page waits on. The page stays as it is for as long as this takes, and the wave gathers and leaves when it settles. If it rejects, the page is let go and nothing turns.",
+            "tr": "Sayfanın beklediği şey. Bu sürdükçe sayfa olduğu gibi durur, sonuçlanınca dalga toplanıp yola çıkar. Reddedilirse sayfa bırakılır ve hiçbir şey dönmez."
+          }
+        },
+        {
+          "name": "change",
+          "type": "() => unknown",
+          "description": {
+            "en": "Turns the page. It runs inside the view transition, so what it returns is waited for, 200 ms at most: a page that takes longer is not held under a still picture, and the wave runs over it once it is there.",
+            "tr": "Sayfayı çevirir. Görünüm geçişinin içinde çalışır; döndürdüğü şey en çok 200 ms beklenir: daha uzun süren bir sayfa donmuş bir resmin altında bekletilmez, dalga o geldiğinde üzerinden geçer."
+          }
+        },
+        {
+          "name": "from",
+          "type": "'top' | 'bottom' | 'left' | 'right' | 'center'",
+          "default": "SWEEP.from (top)",
+          "description": {
+            "en": "Where the wave comes from: a side of the screen, or `center`, a ring that opens from `at`, from under the control.",
+            "tr": "Dalganın geldiği yer: ekranın bir kenarı ya da `center`, yani `at` noktasından, kontrolün altından açılan bir halka."
+          }
+        },
+        {
+          "name": "colors",
+          "type": "string[] | null",
+          "default": "SWEEP.colors (null)",
+          "description": {
+            "en": "Four colours of your own (hex), read from the back of the wave to its front: deep, vivid, light, pale. `null` is the kit's palette.",
+            "tr": "Kendi dört rengin (hex); dalganın arkasından önüne doğru okunur: koyu, canlı, açık, soluk. `null` kitin paletidir."
+          }
+        },
+        {
+          "name": "at",
+          "type": "{ x: number; y: number }",
+          "description": {
+            "en": "The point of the viewport the page leans in towards, in CSS px. `sweepFrom` gives where the wave comes from: the place on that side of the screen in line with the control, or the control's middle for `center`.",
+            "tr": "Sayfanın bükülerek yöneldiği nokta, görünüm alanında, CSS px. `sweepFrom` dalganın geldiği yeri verir: ekranın o kenarında kontrolle aynı hizadaki yer, `center` için kontrolün ortası."
+          }
+        },
+        {
+          "name": "keep",
+          "type": "Element",
+          "description": {
+            "en": "The element that was pressed: it is left as it is, live, while the page leans in around it, and takes no press until the turn is over. `sweepFrom` gives the control, or the box around it marked `data-sweep-keep`.",
+            "tr": "Basılan eleman: sayfa etrafında bükülürken olduğu gibi, canlı bırakılır ve dönüş bitene kadar basış almaz. `sweepFrom` kontrolü ya da çevresindeki `data-sweep-keep` ile işaretli kutuyu verir."
+          }
+        },
+        {
+          "name": "under",
+          "type": "Element | null",
+          "default": "keep",
+          "description": {
+            "en": "What a ring (`center`) comes out from under: the wave goes around it, and it stays in front until the ring has left it behind. `sweepFrom` gives the control itself. `null`: nothing is kept clear, and the ring crosses what was pressed too (for clear glass, which would otherwise be a hole in the wave).",
+            "tr": "Bir halkanın (`center`) altından çıktığı şey: dalga onun çevresinden geçer ve halka onu geride bırakana kadar önde kalır. `sweepFrom` kontrolün kendisini verir. `null`: hiçbir şey açıkta bırakılmaz, halka basılan şeyin üstünden de geçer (berrak cam için; yoksa dalgada bir boşluk olarak kalırdı)."
+          }
+        },
+        {
+          "name": "span",
+          "type": "number",
+          "description": {
+            "en": "How far the lean reaches, in CSS px. Default: the shorter side of the screen. `sweepFrom` stops it short of anything above the control marked `data-sweep-above`.",
+            "tr": "Bükülmenin ne kadar uzağa vardığı, CSS px. Varsayılan: ekranın kısa kenarı. `sweepFrom` onu, kontrolün üstünde `data-sweep-above` ile işaretli şeylere varmadan durdurur."
+          }
+        },
+        {
+          "name": "above",
+          "type": "number",
+          "description": {
+            "en": "A line of the viewport the lean does not reach above, in CSS px from its top: what runs by itself up there (a marquee) is left alone. `sweepFrom` gives the bottom of anything above the control marked `data-sweep-above`.",
+            "tr": "Bükülmenin üstüne çıkmadığı çizgi, görünüm alanının tepesinden CSS px: orada kendi kendine hareket eden şey (kayan bir yazı) olduğu gibi bırakılır. `sweepFrom`, kontrolün üstünde `data-sweep-above` ile işaretli şeylerin alt kenarını verir."
+          }
+        },
+        {
+          "name": "tune",
+          "type": "Partial<typeof SWEEP>",
+          "description": {
+            "en": "Numbers of `SWEEP` for this turn alone (see \"A turn of its own\"). `from` and `colors` win over it.",
+            "tr": "`SWEEP` sayılarından yalnızca bu dönüş için geçerli olanlar (\"Kendi sayılarıyla bir dönüş\" bölümüne bak). `from` ve `colors` ondan önce gelir."
+          }
+        },
+        {
+          "name": "sweepFrom(control, from?)",
+          "type": "(Element, from?) => { at, keep, under, span, above, from }",
+          "description": {
+            "en": "What a sweep from a control is given, ready to spread into `sweepPage`. The point is where the wave comes from: on a side, the place of that side in line with the control; with `center`, the control's middle, or for a slide the far end of its track, where the slide ended.",
+            "tr": "Bir kontrolden başlayan dönüşe verilecekler, `sweepPage`'e yayılmaya hazır. Nokta dalganın geldiği yerdir: bir kenarda, o kenarın kontrolle aynı hizadaki yeri; `center` ile kontrolün ortası, bir kaydırmada ise rayın uzak ucu, yani kaydırmanın bittiği yer."
+          }
+        },
+        {
+          "name": "pullPage(slider, from?)",
+          "type": "(Element, from?) => () => void",
+          "description": {
+            "en": "The page leans in as a slide is pulled, before its sweep; `slider` is the element with `role=\"slider\"`. Returns what stops it.",
+            "tr": "Sayfa, dönüşten önce, kaydırma çekilirken bükülür; `slider`, `role=\"slider\"` taşıyan elemandır. Bunu durduran fonksiyonu döndürür."
+          }
+        },
+        {
+          "name": "warmSweep(control?, from?)",
+          "type": "(Element?, from?) => () => void",
+          "description": {
+            "en": "Makes what the first sweep needs ahead of it, while the page is idle: the lean's picture of the page and the shaders of the lean and of the wave. Made as they are first needed, they are made in the middle of the gesture, and the first turn drops frames a repeat does not. `pullPage` calls it by itself, `SWEEP.warm` ms after it is called (0: never); call it yourself for a sweep that starts from a button. Returns what stops it.",
+            "tr": "İlk dönüşün ihtiyaç duyduklarını, sayfa boştayken önceden hazırlar: bükülmenin sayfa resmini, bükülmenin ve dalganın shader'larını. İlk gerektikleri anda hazırlanırlarsa hareketin ortasında hazırlanırlar ve ilk dönüş, tekrarın kaçırmadığı kareleri kaçırır. `pullPage` onu kendisi çağırır, çağrılmasından `SWEEP.warm` ms sonra (0: hiç); bir düğmeden başlayan dönüş için kendin çağır. Bunu durduran fonksiyonu döndürür."
+          }
+        },
+        {
+          "name": "SWEEP",
+          "type": "object",
+          "description": {
+            "en": "The defaults every sweep reads as it begins: `from`, `colors`, and the numbers of the turn (see above).",
+            "tr": "Her dönüşün başlarken okuduğu varsayılanlar: `from`, `colors` ve dönüşün sayıları (yukarıya bak)."
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+# Liquid Glass UI · Vue 3
+
+A Vue 3 implementation based on [bilalgursen/liquid-glass](https://github.com/bilalgursen/liquid-glass) at commit `ce60ac1`, with the original MIT license and source attribution. The original React checkout was left intact. There is no React runtime in the Vue application.
+
+## Run locally
+
+Requires Node 20.19+ or 22.12+.
+
+```sh
+npm ci
+npm run dev
+```
+
+Open the address printed by Vite, then `/demo` for the interactive showroom. `/docs` has the Vue examples and the upstream documentation structure. Component exports live in `src/components/liquid-glass/index.ts`.
+
+```sh
+npm run typecheck
+npm run build
+npm run smoke
+npm run test:demo
+npm run build:demo
+npm run perf
+```
+
+`build:demo` writes a self-contained HTML file next to the project. Open it in a browser; it needs no server or package installation. The production web build is in `dist/`; deploy behind an SPA fallback for deep links. The English and Turkish homepages have prerendered HTML.
+
+## What it includes
+
+- Vue-native Button, Action Button, Tabs, Badge, Slide to Confirm, Card, Button Group, Slider, Switch, Checkbox, Select, Dropdown Menu, Popover, Menu, Search, Input, Dialog, Accordion, Toaster, Date Reel, and page Sweep.
+- Carousel, which the upstream project parks from its main public catalog, plus the reusable layer, lens, counter, and popup primitives.
+- A dedicated showroom containing all named component families, combined forms, async success, validation, layered focus, popup nesting, an animated backdrop, nested scrolling, 8/30 card density, light/dark and reduced-motion paths.
+- Upstream WebGL rendering, page snapshots, core physics, and sweep source. Vue owns UI state and lifecycle; high-frequency drawing and springs do not trigger Vue component rerenders.
+
+## Compatibility limits
+
+This is a usable first Vue port, not a claim of 1:1 React API, pixel, or timing parity. Some advanced variants of the upstream Accordion, Date Reel, Search, Toast, and experimental Carousel use Vue-specific implementations and simplified options. The lab routes share a Vue tuning surface instead of porting every private lab control verbatim. The original React shadcn registry and AI exports are not published as Vue equivalents. The documentation retains some upstream descriptions and marks the Vue code examples separately; use the Vue components and TypeScript declarations as the API source of truth.
+
+See `PERFORMANCE.md` and `perf-report.json` for the test setup and results. The cloud browser uses software rendering. No mobile hardware performance or universal frame rate is implied.

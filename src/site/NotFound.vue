@@ -1,0 +1,1 @@
+<template><main class="mx-auto min-h-[54vh] max-w-[1200px] border-x border-border p-10"><p class="font-mono text-sm text-muted-foreground">404</p><h1 class="mt-3 font-display text-5xl">Page not found</h1><RouterLink to="/" class="mt-5 inline-block underline">Back to Liquid Glass UI</RouterLink></main></template>

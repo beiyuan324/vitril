@@ -1,0 +1,338 @@
+[
+  {
+    "slug": "button",
+    "title": {
+      "en": "Button",
+      "tr": "Button"
+    },
+    "name": "GlassButton",
+    "description": {
+      "en": "A button made of glass. Clear glass bends the page behind it; tinted glass takes your background colour.",
+      "tr": "Camdan bir buton. Berrak cam arkasındaki sayfayı büker; renkli cam senin arka plan rengini alır."
+    },
+    "signature": {
+      "en": "Swells under the pointer, bends the page behind it.",
+      "tr": "İmleç altında şişer, arkasındaki sayfayı büker."
+    }
+  },
+  {
+    "slug": "action-button",
+    "title": {
+      "en": "Action Button",
+      "tr": "Action Button"
+    },
+    "name": "GlassActionButton",
+    "description": {
+      "en": "A button for one async action. Its arrow floats apart as a glass droplet; press it and the droplet melts into the body, and stays.",
+      "tr": "Tek bir asenkron eylem için buton. Oku ayrı bir cam damlası olarak durur; basınca damla gövdeye karışır ve öyle kalır."
+    },
+    "signature": {
+      "en": "The arrow is a droplet: press it and it melts in for good.",
+      "tr": "Ok bir damla: basınca gövdeye karışır ve öyle kalır."
+    }
+  },
+  {
+    "slug": "tabs",
+    "title": {
+      "en": "Tabs",
+      "tr": "Tabs"
+    },
+    "name": "GlassTabs",
+    "description": {
+      "en": "A segmented control whose selection travels as a glass lens.",
+      "tr": "Seçimi bir cam mercek olarak yolculuk eden bölümlü seçici."
+    },
+    "signature": {
+      "en": "The selection travels as a lens that magnifies what it passes.",
+      "tr": "Seçim, geçtiğini büyüten bir mercek olarak yolculuk eder."
+    }
+  },
+  {
+    "slug": "badge",
+    "title": {
+      "en": "Badge",
+      "tr": "Badge"
+    },
+    "name": "GlassBadge",
+    "description": {
+      "en": "A small glass badge with its text flowing through the lens.",
+      "tr": "İçinden yazısı akan küçük bir cam rozet."
+    },
+    "signature": {
+      "en": "Text flows through the glass; the rim bends each letter.",
+      "tr": "Yazı camın içinden akar; kenar her harfi büker."
+    }
+  },
+  {
+    "slug": "slide-to-confirm",
+    "title": {
+      "en": "Slide to Confirm",
+      "tr": "Slide to Confirm"
+    },
+    "name": "GlassSlideToConfirm",
+    "description": {
+      "en": "A slide-to-confirm track. Drag its glass thumb to the end to run one deliberate action; let go early and it springs back.",
+      "tr": "Kaydırarak onaylama rayı. Cam topuzu sona kadar sürükleyince tek bir bilinçli eylem çalışır; erken bırakırsan geri yaylanır."
+    },
+    "signature": {
+      "en": "Drag the glass thumb to the end to confirm.",
+      "tr": "Cam topuzu sona kadar sürükle, onaylansın."
+    }
+  },
+  {
+    "slug": "card",
+    "title": {
+      "en": "Card",
+      "tr": "Card"
+    },
+    "name": "GlassCard",
+    "description": {
+      "en": "A card made of frosted glass. Your content sits on it; its face blurs and tints whatever lies behind so the text stays readable, and its rim pulls it towards the centre.",
+      "tr": "Buzlu camdan bir kart. İçeriğin üstünde durur; yüzü arkasında kalanı bulanıklaştırıp tonlar, yazı okunur kalır; kenarı da onu merkeze doğru çeker."
+    },
+    "signature": {
+      "en": "Holds your content; its rim bends what slides behind.",
+      "tr": "İçeriğini tutar; kenarı arkasından kayanı büker."
+    }
+  },
+  {
+    "slug": "slider",
+    "title": {
+      "en": "Slider",
+      "tr": "Slider"
+    },
+    "name": "RangeSlider",
+    "description": {
+      "en": "A range slider with a glass thumb: a small pill at rest that opens into a wide lens while you hold it.",
+      "tr": "Cam tutamaklı aralık kaydırıcısı: dururken küçük bir hap, basılı tutunca geniş bir merceğe açılır."
+    },
+    "signature": {
+      "en": "The thumb opens into a wide lens that bends the track and stretches as it moves.",
+      "tr": "Tutamak, rayı büken ve hareket ederken esneyen geniş bir merceğe açılır."
+    }
+  },
+  {
+    "slug": "switch",
+    "title": {
+      "en": "Switch",
+      "tr": "Switch"
+    },
+    "name": "Switch",
+    "description": {
+      "en": "An on/off toggle whose knob swells into a clear lens while it crosses the track.",
+      "tr": "Topuzu rayı geçerken berrak bir merceğe şişen aç/kapa anahtarı."
+    },
+    "signature": {
+      "en": "The knob swells into clear glass as it crosses, then settles white.",
+      "tr": "Topuz geçerken berrak cama şişer, sonra beyaz olarak oturur."
+    }
+  },
+  {
+    "slug": "checkbox",
+    "title": {
+      "en": "Checkbox",
+      "tr": "Checkbox"
+    },
+    "name": "Checkbox",
+    "description": {
+      "en": "A checkbox under a cap of clear glass: the box and its mark are always seen through the lens.",
+      "tr": "Berrak bir cam kapağın altındaki onay kutusu: kutu ve işareti hep merceğin içinden görünür."
+    },
+    "signature": {
+      "en": "Always glass: the mark draws itself beneath a clear cap that swells when pressed.",
+      "tr": "Hep cam: işaret, basınca şişen berrak bir kapağın altında kendini çizer."
+    }
+  },
+  {
+    "slug": "select",
+    "title": {
+      "en": "Select",
+      "tr": "Select"
+    },
+    "name": "GlassSelect",
+    "description": {
+      "en": "A select whose list swells out of its button as one body of glass, holds on by a neck that stretches and snaps, and closes by the same motion played backwards.",
+      "tr": "Listesi butonundan tek bir cam gövde olarak şişen, esneyip kopan bir boyunla ona tutunan ve aynı hareketin tersiyle kapanan seçim kutusu."
+    },
+    "signature": {
+      "en": "The list and its button are one liquid: a neck stretches between them, thins and snaps.",
+      "tr": "Liste ile butonu tek bir sıvıdır: aralarında bir boyun esner, incelir ve kopar."
+    }
+  },
+  {
+    "slug": "button-group",
+    "title": {
+      "en": "Button Group",
+      "tr": "Button Group"
+    },
+    "name": "GlassButtonGroup",
+    "description": {
+      "en": "Related actions in one body of glass. The buttons share a single lens: point at any of them and the whole body swells.",
+      "tr": "Tek bir cam gövdede ilişkili eylemler. Butonlar tek bir merceği paylaşır: herhangi birinin üstüne gel, bütün gövde şişer."
+    },
+    "signature": {
+      "en": "Several buttons, one body of glass.",
+      "tr": "Birkaç buton, tek bir cam gövde."
+    }
+  },
+  {
+    "slug": "dropdown-menu",
+    "title": {
+      "en": "Dropdown Menu",
+      "tr": "Dropdown Menu"
+    },
+    "name": "GlassDropdownMenu",
+    "description": {
+      "en": "A menu of actions that swells out of the control that opens it as one body of glass: a button of its own, or a whole Button Group.",
+      "tr": "Kendisini açan kontrolden tek bir cam gövde olarak şişen eylem menüsü: kendi butonundan ya da bütün bir Button Group'tan."
+    },
+    "signature": {
+      "en": "Actions pour out of the control that opens them, a whole button group included.",
+      "tr": "Eylemler, onları açan kontrolden dökülür; bütün bir buton grubundan bile."
+    }
+  },
+  {
+    "slug": "popover",
+    "title": {
+      "en": "Popover",
+      "tr": "Popover"
+    },
+    "name": "GlassPopover",
+    "description": {
+      "en": "A small surface its button unfolds into, right where the button is: the button lets go of its label, its glass grows over it into the popover and settles, and closing folds it back.",
+      "tr": "Butonun bulunduğu yerde yayılarak dönüştüğü küçük yüzey: buton etiketini bırakır, camı kendi üstünde büyüyüp popover'a oturur; kapanış onu geri toplar."
+    },
+    "signature": {
+      "en": "The button unfolds into a small surface, right where it is.",
+      "tr": "Buton, bulunduğu yerde küçük bir yüzeye yayılır."
+    }
+  },
+  {
+    "slug": "menu",
+    "title": {
+      "en": "Menu",
+      "tr": "Menu"
+    },
+    "name": "GlassMenu",
+    "description": {
+      "en": "A menu its button grows into: the button's own glass is thrown towards where the menu lies, below, above or beside it, swells into it and settles, and shrinks back into the button to close. With submenus, checkbox and radio items, groups and shortcuts.",
+      "tr": "Butonunun büyüyerek dönüştüğü menü: butonun kendi camı menünün durduğu yere, alta, üste ya da yana doğru fırlar, şişerek menüye dönüşüp oturur; kapanırken butona geri küçülür. Alt menüler, onay ve seçim öğeleri, gruplar ve kısayollarla."
+    },
+    "signature": {
+      "en": "The button's glass grows into a full menu, on whichever side the menu lies.",
+      "tr": "Butonun camı, menü hangi yanda duruyorsa oraya doğru büyüyüp tam bir menüye dönüşür."
+    }
+  },
+  {
+    "slug": "search",
+    "title": {
+      "en": "Search",
+      "tr": "Search"
+    },
+    "name": "GlassSearch",
+    "description": {
+      "en": "A search field that looks in several layers at once. Left empty, it lets its layers bud off its end as droplets; typed in, they melt back and the field grows down into its results.",
+      "tr": "Aynı anda birkaç katmanda arayan arama alanı. Boş bırakılınca katmanlarını ucundan damla damla salar; yazınca damlalar geri erir ve alan aşağı doğru sonuçlarına büyür."
+    },
+    "signature": {
+      "en": "One field, several layers: they bud off as droplets when you wait, and answer together when you type.",
+      "tr": "Tek alan, birkaç katman: bekleyince damla damla ayrılırlar, yazınca birlikte cevap verirler."
+    }
+  },
+  {
+    "slug": "input",
+    "title": {
+      "en": "Input",
+      "tr": "Input"
+    },
+    "name": "GlassInput",
+    "description": {
+      "en": "A text field of frosted glass. Type in it and its clear button pinches off its end as a droplet; clear it and the droplet melts back in. A value that fails its check shakes the field, and its message rises in under it.",
+      "tr": "Buzlu camdan bir metin alanı. İçine yazınca temizle düğmesi ucundan bir damla olarak kopar; temizleyince damla geri erir. Kontrolden geçemeyen bir değer alanı sallar ve mesajı altında belirir."
+    },
+    "signature": {
+      "en": "A field whose clear button is a droplet of it: out while there is text, melted in when there is none.",
+      "tr": "Temizle düğmesi kendi damlası olan bir alan: yazı varken dışarıda, yokken içine erimiş."
+    }
+  },
+  {
+    "slug": "dialog",
+    "title": {
+      "en": "Dialog",
+      "tr": "Dialog"
+    },
+    "name": "GlassDialog",
+    "description": {
+      "en": "A pane of glass that rises over the whole page: the page dims and waits, the pane comes up in the middle of the screen in Card's frosted glass, a little past its size, then settled, and keeps the focus until it is closed.",
+      "tr": "Bütün sayfanın üstüne yükselen bir cam pano: sayfa kararıp bekler, pano ekranın ortasında Card'ın buzlu camıyla yükselir, boyunu biraz aşıp yerine oturur ve kapanana kadar odağı kendinde tutar."
+    },
+    "signature": {
+      "en": "A pane of glass rises over the whole page, which dims and waits behind it.",
+      "tr": "Bir cam pano bütün sayfanın üstüne yükselir; sayfa kararır ve arkasında bekler."
+    }
+  },
+  {
+    "slug": "accordion",
+    "title": {
+      "en": "Accordion",
+      "tr": "Accordion"
+    },
+    "name": "GlassAccordion",
+    "description": {
+      "en": "A list of glass pills that each open into a card: the pill grows in width and height into a card with its content while the others make room, and up and down buttons step from card to card. A block of tiles that part is its other form.",
+      "tr": "Her biri bir karta açılan cam haplardan bir liste: hap, diğerleri yer açarken eni ve boyuyla içeriğini taşıyan bir karta büyür; yukarı ve aşağı düğmeleri karttan karta geçer. Ayrılan karolardan bir blok da öbür biçimidir."
+    },
+    "signature": {
+      "en": "A glass pill expands into a card while the others make room.",
+      "tr": "Cam bir hap, diğerleri yer açarken bir karta genişler."
+    }
+  },
+  {
+    "slug": "toast",
+    "title": {
+      "en": "Toast",
+      "tr": "Toast"
+    },
+    "name": "GlassToaster",
+    "description": {
+      "en": "News that arrives on the page: the page leans in towards the place where a toast is about to stand, the toast comes up out of it, and a ripple runs out as the page lets go. Toasts pile up behind the newest one; press the pile and it opens into a list under a header of glass buttons that shows less or clears it. Each toast is swiped away.",
+      "tr": "Sayfaya gelen haber: sayfa, bildirimin duracağı yere doğru içe bükülür, bildirim oradan çıkar ve sayfa kendini bırakırken dışarı bir dalga yayılır. Bildirimler en yenisinin arkasında yığılır; yığına basınca, daha az gösteren ya da hepsini temizleyen cam butonlu bir başlığın altında listeye açılır. Her bildirim kaydırılarak gönderilir."
+    },
+    "signature": {
+      "en": "The page leans in towards one place, and a toast comes up out of it.",
+      "tr": "Sayfa bir noktaya doğru içe bükülür ve bildirim oradan çıkar."
+    }
+  },
+  {
+    "slug": "date-reel",
+    "title": {
+      "en": "Date Reel",
+      "tr": "Date Reel"
+    },
+    "name": "GlassDateReel",
+    "description": {
+      "en": "A date and time picker of wheels that turn like a drum. Flick one and it glides on and lands on an entry; drag one past its end and it stretches and comes back. Every wheel is a segment of UI SDK's Date Input, so the keyboard, typing and the form work as in any date field.",
+      "tr": "Bir tambur gibi dönen makaralardan bir tarih ve saat seçici. Birini savur, süzülür ve bir girdiye iner; birini sonunun ötesine sürükle, esner ve geri gelir. Her makara UI SDK'nın Date Input'unun bir segmentidir; klavye, yazma ve form her tarih alanındaki gibi çalışır."
+    },
+    "signature": {
+      "en": "Flick a wheel of dates: it glides on and lands on an entry.",
+      "tr": "Bir tarih makarasını savur: süzülür ve bir girdiye iner."
+    }
+  },
+  {
+    "slug": "sweep",
+    "title": {
+      "en": "Sweep",
+      "tr": "Sweep"
+    },
+    "name": "sweepPage",
+    "description": {
+      "en": "A page that turns behind a wave of colour: when the work is done the page is drawn a little towards where the wave will leave from, the wave crosses the screen, bending and blurring the page as it passes and leaving its colour on the edges, and the next page is there behind it. You choose where it comes from and what it is coloured with.",
+      "tr": "Bir renk dalgasının ardında dönen sayfa: iş bitince sayfa dalganın kalkacağı yere doğru biraz çekilir, ekrandan bir dalga geçer, geçtiği yerde sayfayı büker, bulandırır ve rengini kenarlarda bırakır; sıradaki sayfa onun ardında durur. Nereden geleceğini ve renklerini sen seçersin."
+    },
+    "signature": {
+      "en": "A wave of colour crosses the screen, and the next page is there behind it.",
+      "tr": "Ekrandan bir renk dalgası geçer ve sıradaki sayfa onun ardında durur."
+    }
+  }
+]

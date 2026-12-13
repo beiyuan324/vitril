@@ -1,0 +1,292 @@
+{
+  "slug": "input",
+  "group": "components",
+  "title": {
+    "en": "Input",
+    "tr": "Input"
+  },
+  "name": "GlassInput",
+  "description": {
+    "en": "A text field of frosted glass. Type in it and its clear button pinches off its end as a droplet; clear it and the droplet melts back in. A value that fails its check shakes the field, and its message rises in under it.",
+    "tr": "Buzlu camdan bir metin alanı. İçine yazınca temizle düğmesi ucundan bir damla olarak kopar; temizleyince damla geri erir. Kontrolden geçemeyen bir değer alanı sallar ve mesajı altında belirir."
+  },
+  "verb": {
+    "en": "Type",
+    "tr": "Yaz"
+  },
+  "signature": {
+    "en": "A field whose clear button is a droplet of it: out while there is text, melted in when there is none.",
+    "tr": "Temizle düğmesi kendi damlası olan bir alan: yazı varken dışarıda, yokken içine erimiş."
+  },
+  "hero": "glass-input-basic",
+  "blocks": [
+    {
+      "type": "when",
+      "use": [
+        {
+          "en": "Short text in a form: a name, an email address, a website, a code.",
+          "tr": "Bir formdaki kısa metin: ad, e-posta adresi, web sitesi, bir kod."
+        },
+        {
+          "en": "A value someone types once and gets right: a username, a coupon, a reference number.",
+          "tr": "Birinin bir kez yazıp doğru girmesi gereken bir değer: kullanıcı adı, kupon, referans numarası."
+        },
+        {
+          "en": "Text with fixed words around it (`https://`, `.com`, a unit) that are not part of the value.",
+          "tr": "Etrafında değerin parçası olmayan sabit sözcükler olan metin (`https://`, `.com`, bir birim)."
+        }
+      ],
+      "avoid": [
+        {
+          "en": "Looking in several kinds of things at once, with results: use Search.",
+          "tr": "Aynı anda birkaç türde arayıp sonuç göstermek: Search kullan."
+        },
+        {
+          "en": "Choosing from a known list: use Select.",
+          "tr": "Bilinen bir listeden seçmek: Select kullan."
+        },
+        {
+          "en": "Long text over several lines: a textarea.",
+          "tr": "Birkaç satıra yayılan uzun metin: bir textarea."
+        }
+      ]
+    },
+    {
+      "type": "install",
+      "item": "input"
+    },
+    {
+      "type": "note",
+      "text": {
+        "en": "The behaviour (the native field, the form it is in, UI SDK's Field and its label and errors, and the reason each change is made) comes from UI SDK's Input, so Input needs `@ui-sdk/core` and `@ui-sdk/react`. The install command adds them at the exact version this was built on: UI SDK is in beta and its API may still change.",
+        "tr": "Davranış (yerel alan, içinde olduğu form, UI SDK'nın Field'ı ile etiketi ve hataları, her değişikliğin nedeni) UI SDK'nın Input'undan gelir; bu yüzden Input `@ui-sdk/core` ve `@ui-sdk/react` paketlerine ihtiyaç duyar. Kurulum komutu onları, bileşenin yazıldığı tam sürümle ekler: UI SDK beta aşamasında ve API'si hâlâ değişebilir."
+      }
+    },
+    {
+      "type": "h",
+      "text": {
+        "en": "Usage",
+        "tr": "Kullanım"
+      }
+    },
+    {
+      "type": "code",
+      "title": "app.tsx",
+      "code": "import { Field, FieldLabel } from '@ui-sdk/react/field'\nimport { GlassInput, GlassInputError } from '@/components/liquid-glass/glass-input'\n\n<form onSubmit={subscribe}>\n  <Field name=\"email\">\n    <FieldLabel>Email</FieldLabel>\n    <GlassInput type=\"email\" required autoComplete=\"email\" placeholder=\"you@example.com\" clearLabel=\"Clear email\" />\n    <GlassInputError match=\"valueMissing\">Enter your email address.</GlassInputError>\n    <GlassInputError match=\"typeMismatch\">Enter a valid email address.</GlassInputError>\n  </Field>\n  <GlassButton type=\"submit\">Subscribe</GlassButton>\n</form>"
+    },
+    {
+      "type": "p",
+      "text": {
+        "en": "Empty, the field is one body of glass. Type, and its clear button pinches off the field's end as a droplet, the body pulling back to make room, and its cross comes in out of a blur once the droplet is out. Press it and the text goes, the caret stays in the field, and the droplet melts back in. The field is a surface: it holds still under the pointer, a press lights it where it lands, and placing the caret melts nothing. Its glass is Search's field glass, frosted, with a hairline of dark on its very edge and Card's shadow, so a field and a search field side by side are one material. It is clear, so it needs something behind it to bend.",
+        "tr": "Boşken alan tek bir cam gövdedir. Yazınca temizle düğmesi alanın ucundan bir damla olarak kopar, gövde ona yer açmak için geri çekilir ve damla dışarı çıkınca çarpısı bulanıktan netleşerek gelir. Ona basınca yazı gider, imleç alanda kalır ve damla geri erir. Alan bir yüzeydir: imlecin altında kıpırdamaz, bir basış bastığı yeri aydınlatır ve imleci yerleştirmek hiçbir şeyi eritmez. Camı Search'ün alan camıdır: buzlu, en dış kenarında çok ince koyu bir çizgi ve Card'ın gölgesiyle; böylece yan yana bir alan ve bir arama alanı tek bir malzemedir. Cam berraktır, bu yüzden bükecek bir arka plana ihtiyaç duyar."
+      }
+    },
+    {
+      "type": "h",
+      "text": {
+        "en": "Validation",
+        "tr": "Doğrulama"
+      }
+    },
+    {
+      "type": "p",
+      "text": {
+        "en": "Submit a form with a value that fails its check (`required`, `type=\"email\"`, `pattern`…) and the field shakes from side to side, two pixels each way in 200 ms (inside a Field the whole Field does, its label with it), while its message rises in under it as a pill: from a little below, a little small and blurred, on a spring that just passes its place. Two seconds later the pill goes up, grows and blurs away; submit again and a new one comes in as the old one leaves. The field also shakes when your code marks it invalid (the Field's `invalid`). `GlassInputError` is UI SDK's FieldError: put it right after the GlassInput inside the Field, one per message, with the same `match`. It takes no room of its own (the pill floats over what is below it), and the message stays for screen readers after the pill has gone; `hideAfter={0}` keeps the pill too. The shake and the pill are Lué Studio's contact form (lue.studio/contact), taken from its code and checked frame by frame against a recording of it.",
+        "tr": "Kontrolden geçemeyen bir değerle (`required`, `type=\"email\"`, `pattern`…) bir form gönderilince alan iki yana sallanır: her yöne iki piksel, 200 ms'de (bir Field içindeyse etiketiyle birlikte bütün Field). Aynı anda mesajı alanın altında bir hap olarak belirir: biraz aşağıdan, biraz küçük ve bulanık, yerini az geçen bir yayla gelir. İki saniye sonra hap yukarı çıkar, büyür ve bulanıklaşarak gider; yeniden gönderince eskisi giderken yenisi gelir. Kodun alanı geçersiz işaretlediğinde de (Field'ın `invalid`'ı) alan sallanır. `GlassInputError`, UI SDK'nın FieldError'ıdır: Field içinde GlassInput'tan hemen sonra, her mesaj için bir tane ve aynı `match` ile koy. Kendine yer ayırmaz (hap altındakinin üstünde süzülür) ve hap gittikten sonra da mesaj ekran okuyucular için yerinde kalır; `hideAfter={0}` hapı da tutar. Sallanma ve hap, Lué Studio'nun iletişim formundan (lue.studio/contact) alındı: kodundan okundu ve bir kaydıyla kare kare karşılaştırıldı."
+      }
+    },
+    {
+      "type": "h",
+      "text": {
+        "en": "API reference",
+        "tr": "API referansı"
+      }
+    },
+    {
+      "type": "props",
+      "rows": [
+        {
+          "name": "size",
+          "type": "'sm' | 'md' | 'lg'",
+          "default": "'md'",
+          "description": {
+            "en": "32, 40 or 48 px tall.",
+            "tr": "32, 40 ya da 48 px yükseklik."
+          }
+        },
+        {
+          "name": "start",
+          "type": "ReactNode",
+          "description": {
+            "en": "Inside the glass, before the text: an icon, or text such as `https://`. Not part of the value.",
+            "tr": "Camın içinde, yazıdan önce: bir ikon ya da `https://` gibi bir metin. Değerin parçası değildir."
+          }
+        },
+        {
+          "name": "end",
+          "type": "ReactNode",
+          "description": {
+            "en": "Inside the glass, after the text and before the droplet.",
+            "tr": "Camın içinde, yazıdan sonra ve damladan önce."
+          }
+        },
+        {
+          "name": "clearable",
+          "type": "boolean",
+          "default": "true",
+          "description": {
+            "en": "A clear button that pinches off the field's end as a droplet while there is text.",
+            "tr": "Yazı varken alanın ucundan damla olarak kopan bir temizle düğmesi."
+          }
+        },
+        {
+          "name": "clearLabel",
+          "type": "string",
+          "default": "'Clear'",
+          "description": {
+            "en": "The clear button's accessible name. Write it in the page's language.",
+            "tr": "Temizle düğmesinin erişilebilir adı. Sayfanın dilinde yaz."
+          }
+        },
+        {
+          "name": "shake",
+          "type": "boolean",
+          "default": "true",
+          "description": {
+            "en": "Shake from side to side when the value fails its check: on a submit, and when the Field marks it invalid. Inside a Field the whole Field shakes, its label and its message too.",
+            "tr": "Değer kontrolden geçemeyince iki yana sallanır: bir gönderimde ve Field onu geçersiz işaretlediğinde. Bir Field içindeyse etiketi ve mesajıyla birlikte bütün Field sallanır."
+          }
+        },
+        {
+          "name": "value / defaultValue / onValueChange",
+          "type": "UI SDK Input",
+          "description": {
+            "en": "As on UI SDK's Input: the value, for a controlled field, or the one it starts with; and the change, with its reason (`input-change`, `clear-press`, `reset`, `imperative`). `details.cancel()` keeps the text as it was.",
+            "tr": "UI SDK'nın Input'undaki gibi: kontrollü alan için değer ya da başladığı değer; ve değişiklik, nedeniyle birlikte (`input-change`, `clear-press`, `reset`, `imperative`). `details.cancel()` yazıyı olduğu gibi bırakır."
+          }
+        },
+        {
+          "name": "controller",
+          "type": "InputController",
+          "description": {
+            "en": "From `createInputController()` of `@ui-sdk/react/input`: reads, writes, clears and focuses the field from anywhere.",
+            "tr": "`@ui-sdk/react/input` içindeki `createInputController()` ile: alanı her yerden okur, yazar, temizler ve odaklar."
+          }
+        },
+        {
+          "name": "material",
+          "type": "'clear' | 'tinted'",
+          "default": "'clear'",
+          "description": {
+            "en": "Clear glass frosts and bends what is behind; tinted takes the colour of your own `bg-*` class.",
+            "tr": "Berrak cam arkasındakini buzlar ve büker; renkli cam kendi `bg-*` sınıfının rengini alır."
+          }
+        },
+        {
+          "name": "tint",
+          "type": "number",
+          "default": "0.74",
+          "description": {
+            "en": "Clear glass: how much tint covers the backdrop (0–1).",
+            "tr": "Berrak cam: arka planı ne kadar ton örter (0–1)."
+          }
+        },
+        {
+          "name": "blur",
+          "type": "number",
+          "default": "3.5",
+          "description": {
+            "en": "Clear glass: how much the backdrop is frosted, in px.",
+            "tr": "Berrak cam: arka planın ne kadar buzlandığı, px."
+          }
+        },
+        {
+          "name": "className",
+          "type": "string",
+          "description": {
+            "en": "On the glass: its width (18rem by default) and, for tinted glass, its `bg-*`.",
+            "tr": "Camın üzerinde: genişliği (varsayılan 18rem) ve renkli cam için `bg-*`'ı."
+          }
+        },
+        {
+          "name": "inputClassName",
+          "type": "string",
+          "description": {
+            "en": "On the native input inside.",
+            "tr": "İçerideki yerel input üzerinde."
+          }
+        },
+        {
+          "name": "GlassInputError match",
+          "type": "ValidityKey | boolean",
+          "description": {
+            "en": "When the message shows, as on UI SDK's FieldError: a validity flag (`'valueMissing'`, `'typeMismatch'`…), `true` for an error of your own, or left out for any problem.",
+            "tr": "Mesajın ne zaman göründüğü, UI SDK'nın FieldError'ındaki gibi: bir geçerlilik bayrağı (`'valueMissing'`, `'typeMismatch'`…), kendi hatan için `true` ya da her sorun için boş."
+          }
+        },
+        {
+          "name": "GlassInputError hideAfter",
+          "type": "number",
+          "default": "2000",
+          "description": {
+            "en": "How long the pill stays before it goes up and out (ms); `0` keeps it while the value is wrong. The message stays for screen readers either way.",
+            "tr": "Hapın yukarı çıkıp gitmeden önce kaldığı süre (ms); `0`, değer yanlış kaldıkça tutar. Mesaj her iki durumda da ekran okuyucular için yerinde kalır."
+          }
+        },
+        {
+          "name": "GlassInputError onShownChange",
+          "type": "(shown: boolean) => void",
+          "default": "—",
+          "description": {
+            "en": "Called with `true` as the pill comes in and `false` as it starts to go, on the same frame. The pill takes no room, so this is how what is below makes room for it: the example moves its button down on a phone.",
+            "tr": "Hap gelirken `true`, gitmeye başlarken `false` ile, aynı karede çağrılır. Hap yer kaplamaz; altındakinin ona yer açması bununla olur: örnek, telefonda butonunu aşağı kaydırır."
+          }
+        },
+        {
+          "name": "…",
+          "type": "input props",
+          "description": {
+            "en": "Every native input prop goes to the input: `type`, `name`, `placeholder`, `autoComplete`, `required`, `pattern`, `disabled`, `readOnly`…",
+            "tr": "Her yerel input prop'u input'a gider: `type`, `name`, `placeholder`, `autoComplete`, `required`, `pattern`, `disabled`, `readOnly`…"
+          }
+        }
+      ]
+    },
+    {
+      "type": "h",
+      "text": {
+        "en": "Accessibility",
+        "tr": "Erişilebilirlik"
+      }
+    },
+    {
+      "type": "list",
+      "items": [
+        {
+          "en": "A native `<input>`: text editing, selection, autocomplete and the form behave as they always do. Name it with a Field's label or `aria-label`.",
+          "tr": "Yerel bir `<input>`: yazı düzenleme, seçim, otomatik doldurma ve form her zamanki gibi çalışır. Ona bir Field etiketiyle ya da `aria-label` ile ad ver."
+        },
+        {
+          "en": "The clear button is a button named by `clearLabel`. It is in the tab order only while there is text; pressing it empties the field, reports `clear-press` and puts the caret back.",
+          "tr": "Temizle düğmesi adını `clearLabel`'dan alan bir butondur. Yalnızca yazı varken sekme sırasındadır; basınca alanı boşaltır, `clear-press` bildirir ve imleci geri koyar."
+        },
+        {
+          "en": "Inside a Field, an invalid value marks the input `aria-invalid` and the Field's errors describe it.",
+          "tr": "Bir Field içinde geçersiz bir değer input'u `aria-invalid` olarak işaretler ve Field'ın hataları onu açıklar."
+        },
+        {
+          "en": "A failed check marks the input `aria-invalid`, describes it with the message (UI SDK's FieldError) and moves the focus to it. The pill is a picture of that message, hidden from screen readers, and the message stays after the pill has gone.",
+          "tr": "Başarısız bir kontrol input'u `aria-invalid` olarak işaretler, onu mesajla (UI SDK'nın FieldError'ı) açıklar ve odağı ona taşır. Hap, o mesajın ekran okuyuculardan gizli bir resmidir; hap gittikten sonra mesaj yerinde kalır."
+        },
+        {
+          "en": "With reduced motion the cross and the pill fade in and out, and the field does not shake; the droplet's own motion is the engine's, which reduced motion stills.",
+          "tr": "Hareketi azalt açıksa çarpı ve hap yalnızca solarak gelir ve gider, alan sallanmaz; damlanın kendi hareketi motorundur ve hareketi azalt onu durdurur."
+        },
+        {
+          "en": "Without WebGL2 it is a plain frosted field with a clear button at its end.",
+          "tr": "WebGL2 yoksa ucunda temizle düğmesi olan düz, buzlu bir alandır."
+        }
+      ]
+    }
+  ]
+}

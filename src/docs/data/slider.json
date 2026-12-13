@@ -1,0 +1,272 @@
+{
+  "slug": "slider",
+  "group": "components",
+  "title": {
+    "en": "Slider",
+    "tr": "Slider"
+  },
+  "name": "RangeSlider",
+  "description": {
+    "en": "A range slider with a glass thumb: a small pill at rest that opens into a wide lens while you hold it.",
+    "tr": "Cam tutamaklı aralık kaydırıcısı: dururken küçük bir hap, basılı tutunca geniş bir merceğe açılır."
+  },
+  "verb": {
+    "en": "Slide",
+    "tr": "Kaydır"
+  },
+  "signature": {
+    "en": "The thumb opens into a wide lens that bends the track and stretches as it moves.",
+    "tr": "Tutamak, rayı büken ve hareket ederken esneyen geniş bir merceğe açılır."
+  },
+  "hero": "range-slider",
+  "blocks": [
+    {
+      "type": "when",
+      "use": [
+        {
+          "en": "Picking a value on a continuous range: volume, brightness, opacity.",
+          "tr": "Sürekli bir aralıkta değer seçmek: ses, parlaklık, opaklık."
+        }
+      ],
+      "avoid": [
+        {
+          "en": "Exact numbers the user must type: use a number input.",
+          "tr": "Kullanıcının yazması gereken kesin sayılar: sayı girişi kullan."
+        },
+        {
+          "en": "Confirming one action: that is Slide to Confirm.",
+          "tr": "Tek bir eylemi onaylamak: o iş Slide to Confirm'in."
+        }
+      ]
+    },
+    {
+      "type": "install",
+      "item": "slider"
+    },
+    {
+      "type": "note",
+      "text": {
+        "en": "Slider, Switch and Checkbox are drawn by their own renderer, in plain WebGL2 with no graphics library, and take their behaviour (keyboard, the label, the input a form reads) from UI SDK: `@ui-sdk/core` and `@ui-sdk/react`. The install command adds both; UI SDK is in beta, so it is added at the exact version this was built on.",
+        "tr": "Slider, Switch ve Checkbox kendi çizicileriyle, grafik kütüphanesi olmadan düz WebGL2 ile çizilir; davranışlarını (klavye, etiket, formun okuduğu girdi) UI SDK'dan alır: `@ui-sdk/core` ve `@ui-sdk/react`. Kurulum komutu ikisini de ekler; UI SDK beta aşamasında olduğu için bileşenin yazıldığı tam sürümle eklenir."
+      }
+    },
+    {
+      "type": "h",
+      "text": {
+        "en": "Usage",
+        "tr": "Kullanım"
+      }
+    },
+    {
+      "type": "code",
+      "title": "app.tsx",
+      "code": "import { RangeSlider } from '@/components/liquid-glass/controls/RangeSlider'\n\nconst [volume, setVolume] = useState(60)\n\n<RangeSlider label=\"Volume\" value={volume} onChange={setVolume} />"
+    },
+    {
+      "type": "p",
+      "text": {
+        "en": "Drag the glass, or press the track to bring it there. While held, the pill swells into a clear lens that bends the track and the fill beneath it, and squashes and stretches with its speed; released, it springs back to the small pill.",
+        "tr": "Camı sürükle ya da raya basıp oraya getir. Basılı tutulduğunda hap, altındaki rayı ve dolguyu büken berrak bir merceğe şişer, hızına göre basılıp esner; bırakınca yay gibi küçük hapa döner."
+      }
+    },
+    {
+      "type": "h",
+      "text": {
+        "en": "Examples",
+        "tr": "Örnekler"
+      }
+    },
+    {
+      "type": "demo",
+      "id": "range-slider-colors",
+      "title": {
+        "en": "Colours",
+        "tr": "Renkler"
+      }
+    },
+    {
+      "type": "p",
+      "text": {
+        "en": "`color` is the filled part of the track; without it the slider is the kit's blue. The thumb stays white at rest and clear glass while held.",
+        "tr": "`color` rayın dolu kısmıdır; verilmezse kaydırıcı kitin mavisidir. Tutamak dururken beyaz, basılıyken berrak cam kalır."
+      }
+    },
+    {
+      "type": "h",
+      "text": {
+        "en": "API reference",
+        "tr": "API referansı"
+      }
+    },
+    {
+      "type": "props",
+      "rows": [
+        {
+          "name": "value",
+          "type": "number",
+          "default": "50",
+          "description": {
+            "en": "Current value.",
+            "tr": "Geçerli değer."
+          }
+        },
+        {
+          "name": "onChange",
+          "type": "(value: number) => void",
+          "description": {
+            "en": "Called with the new value.",
+            "tr": "Yeni değerle çağrılır."
+          }
+        },
+        {
+          "name": "min / max / step",
+          "type": "number",
+          "default": "0 / 100 / 1",
+          "description": {
+            "en": "The range and its step.",
+            "tr": "Aralık ve adımı."
+          }
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "default": "'Volume'",
+          "description": {
+            "en": "Label above the track; an empty string hides it.",
+            "tr": "Rayın üstündeki etiket; boş dize gizler."
+          }
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "description": {
+            "en": "Submits the value under this name with the form around it.",
+            "tr": "Değeri, çevresindeki formla bu adla gönderir."
+          }
+        },
+        {
+          "name": "showValue",
+          "type": "boolean",
+          "default": "true",
+          "description": {
+            "en": "Shows the value next to the label. Its digits roll to the new value on drums (GlassCounter, in `glass-counter.tsx`), the way the value went.",
+            "tr": "Değeri etiketin yanında gösterir. Basamakları yeni değere tambur üzerinde, değerin gittiği yöne dönerek geçer (GlassCounter, `glass-counter.tsx`)."
+          }
+        },
+        {
+          "name": "size",
+          "type": "'sm' | 'md' | 'lg' | 'xl'",
+          "default": "'md'",
+          "description": {
+            "en": "Track height 8, 12, 18 or 26 px; the glass scales with it.",
+            "tr": "Ray yüksekliği 8, 12, 18 ya da 26 px; cam onunla ölçeklenir."
+          }
+        },
+        {
+          "name": "startIcon / endIcon",
+          "type": "IconName | 'none'",
+          "default": "'none'",
+          "description": {
+            "en": "Icons at either end of the track.",
+            "tr": "Rayın iki ucundaki ikonlar."
+          }
+        },
+        {
+          "name": "color",
+          "type": "string",
+          "default": "'#3291FF'",
+          "description": {
+            "en": "The filled part of the track: a hex, `rgb()` or named colour, not a CSS variable.",
+            "tr": "Rayın dolu kısmı: hex, `rgb()` ya da adlandırılmış bir renk; CSS değişkeni olmaz."
+          }
+        },
+        {
+          "name": "theme",
+          "type": "'light' | 'dark'",
+          "description": {
+            "en": "Overrides the page theme for this slider.",
+            "tr": "Bu kaydırıcı için sayfa temasını ezer."
+          }
+        },
+        {
+          "name": "restFrost",
+          "type": "number",
+          "default": "1",
+          "description": {
+            "en": "The thumb at rest: 1 = a white pill, 0 = clear glass. Held, it is always clear glass.",
+            "tr": "Dururken tutamak: 1 = beyaz hap, 0 = berrak cam. Basılıyken hep berrak cam."
+          }
+        },
+        {
+          "name": "lensScale",
+          "type": "number",
+          "default": "1",
+          "description": {
+            "en": "Size of the lens while held: 1 is the full lens, down to 0.57, where it is no taller than the thumb at rest. Its optics shrink with it.",
+            "tr": "Basılıyken merceğin boyutu: 1 tam mercek; 0,57'ye kadar iner, orada duran tutamaktan daha yüksek olmaz. Optikleri de onunla küçülür."
+          }
+        },
+        {
+          "name": "refraction",
+          "type": "number",
+          "default": "37",
+          "description": {
+            "en": "How far the lens bends what lies beneath.",
+            "tr": "Merceğin altındakini ne kadar büktüğü."
+          }
+        },
+        {
+          "name": "dispersion / rimIntensity / magnification",
+          "type": "number",
+          "default": "0.12 / 0.55 / 0",
+          "description": {
+            "en": "Colour fringing, rim light and zoom of the lens.",
+            "tr": "Merceğin renk saçılması, kenar ışığı ve büyütmesi."
+          }
+        },
+        {
+          "name": "motionStretch / motionSmoothing",
+          "type": "number",
+          "default": "3 / 30",
+          "description": {
+            "en": "Squash and stretch with speed; how tightly the glass follows.",
+            "tr": "Hıza göre basılıp esneme; camın ne kadar sıkı izlediği."
+          }
+        },
+        {
+          "name": "pressSpeed / pressBounce",
+          "type": "number",
+          "default": "16 / 0.4",
+          "description": {
+            "en": "The spring that opens and closes the lens.",
+            "tr": "Merceği açıp kapatan yay."
+          }
+        }
+      ]
+    },
+    {
+      "type": "h",
+      "text": {
+        "en": "Accessibility",
+        "tr": "Erişilebilirlik"
+      }
+    },
+    {
+      "type": "list",
+      "items": [
+        {
+          "en": "A native range input does the work: arrow keys, Home, End and Page Up / Down, and screen readers announce the value.",
+          "tr": "İşi yerel bir range girişi yapar: ok tuşları, Home, End ve Page Up / Down; ekran okuyucular değeri okur."
+        },
+        {
+          "en": "The `label` names the input.",
+          "tr": "`label` girişi adlandırır."
+        },
+        {
+          "en": "With reduced motion the glass follows without springs.",
+          "tr": "Hareketi azalt açıksa cam yaysız izler."
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,70 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+import DateReelWheel from './DateReelWheel.vue'
+import { daysIn,pad2 } from './date-reel'
+type Mode='datetime'|'date'|'time'
+type Parts={year:number;month:number;day:number;hour:number;minute:number}
+const props=withDefaults(defineProps<{mode?:Mode;defaultValue?:string;min?:string;max?:string;hourCycle?:12|24;locale?:string;minuteStep?:1|5|10|15|30;intro?:boolean;disabled?:boolean;readOnly?:boolean;name?:string;form?:string;required?:boolean}>(),
+ {mode:'datetime',minuteStep:1,intro:true})
+const model=defineModel<string|null>()
+const seed=new Date()
+const now={year:seed.getFullYear(),month:seed.getMonth()+1,day:seed.getDate(),hour:seed.getHours(),minute:seed.getMinutes()}
+const locale=computed(()=>props.locale || (typeof document==='undefined'?'en':document.documentElement.lang || 'en'))
+const twelve=computed(()=>props.hourCycle===12 || props.hourCycle!==24 && new Intl.DateTimeFormat(locale.value,{hour:'numeric'}).resolvedOptions().hour12===true)
+function decode(value?:string|null):Parts{
+ const m=value?.match(/^(?:(\d{4})-(\d{2})-(\d{2}))?(?:T)?(?:(\d{2}):(\d{2}))?$/)
+ return {year:m?.[1]?+m[1]:now.year,month:m?.[2]?+m[2]:now.month,day:m?.[3]?+m[3]:now.day,hour:m?.[4]?+m[4]:now.hour,minute:m?.[5]?+m[5]:now.minute}
+}
+function encode(a:Parts){
+ const date=`${String(a.year).padStart(4,'0')}-${pad2(a.month)}-${pad2(a.day)}`, time=pad2(a.hour)+':'+pad2(a.minute)
+ return props.mode==='date'?date:props.mode==='time'?time:date+'T'+time
+}
+const state=computed(()=>decode(model.value??props.defaultValue))
+const range=(n:number,from=0)=>Array.from({length:Math.max(0,n)},(_,i)=>i+from)
+const lo=computed(()=>props.min&&props.mode!=='time'?decode(props.min).year:now.year-100)
+const hi=computed(()=>props.max&&props.mode!=='time'?decode(props.max).year:now.year+20)
+type Reel={id:keyof Parts|'ampm';label:string;entries:string[];index:number;loop:boolean}
+const reels=computed<Reel[]>(()=>{
+ const a=state.value, L=locale.value
+ const dtf=new Intl.DateTimeFormat(L,{month:'short',timeZone:'UTC'})
+ const months=range(12).map(i=>dtf.format(new Date(Date.UTC(2024,i,1))))
+ const date:Reel[]=[
+   {id:'month',label:'Month',entries:months,index:a.month-1,loop:true},
+   {id:'day',label:'Day',entries:range(daysIn(a.year,a.month),1).map(String),index:a.day-1,loop:true},
+   {id:'year',label:'Year',entries:range(Math.min(1000,hi.value-lo.value+1),lo.value).map(String),index:a.year-lo.value,loop:false},
+ ]
+ const order=new Intl.DateTimeFormat(L,{year:'numeric',month:'short',day:'numeric'}).formatToParts(seed).map(p=>p.type)
+ date.sort((a,b)=>order.indexOf(a.id as Intl.DateTimeFormatPartTypes)-order.indexOf(b.id as Intl.DateTimeFormatPartTypes))
+ const period=(hour:number)=>new Intl.DateTimeFormat(L,{hour:'numeric',hour12:true,timeZone:'UTC'}).formatToParts(new Date(Date.UTC(2024,0,1,hour))).find(p=>p.type==='dayPeriod')?.value??(hour<12?'AM':'PM')
+ const time:Reel[]=[
+   {id:'hour',label:'Hour',entries:twelve.value?range(12,1).map(String):range(24).map(pad2),index:twelve.value?(a.hour+11)%12:a.hour,loop:true},
+   {id:'minute',label:'Minute',entries:range(60/props.minuteStep).map(i=>pad2(i*props.minuteStep)),index:Math.min(60/props.minuteStep-1,Math.round(a.minute/props.minuteStep)),loop:true}
+ ]
+ if(twelve.value)time.push({id:'ampm',label:'AM or PM',entries:[period(0),period(12)],index:a.hour>=12?1:0,loop:false})
+ return props.mode==='date'?date:props.mode==='time'?time:[...date,...time]
+})
+function change(id:Reel['id'],index:number){
+ const a={...state.value}
+ switch(id){
+  case 'year':a.year=lo.value+index;break
+  case 'month':a.month=index+1;break
+  case 'day':a.day=index+1;break
+  case 'hour':a.hour=twelve.value?(index+1)%12+(a.hour>=12?12:0):index;break
+  case 'minute':a.minute=index*props.minuteStep;break
+  case 'ampm':a.hour=a.hour%12+12*index;break
+ }
+ a.day=Math.min(a.day,daysIn(a.year,a.month))
+ let value=encode(a)
+ if(props.min && value<props.min)value=props.min
+ if(props.max && value>props.max)value=props.max
+ model.value=value
+}
+</script>
+<template>
+  <div role="group" class="relative inline-flex max-w-full overflow-x-auto px-2" aria-label="Date and time">
+    <div aria-hidden="true" class="pointer-events-none absolute inset-x-1 top-1/2 h-9 -translate-y-1/2 rounded-full bg-current/8" />
+    <DateReelWheel v-for="(r,i) in reels" :key="r.id" :label="r.label" :entries="r.entries" :value="Math.max(0,r.index)" :loop="r.loop"
+      :order="i" :intro="intro" :disabled="disabled" :read-only="readOnly" @change="change(r.id,$event)" />
+    <input v-if="name" type="hidden" :form="form" :name="name" :disabled="disabled" :value="model ?? encode(state)" />
+  </div>
+</template>

@@ -1,0 +1,69 @@
+<script setup lang="ts">
+import { shallowRef } from 'vue'
+import {
+ DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuItemIndicator, DropdownMenuLabel,
+ DropdownMenuPortal, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuRoot, DropdownMenuSeparator,
+ DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger,
+} from 'reka-ui'
+import GlassCard from './GlassCard.vue'
+import { GlassPopupAnchor, GlassPopupSurface, GlassPopupText, SURFACE_CARD, useGlassPopup, usePopupPresence, type GlassPopupFrom } from './glass-popup'
+import type { GlassTempo } from './engine'
+export type GlassMenuEntry =
+ | {kind?:'item';id:string;label:string;shortcut?:string;disabled?:boolean;action?:()=>void}
+ | {kind:'separator';id:string}
+ | {kind:'label';id:string;label:string}
+ | {kind:'checkbox';id:string;label:string;checked:boolean;disabled?:boolean;change:(checked:boolean)=>void}
+ | {kind:'radio';id:string;value:string;change:(value:string)=>void;items:{id:string;label:string;disabled?:boolean}[]}
+ | {kind:'sub';id:string;label:string;items:{id:string;label:string;shortcut?:string;disabled?:boolean;action?:()=>void}[]}
+const props = withDefaults(defineProps<{
+ label:string;items:GlassMenuEntry[];opening?:'morph'|'grow';from?:GlassPopupFrom;
+ side?:'bottom'|'top'|'left'|'right';align?:'start'|'center'|'end';sideOffset?:number;tempo?:GlassTempo;modal?:boolean
+}>(), {opening:'grow',from:'top',side:'bottom',modal:true})
+const open=defineModel<boolean>('open',{default:false})
+const {present,state}=usePopupPresence(open)
+const popup=useGlassPopup({opening:props.opening,from:props.from,tempo:() => props.tempo})
+const row = 'relative flex min-h-10 cursor-pointer items-center justify-between gap-3 rounded-xl px-3 text-sm outline-none select-none data-[highlighted]:bg-black/8 dark:data-[highlighted]:bg-white/12 data-[disabled]:cursor-not-allowed data-[disabled]:opacity-40'
+const trigger = 'inline-flex h-12 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full border border-black/10 bg-white/60 px-5 text-[15px] font-medium whitespace-nowrap text-neutral-900 outline-none select-none focus-visible:ring-2 focus-visible:ring-[#3291FF] focus-visible:ring-offset-2 dark:border-white/15 dark:bg-white/10 dark:text-white data-[glass-tone=dark]:text-white data-[glass-tone=light]:text-neutral-900'
+</script>
+<template>
+  <DropdownMenuRoot v-model:open="open" :modal="modal">
+    <DropdownMenuTrigger data-glass-host :class="trigger">
+      <GlassPopupAnchor :popup="popup" />
+      <span class="inline-flex items-center gap-2"><slot name="trigger"><GlassPopupText :text="label" /><span aria-hidden="true" class="opacity-60">⌄</span></slot></span>
+    </DropdownMenuTrigger>
+    <DropdownMenuPortal v-if="present" force-mount>
+      <DropdownMenuContent force-mount v-bind="state" data-glass-popup data-glass-skip :side="side" :align="align ?? (opening==='grow' ? 'start' : 'center')"
+        :side-offset="sideOffset ?? (opening==='grow' ? 8 : 0)" :inert="!open"
+        :class="['relative z-50 min-w-52 rounded-3xl p-1.5 text-neutral-900 outline-none data-[glass-tone=dark]:text-white data-[glass-tone=light]:text-neutral-900',opening==='morph' && 'data-[side=bottom]:-translate-y-1/2 data-[side=top]:translate-y-1/2']">
+        <GlassPopupSurface :popup="popup" />
+        <DropdownMenuGroup data-glass-list class="flex flex-col">
+          <template v-for="(item,i) in items" :key="item.id">
+            <DropdownMenuSeparator v-if="item.kind==='separator'" class="mx-2 my-1 h-px bg-current/15" />
+            <DropdownMenuLabel v-else-if="item.kind==='label'" class="px-3 pt-2 pb-1 text-xs font-semibold opacity-65">{{item.label}}</DropdownMenuLabel>
+            <DropdownMenuCheckboxItem v-else-if="item.kind==='checkbox'" :model-value="item.checked" :disabled="item.disabled" data-glass-item :style="{'--glass-i':i}" :class="row" @update:model-value="item.change($event===true)" @select.prevent>
+              <span>{{item.label}}</span><DropdownMenuItemIndicator>✓</DropdownMenuItemIndicator>
+            </DropdownMenuCheckboxItem>
+            <DropdownMenuRadioGroup v-else-if="item.kind==='radio'" :model-value="item.value" @update:model-value="typeof $event==='string' && item.change($event)">
+              <DropdownMenuRadioItem v-for="option in item.items" :key="option.id" :value="option.id" :disabled="option.disabled" :class="row" data-glass-item><span>{{option.label}}</span><DropdownMenuItemIndicator>●</DropdownMenuItemIndicator></DropdownMenuRadioItem>
+            </DropdownMenuRadioGroup>
+            <DropdownMenuSub v-else-if="item.kind==='sub'">
+              <DropdownMenuSubTrigger :class="row" data-glass-item><span>{{item.label}}</span><span aria-hidden="true">›</span></DropdownMenuSubTrigger>
+              <DropdownMenuPortal>
+                <DropdownMenuSubContent as-child :side-offset="14" :align-offset="-6">
+                  <GlassCard v-bind="SURFACE_CARD" data-glass-skip class="relative z-[60] min-w-44 rounded-3xl p-1.5 outline-none">
+                    <DropdownMenuItem v-for="choice in item.items" :key="choice.id" :disabled="choice.disabled" :class="row" @select="choice.action?.()">
+                      <span>{{choice.label}}</span><span v-if="choice.shortcut" class="text-xs opacity-55">{{choice.shortcut}}</span>
+                    </DropdownMenuItem>
+                  </GlassCard>
+                </DropdownMenuSubContent>
+              </DropdownMenuPortal>
+            </DropdownMenuSub>
+            <DropdownMenuItem v-else :class="row" :disabled="item.disabled" data-glass-item :style="{'--glass-i':i}" @select="item.action?.()">
+              <span>{{item.label}}</span><span v-if="item.shortcut" class="text-xs opacity-55">{{item.shortcut}}</span>
+            </DropdownMenuItem>
+          </template>
+        </DropdownMenuGroup>
+      </DropdownMenuContent>
+    </DropdownMenuPortal>
+  </DropdownMenuRoot>
+</template>

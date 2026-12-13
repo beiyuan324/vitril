@@ -1,0 +1,375 @@
+{
+  "slug": "menu",
+  "tempo": true,
+  "group": "components",
+  "title": {
+    "en": "Menu",
+    "tr": "Menu"
+  },
+  "name": "GlassMenu",
+  "description": {
+    "en": "A menu its button grows into: the button's own glass is thrown towards where the menu lies, below, above or beside it, swells into it and settles, and shrinks back into the button to close. With submenus, checkbox and radio items, groups and shortcuts.",
+    "tr": "Butonunun büyüyerek dönüştüğü menü: butonun kendi camı menünün durduğu yere, alta, üste ya da yana doğru fırlar, şişerek menüye dönüşüp oturur; kapanırken butona geri küçülür. Alt menüler, onay ve seçim öğeleri, gruplar ve kısayollarla."
+  },
+  "verb": {
+    "en": "Grow",
+    "tr": "Büyü"
+  },
+  "signature": {
+    "en": "The button's glass grows into a full menu, on whichever side the menu lies.",
+    "tr": "Butonun camı, menü hangi yanda duruyorsa oraya doğru büyüyüp tam bir menüye dönüşür."
+  },
+  "hero": "glass-menu-basic",
+  "blocks": [
+    {
+      "type": "when",
+      "use": [
+        {
+          "en": "A menu with structure: options that stay checked, one choice among a few, groups with a label, a submenu.",
+          "tr": "Yapısı olan bir menü: işaretli kalan seçenekler, birkaç seçenekten biri, etiketli gruplar, bir alt menü."
+        },
+        {
+          "en": "A menu that must open to one side: above a bottom bar, beside a sidebar row.",
+          "tr": "Belli bir yana açılması gereken menü: alttaki bir çubuğun üstüne, kenar çubuğundaki bir satırın yanına."
+        },
+        {
+          "en": "The three dots of a card or a row: a small round button that becomes its menu.",
+          "tr": "Bir kartın ya da satırın üç noktası: menüsüne dönüşen küçük, yuvarlak bir buton."
+        }
+      ],
+      "avoid": [
+        {
+          "en": "A few plain actions out of a button or a Button Group: use Dropdown Menu.",
+          "tr": "Bir butondan ya da Button Group'tan çıkan birkaç yalın eylem: Dropdown Menu kullan."
+        },
+        {
+          "en": "Picking a value that stays shown on the control: use Select.",
+          "tr": "Kontrolün üstünde görünür kalan bir değer seçmek: Select kullan."
+        },
+        {
+          "en": "A short form or a note about one control: use Popover.",
+          "tr": "Tek bir kontrolle ilgili kısa bir form ya da not: Popover kullan."
+        }
+      ]
+    },
+    {
+      "type": "install",
+      "item": "menu"
+    },
+    {
+      "type": "note",
+      "text": {
+        "en": "The behaviour (keyboard, typeahead, focus, submenus, positioning, ARIA) comes from UI SDK, so Menu needs `@ui-sdk/core` and `@ui-sdk/react`. The install command adds them at the exact version this was built on: UI SDK is in beta and its API may still change.",
+        "tr": "Davranış (klavye, harfle arama, odak, alt menüler, konumlandırma, ARIA) UI SDK'dan gelir; bu yüzden Menu `@ui-sdk/core` ve `@ui-sdk/react` paketlerine ihtiyaç duyar. Kurulum komutu onları, bileşenin yazıldığı tam sürümle ekler: UI SDK beta aşamasında ve API'si hâlâ değişebilir."
+      }
+    },
+    {
+      "type": "h",
+      "text": {
+        "en": "Usage",
+        "tr": "Kullanım"
+      }
+    },
+    {
+      "type": "code",
+      "title": "app.tsx",
+      "code": "import {\n  GlassMenu,\n  GlassMenuContent,\n  GlassMenuItem,\n  GlassMenuSeparator,\n  GlassMenuTrigger,\n} from '@/components/liquid-glass/glass-menu'\n\n<GlassMenu>\n  <GlassMenuTrigger aria-label=\"More\" className=\"w-12 px-0\"><Ellipsis /></GlassMenuTrigger>\n  <GlassMenuContent align=\"end\">\n    <GlassMenuItem onSelect={save}>Save to library</GlassMenuItem>\n    <GlassMenuItem onSelect={share}>Share</GlassMenuItem>\n    <GlassMenuSeparator />\n    <GlassMenuItem destructive onSelect={remove}>Delete</GlassMenuItem>\n  </GlassMenuContent>\n</GlassMenu>"
+    },
+    {
+      "type": "p",
+      "text": {
+        "en": "The button's glass is the menu. Pressed, its outline is thrown towards the menu as a pill and swells into it: the edge that faces the menu runs ahead on a spring of its own and the size follows on another, so the edge by the button is carried along behind the body, the glass lands a little past the menu and comes back to it, and only then takes the menu's own corners. The button's label goes at once, and the items come into focus under the glass a little larger than they are and settle to their size. The opening is the context menu of iOS 26, measured frame by frame on a recording and played over this menu's own time (`MENU` in `engine.ts`). While the menu is out the button is not there: it has become the menu. Closing, the glass shrinks back into the button, box to box, and a close turned round half way carries on from where it is, at the speed it has. The trigger wears Button's clear glass, so it needs something behind it to bend.",
+        "tr": "Butonun camı menünün kendisidir. Basılınca dış hattı bir hap olarak menüye doğru fırlar ve şişerek ona dönüşür: menüye bakan kenar kendi yayıyla önden gider, boyut başka bir yayla onu izler; böylece butondaki kenar gövdenin peşinden sürüklenir, cam menüyü biraz aşıp geri gelir ve ancak o zaman menünün kendi köşelerini alır. Butonun etiketi hemen gider; öğeler camın altında, olduklarından biraz büyük netleşir ve kendi boyutlarına oturur. Açılış iOS 26'nın bağlam menüsüdür: bir kayıtta kare kare ölçüldü ve bu menünün kendi süresine yayıldı (`engine.ts` içindeki `MENU`). Menü açıkken buton orada değildir: menüye dönüşmüştür. Kapanırken cam kutudan kutuya butona geri küçülür; yarı yolda geri çevrilen bir kapanış, bulunduğu yerden ve o anki hızıyla devam eder. Tetikleyici Button'ın berrak camını taşır, bu yüzden bükecek bir arka plana ihtiyaç duyar."
+      }
+    },
+    {
+      "type": "h",
+      "text": {
+        "en": "On any side",
+        "tr": "Her yana"
+      }
+    },
+    {
+      "type": "p",
+      "text": {
+        "en": "`side` on `GlassMenuContent` says where the menu lies (`bottom`, `top`, `left`, `right`) and `align` how it lines up with the button (`start`, `center`, `end`). The glass finds its own way there, and the menu flips to the other side when there is no room.",
+        "tr": "`GlassMenuContent` üzerindeki `side` menünün nerede durduğunu (`bottom`, `top`, `left`, `right`), `align` ise butonla nasıl hizalandığını (`start`, `center`, `end`) söyler. Cam oraya kendi yolunu bulur; yer yoksa menü öbür tarafa döner."
+      }
+    },
+    {
+      "type": "demo",
+      "id": "glass-menu-sides",
+      "title": {
+        "en": "Four buttons, four sides",
+        "tr": "Dört buton, dört yan"
+      }
+    },
+    {
+      "type": "h",
+      "text": {
+        "en": "Options, groups and shortcuts",
+        "tr": "Seçenekler, gruplar ve kısayollar"
+      }
+    },
+    {
+      "type": "p",
+      "text": {
+        "en": "`GlassMenuCheckboxItem` is an option that stays on or off, and `GlassMenuRadioItem`s in a `GlassMenuRadioGroup` share one value. Both keep the menu open, so several can be set in one visit. `GlassMenuGroup` with a `GlassMenuLabel` names a set of items. An item with a `shortcut` shows its keys through `GlassMenuShortcut`.",
+        "tr": "`GlassMenuCheckboxItem` açık ya da kapalı kalan bir seçenektir; bir `GlassMenuRadioGroup` içindeki `GlassMenuRadioItem` öğeleri tek bir değeri paylaşır. İkisi de menüyü açık tutar; böylece tek seferde birkaçı ayarlanabilir. `GlassMenuLabel` taşıyan bir `GlassMenuGroup` bir öğe kümesine ad verir. `shortcut` verilen öğe, tuşlarını `GlassMenuShortcut` ile gösterir."
+      }
+    },
+    {
+      "type": "demo",
+      "id": "glass-menu-options",
+      "title": {
+        "en": "A view menu",
+        "tr": "Bir görünüm menüsü"
+      }
+    },
+    {
+      "type": "h",
+      "text": {
+        "en": "Submenus",
+        "tr": "Alt menüler"
+      }
+    },
+    {
+      "type": "p",
+      "text": {
+        "en": "Put a `GlassMenuSub` among the items, with a `GlassMenuSubTrigger` and a `GlassMenuSubContent` inside. The row opens its submenu on hover, on a press and with the arrow key; the submenu is a card of the same glass that fades in beside its row. The menu at the top of the page has one.",
+        "tr": "Öğelerin arasına, içinde bir `GlassMenuSubTrigger` ve bir `GlassMenuSubContent` olan bir `GlassMenuSub` koy. Satır, alt menüsünü üzerine gelince, basınca ve ok tuşuyla açar; alt menü, satırının yanında belirerek açılan aynı camdan bir karttır. Sayfanın başındaki menüde bir tane var."
+      }
+    },
+    {
+      "type": "code",
+      "title": "submenu.tsx",
+      "code": "<GlassMenuContent>\n  <GlassMenuItem>Share</GlassMenuItem>\n  <GlassMenuSub>\n    <GlassMenuSubTrigger>Move to</GlassMenuSubTrigger>\n    <GlassMenuSubContent>\n      <GlassMenuItem>Favourites</GlassMenuItem>\n      <GlassMenuItem>Archive</GlassMenuItem>\n    </GlassMenuSubContent>\n  </GlassMenuSub>\n</GlassMenuContent>"
+    },
+    {
+      "type": "h",
+      "text": {
+        "en": "Out of a button group",
+        "tr": "Bir buton grubundan"
+      }
+    },
+    {
+      "type": "p",
+      "text": {
+        "en": "Wrap a GlassButtonGroup and the content in the menu, and put the trigger on one of the group's items with `asChild`. The whole group's glass is then the one that grows into the menu, and the menu takes its colour.",
+        "tr": "Bir GlassButtonGroup'u ve içeriği menüyle sar, tetikleyiciyi `asChild` ile grubun öğelerinden birine koy. Böylece menüye doğru büyüyen cam, bütün grubun camı olur ve menü onun rengini alır."
+      }
+    },
+    {
+      "type": "code",
+      "title": "toolbar.tsx",
+      "code": "<GlassMenu>\n  <GlassButtonGroup>\n    <GlassMenuTrigger asChild>\n      <GlassButtonGroupItem aria-label=\"More\" className=\"px-0\"><Ellipsis /></GlassButtonGroupItem>\n    </GlassMenuTrigger>\n  </GlassButtonGroup>\n  <GlassMenuContent align=\"end\">\n    <GlassMenuItem>Mark as read</GlassMenuItem>\n    <GlassMenuItem destructive>Delete</GlassMenuItem>\n  </GlassMenuContent>\n</GlassMenu>"
+    },
+    {
+      "type": "demo",
+      "id": "glass-button-group-basic",
+      "title": {
+        "en": "The three dots of a toolbar",
+        "tr": "Bir araç çubuğunun üç noktası"
+      }
+    },
+    {
+      "type": "h",
+      "text": {
+        "en": "The motion on your own popup",
+        "tr": "Hareketi kendi açılır yüzeyinde kullanmak"
+      }
+    },
+    {
+      "type": "p",
+      "text": {
+        "en": "Menu is built on `GlassPopup`: `useGlassPopup({ opening: 'grow' })` gives any control that opens a surface the same motion, with `GlassPopupAnchor` as the control's first child and `GlassPopupSurface` as the content's. Wrap the content's children in an element with `data-glass-list`. The numbers (the spring, which side leads, when the label goes and the content shows) are `MENU` in `engine.ts`.",
+        "tr": "Menu, `GlassPopup` üzerine kuruludur: `useGlassPopup({ opening: 'grow' })`, bir yüzey açan her kontrole aynı hareketi verir; `GlassPopupAnchor` kontrolün, `GlassPopupSurface` içeriğin ilk çocuğu olur. İçeriğin çocuklarını `data-glass-list` taşıyan bir öğeyle sar. Sayılar (yay, hangi kenarın önden gittiği, etiketin ne zaman gidip içeriğin ne zaman göründüğü) `engine.ts` içindeki `MENU` sabitindedir."
+      }
+    },
+    {
+      "type": "note",
+      "text": {
+        "en": "Speed: the preview above has a Default / Quick switch. Quick plays Emil Kowalski's timings; the default is the speed the glass was made with. Set it on one component with `tempo`, or for the whole page once with `setGlassTempo('quick')`; the prop wins over the page. Nothing extra to install.",
+        "tr": "Hız: yukarıdaki önizlemede Varsayılan / Hızlı seçimi var. Hızlı, Emil Kowalski'nin sürelerini oynar; varsayılan, camın yapıldığı hızdır. Tek bir bileşende `tempo` ile ya da bütün sayfa için bir kez `setGlassTempo('quick')` ile ayarla; prop sayfadakini geçer. Ek bir kurulum gerekmez."
+      }
+    },
+    {
+      "type": "h",
+      "text": {
+        "en": "API reference",
+        "tr": "API referansı"
+      }
+    },
+    {
+      "type": "props",
+      "rows": [
+        {
+          "name": "tempo",
+          "type": "'default' | 'quick'",
+          "default": "'default'",
+          "description": {
+            "en": "On `GlassMenu`: `quick`: it opens in 250 ms and closes in 200 (Emil Kowalski's timings), the same motion played faster. Left out: the page's tempo (`setGlassTempo`), else `default`, the speed it was made with.",
+            "tr": "`GlassMenu` üzerinde: `quick`: 250 ms'de açılır, 200 ms'de kapanır (Emil Kowalski'nin süreleri); aynı hareket, daha hızlı oynar. Verilmezse sayfanın hızı (`setGlassTempo`), o da yoksa `default`, yapıldığı hız."
+          }
+        },
+        {
+          "name": "open / defaultOpen / onOpenChange",
+          "type": "boolean / boolean / (open: boolean) => void",
+          "description": {
+            "en": "On `GlassMenu`: control the menu yourself, or let it keep its own state.",
+            "tr": "`GlassMenu` üzerinde: menüyü kendin yönet ya da kendi durumunu tutsun."
+          }
+        },
+        {
+          "name": "GlassMenuTrigger className",
+          "type": "string",
+          "description": {
+            "en": "The button is a pill 48px tall. `w-12 px-0` makes it round for a single icon (give it an `aria-label`).",
+            "tr": "Buton 48px yüksekliğinde bir haptır. `w-12 px-0` onu tek bir ikon için yuvarlak yapar (`aria-label` ver)."
+          }
+        },
+        {
+          "name": "GlassMenuTrigger asChild",
+          "type": "boolean",
+          "default": "false",
+          "description": {
+            "en": "Put the trigger on its single child (a `GlassButtonGroupItem`) instead of a glass button of its own: the group's glass grows into the menu.",
+            "tr": "Tetikleyiciyi kendi cam butonu yerine tek çocuğuna (bir `GlassButtonGroupItem`) koyar: menüye doğru büyüyen, grubun camı olur."
+          }
+        },
+        {
+          "name": "GlassMenuContent side",
+          "type": "'bottom' | 'top' | 'left' | 'right'",
+          "default": "'bottom'",
+          "description": {
+            "en": "Where the menu lies against its button. It flips when there is no room.",
+            "tr": "Menünün butona göre nerede durduğu. Yer yoksa öbür tarafa döner."
+          }
+        },
+        {
+          "name": "GlassMenuContent align",
+          "type": "'start' | 'center' | 'end'",
+          "default": "'start'",
+          "description": {
+            "en": "How the menu lines up with the button along that side.",
+            "tr": "Menünün o kenar boyunca butonla nasıl hizalandığı."
+          }
+        },
+        {
+          "name": "GlassMenuContent sideOffset",
+          "type": "number",
+          "default": "8",
+          "description": {
+            "en": "The gap between the button and the menu, in px.",
+            "tr": "Buton ile menü arasındaki boşluk, px olarak."
+          }
+        },
+        {
+          "name": "GlassMenuItem onSelect",
+          "type": "() => void",
+          "description": {
+            "en": "Runs when the item is pressed; the menu then closes (`closeOnSelect={false}` keeps it open).",
+            "tr": "Öğeye basılınca çalışır; ardından menü kapanır (`closeOnSelect={false}` açık tutar)."
+          }
+        },
+        {
+          "name": "GlassMenuItem destructive / disabled",
+          "type": "boolean",
+          "default": "false",
+          "description": {
+            "en": "`destructive` paints the item red, for Delete. `disabled` dims it and the keyboard skips it.",
+            "tr": "`destructive` öğeyi kırmızıya boyar; Sil için. `disabled` onu soluklaştırır, klavye de atlar."
+          }
+        },
+        {
+          "name": "GlassMenuItem shortcut",
+          "type": "string",
+          "description": {
+            "en": "The item's keys, as `Mod+R`. Put a `GlassMenuShortcut` inside the item to show them.",
+            "tr": "Öğenin tuşları, `Mod+R` biçiminde. Göstermek için öğenin içine bir `GlassMenuShortcut` koy."
+          }
+        },
+        {
+          "name": "GlassMenuCheckboxItem value",
+          "type": "string",
+          "description": {
+            "en": "Names the option (required).",
+            "tr": "Seçeneğe ad verir (zorunlu)."
+          }
+        },
+        {
+          "name": "GlassMenuCheckboxItem checked / defaultChecked / onCheckedChange",
+          "type": "boolean / boolean / (checked: boolean) => void",
+          "description": {
+            "en": "The option's state, yours or its own. A check shows at its end while it is on.",
+            "tr": "Seçeneğin durumu; senin ya da kendi tuttuğu. Açıkken sonunda bir onay işareti görünür."
+          }
+        },
+        {
+          "name": "GlassMenuRadioGroup value / defaultValue / onValueChange",
+          "type": "string / string / (value: string) => void",
+          "description": {
+            "en": "The one value its `GlassMenuRadioItem`s share; each item carries its own `value`.",
+            "tr": "İçindeki `GlassMenuRadioItem` öğelerinin paylaştığı tek değer; her öğe kendi `value` değerini taşır."
+          }
+        },
+        {
+          "name": "GlassMenuGroup / GlassMenuLabel",
+          "type": "children",
+          "description": {
+            "en": "A set of items and its quiet heading.",
+            "tr": "Bir öğe kümesi ve onun sakin başlığı."
+          }
+        },
+        {
+          "name": "GlassMenuSeparator",
+          "type": "className",
+          "description": {
+            "en": "A hairline between items.",
+            "tr": "Öğeler arasında ince bir çizgi."
+          }
+        },
+        {
+          "name": "GlassMenuSub / GlassMenuSubTrigger / GlassMenuSubContent",
+          "type": "children",
+          "description": {
+            "en": "A submenu, the row that opens it and its card. `GlassMenuSubContent` takes `side`, `align` and `sideOffset` too.",
+            "tr": "Bir alt menü, onu açan satır ve kartı. `GlassMenuSubContent` de `side`, `align` ve `sideOffset` alır."
+          }
+        }
+      ]
+    },
+    {
+      "type": "h",
+      "text": {
+        "en": "Accessibility",
+        "tr": "Erişilebilirlik"
+      }
+    },
+    {
+      "type": "list",
+      "items": [
+        {
+          "en": "A button with `aria-haspopup` that opens a `menu` of `menuitem`, `menuitemcheckbox` and `menuitemradio` rows (the WAI-ARIA menu button pattern).",
+          "tr": "`menuitem`, `menuitemcheckbox` ve `menuitemradio` satırlarından oluşan bir `menu` açan, `aria-haspopup` taşıyan bir buton (WAI-ARIA menü butonu kalıbı)."
+        },
+        {
+          "en": "Arrow keys, Home and End move through the items, typing a letter jumps to a match, Enter or Space runs the item. The right arrow opens a submenu and the left arrow closes it. Escape closes the menu and returns focus to the button.",
+          "tr": "Ok tuşları, Home ve End öğeler arasında gezer; bir harf yazmak eşleşene atlar, Enter ya da Boşluk öğeyi çalıştırır. Sağ ok alt menüyü açar, sol ok kapatır. Escape menüyü kapatıp odağı butona döndürür."
+        },
+        {
+          "en": "The button is hidden while the menu is out, and still there for the keyboard and for screen readers: focus returns to it on close.",
+          "tr": "Menü açıkken buton görünmez, ama klavye ve ekran okuyucular için oradadır: kapanınca odak ona döner."
+        },
+        {
+          "en": "An icon-only button needs an `aria-label`.",
+          "tr": "Yalnız ikonlu buton `aria-label` ister."
+        },
+        {
+          "en": "With reduced motion the menu opens and closes at once. Without WebGL2 it is a plain frosted list.",
+          "tr": "Hareketi azalt açıksa menü anında açılıp kapanır. WebGL2 yoksa düz, buzlu bir listedir."
+        }
+      ]
+    }
+  ]
+}

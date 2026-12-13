@@ -1,0 +1,120 @@
+{
+  "slug": "installation",
+  "group": "start",
+  "title": {
+    "en": "Installation",
+    "tr": "Kurulum"
+  },
+  "description": {
+    "en": "Add components with the shadcn CLI, or copy the folder by hand.",
+    "tr": "Bileşenleri shadcn CLI ile ekle ya da klasörü elle kopyala."
+  },
+  "blocks": [
+    {
+      "type": "h",
+      "text": {
+        "en": "Requirements",
+        "tr": "Gereksinimler"
+      }
+    },
+    {
+      "type": "list",
+      "items": [
+        {
+          "en": "React 19 (Next.js 15+, Vite, TanStack Start, React Router…)",
+          "tr": "React 19 (Next.js 15+, Vite, TanStack Start, React Router…)"
+        },
+        {
+          "en": "Tailwind CSS v4",
+          "tr": "Tailwind CSS v4"
+        },
+        {
+          "en": "An `@/` import alias pointing at your source folder (the shadcn default).",
+          "tr": "Kaynak klasörünü gösteren bir `@/` içe aktarma takma adı (shadcn varsayılanı)."
+        }
+      ]
+    },
+    {
+      "type": "h",
+      "text": {
+        "en": "Frameworks",
+        "tr": "Framework'ler"
+      }
+    },
+    {
+      "type": "p",
+      "text": {
+        "en": "The kit is written for React today. The glass is drawn by an engine in plain TypeScript that knows no framework, and the behaviour comes from UI SDK, which has a package for each framework below. So the same components are on their way to every one of them.",
+        "tr": "Kit bugün React için yazılı. Camı, hiçbir framework'ü bilmeyen düz TypeScript bir motor çizer; davranış da aşağıdaki her framework için bir paketi olan UI SDK'dan gelir. Bu yüzden aynı bileşenler hepsine geliyor."
+      }
+    },
+    {
+      "type": "frameworks"
+    },
+    {
+      "type": "h",
+      "text": {
+        "en": "With the CLI",
+        "tr": "CLI ile"
+      }
+    },
+    {
+      "type": "p",
+      "text": {
+        "en": "Every component page has its own command. This one installs all of them into `components/liquid-glass/`:",
+        "tr": "Her bileşen sayfasının kendi komutu var. Bu komut hepsini birden `components/liquid-glass/` içine kurar:"
+      }
+    },
+    {
+      "type": "install",
+      "item": "liquid-glass"
+    },
+    {
+      "type": "h",
+      "text": {
+        "en": "By hand",
+        "tr": "Elle"
+      }
+    },
+    {
+      "type": "p",
+      "text": {
+        "en": "Copy `src/components/liquid-glass/` from the repository into your project as `components/liquid-glass/`. Nothing else is needed: no npm package, no CSS file (the components inject the few rules they need).",
+        "tr": "Depodaki `src/components/liquid-glass/` klasörünü projene `components/liquid-glass/` olarak kopyala. Başka bir şey gerekmez: npm paketi yok, CSS dosyası yok (bileşenler ihtiyaç duydukları birkaç kuralı kendileri ekler)."
+      }
+    },
+    {
+      "type": "code",
+      "title": "app.tsx",
+      "code": "import { GlassButton } from '@/components/liquid-glass'\n\nexport function Hero() {\n  return <GlassButton material=\"tinted\" className=\"bg-sky-500 text-white\">Get started</GlassButton>\n}"
+    },
+    {
+      "type": "h",
+      "text": {
+        "en": "Dark mode",
+        "tr": "Karanlık mod"
+      }
+    },
+    {
+      "type": "p",
+      "text": {
+        "en": "The glass reads its colours from your CSS (the nearest opaque background and the element's own colours), so it follows whatever theme system you use. Clear glass picks its text colour from the tone it ends up, so labels stay readable on light and dark backdrops alike.",
+        "tr": "Cam renklerini senin CSS'inden okur (en yakın opak arka plan ve öğenin kendi renkleri); hangi tema sistemini kullanırsan onu izler. Berrak cam yazı rengini vardığı tondan seçer; etiketler açık ve koyu zeminlerde aynı şekilde okunur."
+      }
+    },
+    {
+      "type": "h",
+      "text": {
+        "en": "Next.js",
+        "tr": "Next.js"
+      }
+    },
+    {
+      "type": "p",
+      "text": {
+        "en": "The files already start with `\"use client\"`. Import them from server components as usual.",
+        "tr": "Dosyalar zaten `\"use client\"` ile başlıyor. Sunucu bileşenlerinden her zamanki gibi içe aktar."
+      }
+    }
+  ]
+}

@@ -1,0 +1,307 @@
+{
+  "slug": "button",
+  "group": "components",
+  "title": {
+    "en": "Button",
+    "tr": "Button"
+  },
+  "name": "GlassButton",
+  "description": {
+    "en": "A button made of glass. Clear glass bends the page behind it; tinted glass takes your background colour.",
+    "tr": "Camdan bir buton. Berrak cam arkasındaki sayfayı büker; renkli cam senin arka plan rengini alır."
+  },
+  "verb": {
+    "en": "Press",
+    "tr": "Bas"
+  },
+  "signature": {
+    "en": "Swells under the pointer, bends the page behind it.",
+    "tr": "İmleç altında şişer, arkasındaki sayfayı büker."
+  },
+  "hero": "glass-button-clear",
+  "blocks": [
+    {
+      "type": "when",
+      "use": [
+        {
+          "en": "One action: a call to action, a toolbar button, a link that looks like a button.",
+          "tr": "Tek bir eylem: harekete geçirici buton, araç çubuğu butonu, buton gibi görünen bir bağlantı."
+        },
+        {
+          "en": "Clear glass over imagery or colour, where the bend shows.",
+          "tr": "Bükülmenin göründüğü görsel ya da renk üstünde berrak cam."
+        }
+      ],
+      "avoid": [
+        {
+          "en": "An async action whose result should show on the button: use GlassActionButton.",
+          "tr": "Sonucu butonda görünmesi gereken asenkron bir eylem: GlassActionButton kullan."
+        },
+        {
+          "en": "Choosing between options: use GlassTabs.",
+          "tr": "Seçenekler arasında seçim: GlassTabs kullan."
+        },
+        {
+          "en": "Every button of a dense form: keep the glass for the action that matters.",
+          "tr": "Yoğun bir formun her butonu: camı önemli olan eyleme sakla."
+        }
+      ]
+    },
+    {
+      "type": "install",
+      "item": "button"
+    },
+    {
+      "type": "note",
+      "text": {
+        "en": "The button underneath is UI SDK's, so Button needs `@ui-sdk/core` and `@ui-sdk/react`. Return a Promise from `onClick` and the button stays pending until it settles: it ignores further presses and says so to screen readers. The install command adds both packages at the exact version this was built on: UI SDK is in beta and its API may still change.",
+        "tr": "Alttaki buton UI SDK'nın butonudur; bu yüzden Button `@ui-sdk/core` ve `@ui-sdk/react` paketlerine ihtiyaç duyar. `onClick`'ten bir Promise döndürürsen buton, o sonuçlanana kadar beklemede kalır: yeni basışları yok sayar ve bunu ekran okuyuculara bildirir. Kurulum komutu iki paketi, bileşenin yazıldığı tam sürümle ekler: UI SDK beta aşamasında ve API'si hâlâ değişebilir."
+      }
+    },
+    {
+      "type": "h",
+      "text": {
+        "en": "Usage",
+        "tr": "Kullanım"
+      }
+    },
+    {
+      "type": "code",
+      "title": "app.tsx",
+      "code": "import { GlassButton } from '@/components/liquid-glass'\n\n<GlassButton>Get started</GlassButton>\n<GlassButton material=\"tinted\" className=\"bg-sky-500 text-white\">Save</GlassButton>\n<GlassButton asChild>\n  <Link href=\"/docs\">Read the docs</Link>\n</GlassButton>"
+    },
+    {
+      "type": "h",
+      "text": {
+        "en": "Examples",
+        "tr": "Örnekler"
+      }
+    },
+    {
+      "type": "demo",
+      "id": "glass-button-props",
+      "title": {
+        "en": "Every prop, side by side",
+        "tr": "Bütün prop'lar yan yana"
+      }
+    },
+    {
+      "type": "p",
+      "text": {
+        "en": "One row per prop, its values next to each other: `material` (clear glass and three colours of tinted glass), `tint` in five steps from 0 to 1 over flat colour, the four of `size`, `icon` with `iconPosition`, and `pull`. The buttons of a row sit 10 px apart: hold one and pull it towards its neighbour, and the two melt into one body.",
+        "tr": "Her prop için bir satır, değerleri yan yana: `material` (berrak cam ve üç renkte renkli cam), düz renk üstünde 0'dan 1'e beş adımda `tint`, dört `size`, `iconPosition` ile `icon` ve `pull`. Bir satırdaki butonlar arasında 10 px var: birini basılı tutup komşusuna doğru çek, ikisi tek gövdede kaynaşır."
+      }
+    },
+    {
+      "type": "demo",
+      "id": "glass-button-tinted",
+      "title": {
+        "en": "Tinted colours and sizes",
+        "tr": "Renkli cam ve boyutlar"
+      }
+    },
+    {
+      "type": "p",
+      "text": {
+        "en": "Colour tinted glass with a normal class such as `bg-sky-500`; the glass paints itself in that colour and adds light and shadow. A `border-*` class becomes the glass rim.",
+        "tr": "Renkli camı `bg-sky-500` gibi sıradan bir sınıfla boya; cam kendini o renge boyar, ışık ve gölge ekler. Bir `border-*` sınıfı camın kenarı olur."
+      }
+    },
+    {
+      "type": "demo",
+      "id": "glass-button-link",
+      "title": {
+        "en": "As a link (asChild)",
+        "tr": "Bağlantı olarak (asChild)"
+      }
+    },
+    {
+      "type": "p",
+      "text": {
+        "en": "With `asChild` the glass goes on your single child element instead of a `<button>`: an `<a>`, a Next.js `<Link>`, a TanStack Router `<Link>`. Your element keeps its own props and navigation.",
+        "tr": "`asChild` ile cam, `<button>` yerine tek çocuk öğene gelir: bir `<a>`, Next.js `<Link>`, TanStack Router `<Link>`. Öğen kendi prop'larını ve gezinmesini korur."
+      }
+    },
+    {
+      "type": "demo",
+      "id": "glass-button-scrim",
+      "title": {
+        "en": "Over colour with a scrim",
+        "tr": "Örtülü renkler üstünde"
+      }
+    },
+    {
+      "type": "p",
+      "text": {
+        "en": "Clear glass repaints what lies behind it: background colours, gradients and images, `<img>` and `<video>` the way the page crops them (`object-fit`), text, inline SVG icons and backdrop blur, in their stacking order. Shadows, `::before`/`::after` and conic gradients are not painted.",
+        "tr": "Berrak cam arkasında kalanı yeniden boyar: arka plan renkleri, gradyanlar ve görseller, sayfanın kırptığı haliyle `<img>` ve `<video>` (`object-fit`), yazı, satır içi SVG ikonlar ve arka plan bulanıklığı; hepsi kendi yığın sırasıyla. Gölgeler, `::before`/`::after` ve konik gradyanlar boyanmaz."
+      }
+    },
+    {
+      "type": "note",
+      "text": {
+        "en": "An image from another origin must be served with CORS headers (image CDNs usually send them): the glass requests it again with CORS, and leaves it out if the server refuses.",
+        "tr": "Başka bir kaynaktan gelen görsel CORS başlıklarıyla sunulmalıdır (görsel CDN'leri çoğunlukla gönderir): cam görseli CORS ile yeniden ister, sunucu izin vermezse onu dışarıda bırakır."
+      }
+    },
+    {
+      "type": "demo",
+      "id": "glass-button-corners",
+      "title": {
+        "en": "Square corners",
+        "tr": "Köşeli"
+      }
+    },
+    {
+      "type": "p",
+      "text": {
+        "en": "The glass takes the corners of the element it sits on. Add a `rounded-*` class and the lens, its rim and its shadow follow; the bend stays as deep as on a pill.",
+        "tr": "Cam, üstünde durduğu öğenin köşelerini alır. Bir `rounded-*` sınıfı ekle; mercek, kenarı ve gölgesi onu izler, bükülme haptaki kadar derin kalır."
+      }
+    },
+    {
+      "type": "demo",
+      "id": "glass-button-pull",
+      "title": {
+        "en": "Hold and drag (pull)",
+        "tr": "Basılı tutup çek (pull)"
+      }
+    },
+    {
+      "type": "p",
+      "text": {
+        "en": "A pointer that holds the button and drags away pulls it after itself. The button follows a little way through a rubber band (10 px at most on a wide button), stretches along the pull and thins across it, and swings back like gel when you let go. A button up to 72 px follows from the point it was pressed at; a wider one moves only once the pointer is past its edge. On by default (`pull={false}` keeps the button in its place), and still under reduced motion. Let go outside the button and nothing is clicked, as with any button.",
+        "tr": "Butonu basılı tutup uzağa sürükleyen imleç onu peşinden çeker. Buton bir lastik bantla biraz gelir (geniş butonda en çok 10 px), çekiş yönünde uzar, karşı yönde incelir; bırakınca jöle gibi yerine yaylanır. 72 px'e kadar olan buton basıldığı noktadan itibaren imleci izler; daha geniş olan, imleç kenarını geçince kıpırdar. Varsayılan olarak açıktır (`pull={false}` butonu yerinde tutar); azaltılmış harekette buton yerinde durur. Butonun dışında bırakırsan, her butonda olduğu gibi tıklama gerçekleşmez."
+      }
+    },
+    {
+      "type": "p",
+      "text": {
+        "en": "Two buttons that come near each other melt into one body, as two drops of liquid do: pull the round button towards the wide one above. Within reach the sides that face each other lean out, nearer still a bridge forms, and it thins and lets go as they part. They begin to melt once the gap between them is under 6 px, and join under half of that (`COHESION` in `engine.ts`). Joined, hold one and part of its light runs on into the other. Every button of the kit does it, Action Button and Button Group included; a card, a menu or a lens never melts.",
+        "tr": "Birbirine yaklaşan iki buton, iki damla sıvı gibi tek gövdede kaynaşır: yukarıdaki yuvarlak butonu geniş olana doğru çek. Erime girince birbirine bakan kenarlar dışa doğru uzanır, daha da yaklaşınca aralarında bir köprü oluşur, ayrılırken köprü incelip kopar. Aradaki boşluk 6 px'in altına inince kaynaşmaya başlarlar, bunun yarısının altında birleşirler (`engine.ts` içinde `COHESION`). Birleşince birini basılı tut, ışığının bir kısmı ötekine de akar. Kitin her butonu bunu yapar, Action Button ve Button Group da; kart, menü ya da mercek asla kaynaşmaz."
+      }
+    },
+    {
+      "type": "note",
+      "text": {
+        "en": "Speed: the kit has two, Default and Quick. Quick plays Emil Kowalski's timings; the default is the speed the glass was made with. Set it on one component with `tempo`, or for the whole page once with `setGlassTempo('quick')`; the prop wins over the page. Nothing extra to install.",
+        "tr": "Hız: kitin iki hızı var, Varsayılan ve Hızlı. Hızlı, Emil Kowalski'nin sürelerini oynar; varsayılan, camın yapıldığı hızdır. Tek bir bileşende `tempo` ile ya da bütün sayfa için bir kez `setGlassTempo('quick')` ile ayarla; prop sayfadakini geçer. Ek bir kurulum gerekmez."
+      }
+    },
+    {
+      "type": "h",
+      "text": {
+        "en": "API reference",
+        "tr": "API referansı"
+      }
+    },
+    {
+      "type": "props",
+      "rows": [
+        {
+          "name": "tempo",
+          "type": "'default' | 'quick'",
+          "default": "'default'",
+          "description": {
+            "en": "On `GlassButton`: `quick`: the label changes in 250 ms instead of about 400 (Emil Kowalski's timings). Left out: the page's tempo (`setGlassTempo`), else `default`, the speed it was made with.",
+            "tr": "`GlassButton` üzerinde: `quick`: etiket yaklaşık 400 ms yerine 250 ms'de değişir (Emil Kowalski'nin süreleri). Verilmezse sayfanın hızı (`setGlassTempo`), o da yoksa `default`, yapıldığı hız."
+          }
+        },
+        {
+          "name": "material",
+          "type": "'clear' | 'tinted'",
+          "default": "'clear'",
+          "description": {
+            "en": "Clear bends the page; tinted uses the background colour.",
+            "tr": "Clear sayfayı büker; tinted arka plan rengini kullanır."
+          }
+        },
+        {
+          "name": "size",
+          "type": "'sm' | 'md' | 'lg' | 'xl'",
+          "default": "'md'",
+          "description": {
+            "en": "Height 32, 40, 48 or 64 px.",
+            "tr": "Yükseklik 32, 40, 48 ya da 64 px."
+          }
+        },
+        {
+          "name": "icon",
+          "type": "ReactNode",
+          "description": {
+            "en": "An icon element (e.g. a Hugeicons icon).",
+            "tr": "Bir ikon öğesi (ör. Hugeicons ikonu)."
+          }
+        },
+        {
+          "name": "iconPosition",
+          "type": "'start' | 'end'",
+          "default": "'end'",
+          "description": {
+            "en": "Which side the icon sits on.",
+            "tr": "İkonun hangi tarafta durduğu."
+          }
+        },
+        {
+          "name": "tint",
+          "type": "number",
+          "default": "0.6",
+          "description": {
+            "en": "Clear glass only: how much tint covers the backdrop (0–1).",
+            "tr": "Yalnız clear: renk tonunun arkayı ne kadar örttüğü (0–1)."
+          }
+        },
+        {
+          "name": "asChild",
+          "type": "boolean",
+          "default": "false",
+          "description": {
+            "en": "Put the glass on the single child element instead of a `<button>`.",
+            "tr": "Camı `<button>` yerine tek çocuk öğeye koy."
+          }
+        },
+        {
+          "name": "pull",
+          "type": "boolean",
+          "default": "true",
+          "description": {
+            "en": "Hold and drag: the button follows the pointer a little way, stretches along the pull and swings back when let go.",
+            "tr": "Basılı tutup sürükle: buton imlecin peşinden biraz gelir, çekiş yönünde uzar, bırakınca yerine yaylanır."
+          }
+        },
+        {
+          "name": "…rest",
+          "type": "button attributes",
+          "description": {
+            "en": "Passed to the button: `onClick`, `disabled`, `type`, and UI SDK's `pendingAnnouncement` and `focusableWhenDisabled`.",
+            "tr": "Butona aktarılır: `onClick`, `disabled`, `type` ve UI SDK'nın `pendingAnnouncement` ile `focusableWhenDisabled` prop'ları."
+          }
+        }
+      ]
+    },
+    {
+      "type": "h",
+      "text": {
+        "en": "Accessibility",
+        "tr": "Erişilebilirlik"
+      }
+    },
+    {
+      "type": "list",
+      "items": [
+        {
+          "en": "A real `<button>` (or your own element with `asChild`): focus, Enter and Space work as usual.",
+          "tr": "Gerçek bir `<button>` (ya da `asChild` ile kendi öğen): odak, Enter ve Space her zamanki gibi çalışır."
+        },
+        {
+          "en": "The glass canvas is `aria-hidden`; only your label is announced.",
+          "tr": "Cam tuvali `aria-hidden`; yalnız senin etiketin okunur."
+        },
+        {
+          "en": "Icon-only buttons need an `aria-label`.",
+          "tr": "Yalnız ikonlu butonlar `aria-label` ister."
+        }
+      ]
+    }
+  ]
+}

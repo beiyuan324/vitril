@@ -1,0 +1,76 @@
+{
+  "slug": "introduction",
+  "group": "start",
+  "title": {
+    "en": "Introduction",
+    "tr": "Giriş"
+  },
+  "description": {
+    "en": "Glass components for React. Copy a file, get exactly what the demo shows.",
+    "tr": "React için cam bileşenleri. Dosyayı kopyala, demoda gördüğünün aynısını al."
+  },
+  "blocks": [
+    {
+      "type": "p",
+      "text": {
+        "en": "Liquid Glass UI is a set of React components drawn in WebGL2. Each does one thing the others don't. There is no npm package: you copy the files into your project, and they are yours.",
+        "tr": "Liquid Glass UI, WebGL2 ile çizilen React bileşenleridir. Her biri, diğerlerinin yapmadığı tek bir işi yapar. npm paketi yok: dosyaları projene kopyalarsın ve artık senindir."
+      }
+    },
+    {
+      "type": "index"
+    },
+    {
+      "type": "h",
+      "text": {
+        "en": "How it works",
+        "tr": "Nasıl çalışır"
+      }
+    },
+    {
+      "type": "list",
+      "items": [
+        {
+          "en": "**One engine.** One WebGL2 context draws every glass surface on the page, in plain TypeScript files with no graphics library; only Slider, Switch and Checkbox keep a renderer of their own, a second context in the same plain WebGL2. Where a component needs behaviour (keyboard, focus, forms, ARIA), it comes from UI SDK.",
+          "tr": "**Tek motor.** Sayfadaki cam yüzeyleri tek bir WebGL2 bağlamı çizer, düz TypeScript dosyalarında, grafik kütüphanesi olmadan; yalnızca Slider, Switch ve Checkbox kendi çizicisini kullanır, o da aynı düz WebGL2 ile ikinci bir bağlamdır. Bir bileşenin davranışa (klavye, odak, formlar, ARIA) ihtiyacı varsa, o UI SDK'dan gelir."
+        },
+        {
+          "en": "**Your DOM.** The glass is a canvas behind your own elements, so any router, any styling and your own markup keep working.",
+          "tr": "**Senin DOM'un.** Cam, senin öğelerinin arkasındaki bir tuvaldir; her router, her stil ve kendi işaretlemen çalışmaya devam eder."
+        },
+        {
+          "en": "**Free at rest.** The render loop runs only while a spring moves and stops completely when nothing does.",
+          "tr": "**Dururken bedava.** Çizim döngüsü yalnız bir yay hareket ederken çalışır, hiçbir şey kıpırdamıyorsa tamamen durur."
+        }
+      ]
+    },
+    {
+      "type": "h",
+      "text": {
+        "en": "Browser support",
+        "tr": "Tarayıcı desteği"
+      }
+    },
+    {
+      "type": "p",
+      "text": {
+        "en": "The glass needs WebGL2, which current desktop and mobile browsers have. Without it, or before the first frame, every component keeps its plain CSS look: never a blank box. With reduced motion the springs stand still and the badge text stops.",
+        "tr": "Cam WebGL2 ister; güncel masaüstü ve mobil tarayıcılarda vardır. Yoksa ya da ilk kare çizilene dek her bileşen sade CSS görünümünü korur: asla boş bir kutu değil. Hareketi azalt açıksa yaylar durur, rozetteki yazı akmaz."
+      }
+    },
+    {
+      "type": "h",
+      "text": {
+        "en": "The one rule",
+        "tr": "Tek kural"
+      }
+    },
+    {
+      "type": "p",
+      "text": {
+        "en": "Copy the files verbatim. The look lives in the exact shader constants and spring values. Customise through props and class names, never by editing the engine.",
+        "tr": "Dosyaları birebir kopyala. Görünüm gölgelendiricinin ve yayların tam değerlerinde yaşar. Özelleştirmeyi prop ve sınıf adlarıyla yap, motoru düzenleyerek değil."
+      }
+    }
+  ]
+}

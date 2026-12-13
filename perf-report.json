@@ -1,0 +1,98 @@
+{
+  "browser": "158.0.8127.0",
+  "renderer": "SwiftShader, cloud headless Chromium; not mobile hardware",
+  "reports": [
+    {
+      "app": "Vue",
+      "profile": "desktop",
+      "webgl2Contexts": 1,
+      "homePaintMs": [
+        384,
+        156,
+        156
+      ],
+      "homeCssJsTransferredBytes": [
+        0,
+        0,
+        0
+      ],
+      "drag": {
+        "samples": 34,
+        "medianMs": 33.3,
+        "p95Ms": 50,
+        "over33ms": 9
+      },
+      "idleWebglDrawsPer600ms": 0,
+      "errors": []
+    },
+    {
+      "app": "Vue",
+      "profile": "phone viewport",
+      "webgl2Contexts": 1,
+      "homePaintMs": [
+        172,
+        176,
+        204
+      ],
+      "homeCssJsTransferredBytes": [
+        0,
+        0,
+        0
+      ],
+      "drag": {
+        "samples": 24,
+        "medianMs": 16.7,
+        "p95Ms": 150,
+        "over33ms": 8
+      },
+      "idleWebglDrawsPer600ms": 0,
+      "errors": []
+    },
+    {
+      "app": "React (production)",
+      "profile": "desktop",
+      "webgl2Contexts": 1,
+      "homePaintMs": [
+        536,
+        196,
+        200
+      ],
+      "homeCssJsTransferredBytes": [
+        0,
+        0,
+        0
+      ],
+      "drag": {
+        "samples": 24,
+        "medianMs": 16.7,
+        "p95Ms": 183.3,
+        "over33ms": 7
+      },
+      "idleWebglDrawsPer600ms": 0,
+      "errors": []
+    },
+    {
+      "app": "React (production)",
+      "profile": "phone viewport",
+      "webgl2Contexts": 1,
+      "homePaintMs": [
+        168,
+        128,
+        140
+      ],
+      "homeCssJsTransferredBytes": [
+        0,
+        0,
+        0
+      ],
+      "drag": {
+        "samples": 24,
+        "medianMs": 16.7,
+        "p95Ms": 200,
+        "over33ms": 5
+      },
+      "idleWebglDrawsPer600ms": 0,
+      "errors": []
+    }
+  ]
+}

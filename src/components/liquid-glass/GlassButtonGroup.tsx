@@ -1,0 +1,85 @@
+import { cloneVNode, computed, defineComponent, inject, onScopeDispose, provide, shallowRef, type InjectionKey, type PropType, type Ref } from 'vue'
+import { ToolbarButton, ToolbarRoot, ToolbarSeparator } from 'reka-ui'
+import { GlassLayer, followGlass, type GlassMaterial } from './glass-layer'
+import { GlassSwap } from './GlassSwap'
+import { GlassPopupAnchor, GlassPopupContext } from './glass-popup'
+import type { GlassTempo } from './engine'
+type Size='sm'|'md'|'lg'
+const bodies={sm:{pad:'p-0.5',stacked:'rounded-[16px]'},md:{pad:'p-1',stacked:'rounded-[20px]'},lg:{pad:'p-1',stacked:'rounded-[24px]'}}
+const items={sm:'h-7 min-w-7 gap-1.5 px-3 text-[13px] [&_svg]:size-3.5',md:'h-8 min-w-8 gap-2 px-3.5 text-sm [&_svg]:size-4',lg:'h-10 min-w-10 gap-2 px-4.5 text-[15px] [&_svg]:size-[18px]'}
+const rules={sm:'h-3.5',md:'h-4',lg:'h-5'}
+const pads={sm:12,md:14,lg:18}
+const gaps={sm:6,md:8,lg:8}
+const STACKED={shadowOffset:.35,shadowSoftness:.35}
+const Context:InjectionKey<{size:Ref<Size>;vertical:Ref<boolean>;disabled:Ref<boolean>}>=Symbol('Glass toolbar')
+export const GlassButtonGroup=defineComponent({
+ name:'GlassButtonGroup',inheritAttrs:false,
+ props:{orientation:{type:String as PropType<'horizontal'|'vertical'>,default:'horizontal'},size:{type:String as PropType<Size>,default:'md'},
+   material:{type:String as PropType<GlassMaterial>,default:'tinted'},tint:Number,disabled:Boolean,loop:{type:Boolean,default:true},tempo:String as PropType<GlassTempo>},
+ setup(props,{slots,attrs}){
+  const parent=inject(Context,null),popup=inject(GlassPopupContext,null)
+  const size=computed(()=>props.size),vertical=computed(()=>props.orientation==='vertical'),disabled=computed(()=>props.disabled || parent?.disabled.value===true)
+  provide(Context,{size,vertical,disabled})
+  return ()=>{
+   const nodes=slots.default?.()??[]
+   const nested=nodes.some(node=>node.type===GlassButtonGroup)
+   const Frame=parent?'div':ToolbarRoot
+   const own=String(attrs.class??'')
+   const classes=['inline-flex shrink-0',vertical.value?'flex-col items-stretch':'items-center',
+     nested?'gap-2':bodies[size.value].pad,nested||/(^|\s)!?rounded-/.test(own)?'':vertical.value?bodies[size.value].stacked:'rounded-full',
+     !nested&&'font-semibold whitespace-nowrap select-none',
+     !nested&&props.material==='tinted'&&!/(^|\s)!?bg-/.test(own)&&'bg-white text-neutral-900',
+     !nested&&props.material==='clear'&&'border border-black/10 bg-white/60 text-neutral-900 shadow-sm backdrop-blur-md dark:border-white/15 dark:bg-white/10 dark:text-white',attrs.class]
+   return <Frame {...attrs} {...(parent ? {role:'group'} : {orientation:props.orientation,loop:props.loop})} data-glass-host={nested?undefined:''}
+      data-glass-tempo={props.tempo} data-glass-fill={popup&&props.material==='tinted'?'':undefined} class={classes}>
+     {!nested&&(popup?<GlassPopupAnchor popup={popup}/>:<GlassLayer material={props.material} tint={props.tint} optics={vertical.value?STACKED:undefined}/>)}
+     {nodes}
+   </Frame>
+  }
+ },
+})
+export const GlassButtonGroupItem=defineComponent({
+ name:'GlassButtonGroupItem',inheritAttrs:false,
+ props:{asChild:Boolean,reveal:String,disabled:Boolean,type:{type:String as PropType<'button'|'submit'|'reset'>,default:'button'}},
+ setup(props,{slots,attrs}){
+  const group=inject(Context,null),open=shallowRef(false)
+  let closing:ReturnType<typeof setTimeout> | undefined
+  onScopeDispose(()=>clearTimeout(closing))
+  function turn(e:Event,next:boolean,delay=0){
+   if(!(e.currentTarget instanceof HTMLElement))return
+   const el=e.currentTarget
+   clearTimeout(closing)
+   const go=()=>{open.value=next;followGlass(el.closest('[role="toolbar"]')??el)}
+   if(delay)closing=setTimeout(go,delay);else go()
+  }
+  return ()=>{
+   const Frame=group?ToolbarButton:'button',size=group?.size.value??'md',reading=!!props.reveal&&!props.asChild
+   const css=['inline-flex shrink-0 cursor-pointer items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-[#3291FF] disabled:pointer-events-none disabled:opacity-40 aria-disabled:pointer-events-none aria-disabled:opacity-40 [&_svg]:shrink-0',
+     items[size],reading&&'transition-[padding] duration-[320ms] ease-[cubic-bezier(0.4,0,0.6,1)] motion-reduce:transition-none',attrs.class]
+   const controls={...attrs,class:css,style:[attrs.style,reading?{'--glass-gap':gaps[size]+'px',paddingInline:`calc(${pads[size]}px * max(var(--glass-open,0), ${open.value?1:0}))`}:null],
+    'aria-label':typeof attrs['aria-label']==='string'?attrs['aria-label']:props.reveal,disabled:props.disabled||group?.disabled.value}
+   if(props.asChild){
+    const node=slots.default?.()[0]
+    if(!node)return null
+    return group?<ToolbarButton {...controls} asChild>{node}</ToolbarButton>:cloneVNode(node,controls)
+   }
+   const fingers=reading?{onPointerenter:(e:PointerEvent)=>turn(e,true),onPointerleave:(e:PointerEvent)=>turn(e,false,e.pointerType==='touch'?1200:0),
+    onFocus:(e:FocusEvent)=>{if((e.currentTarget as Element)?.matches(':focus-visible'))turn(e,true)},onBlur:(e:FocusEvent)=>turn(e,false)}:{}
+   return <Frame {...controls} {...fingers} type={props.type}>{reading?
+    <span class="inline-flex items-center">{slots.default?.()}<span aria-hidden="true" class="grid overflow-hidden transition-[grid-template-columns,opacity] duration-[320ms]" style={{gridTemplateColumns:open.value?'1fr':'0fr',opacity:open.value?1:0}}><span class="min-w-0"><span class="ps-[var(--glass-gap)]">{props.reveal}</span></span></span></span>
+     : <GlassSwap v-slots={slots}/>}</Frame>
+  }
+ },
+})
+export const GlassButtonGroupSeparator=defineComponent({
+ name:'GlassButtonGroupSeparator',
+ setup(){const group=inject(Context,null);return ()=>{
+  const v=group?.vertical.value??false
+  const css=['shrink-0 bg-current opacity-20',v?'mx-2.5 my-0.5 h-px':'mx-0.5 w-px '+rules[group?.size.value??'md']]
+  return group?<ToolbarSeparator class={css}/>:<span role="separator" aria-orientation={v?'horizontal':'vertical'} class={css}/>
+ }}
+})
+export const GlassButtonGroupText=defineComponent({
+ name:'GlassButtonGroupText',
+ setup(_,{slots}){const group=inject(Context,null);return ()=> <span class={['inline-flex shrink-0 items-center justify-center font-medium opacity-70',items[group?.size.value??'md']]}>{slots.default?.()}</span>}
+})

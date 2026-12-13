@@ -1,0 +1,202 @@
+[
+  {
+    "slug": "introduction",
+    "title": {
+      "en": "Introduction",
+      "tr": "Giriş"
+    },
+    "group": "start"
+  },
+  {
+    "slug": "installation",
+    "title": {
+      "en": "Installation",
+      "tr": "Kurulum"
+    },
+    "group": "start"
+  },
+  {
+    "slug": "layout",
+    "title": {
+      "en": "Building a screen",
+      "tr": "Ekran kurmak"
+    },
+    "group": "start"
+  },
+  {
+    "slug": "ai",
+    "title": {
+      "en": "For AI agents",
+      "tr": "Yapay zekâ ajanları için"
+    },
+    "group": "start"
+  },
+  {
+    "slug": "button",
+    "title": {
+      "en": "Button",
+      "tr": "Button"
+    },
+    "group": "components"
+  },
+  {
+    "slug": "action-button",
+    "title": {
+      "en": "Action Button",
+      "tr": "Action Button"
+    },
+    "group": "components"
+  },
+  {
+    "slug": "tabs",
+    "title": {
+      "en": "Tabs",
+      "tr": "Tabs"
+    },
+    "group": "components"
+  },
+  {
+    "slug": "badge",
+    "title": {
+      "en": "Badge",
+      "tr": "Badge"
+    },
+    "group": "components"
+  },
+  {
+    "slug": "slide-to-confirm",
+    "title": {
+      "en": "Slide to Confirm",
+      "tr": "Slide to Confirm"
+    },
+    "group": "components"
+  },
+  {
+    "slug": "card",
+    "title": {
+      "en": "Card",
+      "tr": "Card"
+    },
+    "group": "components"
+  },
+  {
+    "slug": "slider",
+    "title": {
+      "en": "Slider",
+      "tr": "Slider"
+    },
+    "group": "components"
+  },
+  {
+    "slug": "switch",
+    "title": {
+      "en": "Switch",
+      "tr": "Switch"
+    },
+    "group": "components"
+  },
+  {
+    "slug": "checkbox",
+    "title": {
+      "en": "Checkbox",
+      "tr": "Checkbox"
+    },
+    "group": "components"
+  },
+  {
+    "slug": "select",
+    "title": {
+      "en": "Select",
+      "tr": "Select"
+    },
+    "group": "components"
+  },
+  {
+    "slug": "button-group",
+    "title": {
+      "en": "Button Group",
+      "tr": "Button Group"
+    },
+    "group": "components"
+  },
+  {
+    "slug": "dropdown-menu",
+    "title": {
+      "en": "Dropdown Menu",
+      "tr": "Dropdown Menu"
+    },
+    "group": "components"
+  },
+  {
+    "slug": "popover",
+    "title": {
+      "en": "Popover",
+      "tr": "Popover"
+    },
+    "group": "components"
+  },
+  {
+    "slug": "menu",
+    "title": {
+      "en": "Menu",
+      "tr": "Menu"
+    },
+    "group": "components"
+  },
+  {
+    "slug": "search",
+    "title": {
+      "en": "Search",
+      "tr": "Search"
+    },
+    "group": "components"
+  },
+  {
+    "slug": "input",
+    "title": {
+      "en": "Input",
+      "tr": "Input"
+    },
+    "group": "components"
+  },
+  {
+    "slug": "dialog",
+    "title": {
+      "en": "Dialog",
+      "tr": "Dialog"
+    },
+    "group": "components"
+  },
+  {
+    "slug": "accordion",
+    "title": {
+      "en": "Accordion",
+      "tr": "Accordion"
+    },
+    "group": "components"
+  },
+  {
+    "slug": "toast",
+    "title": {
+      "en": "Toast",
+      "tr": "Toast"
+    },
+    "group": "components"
+  },
+  {
+    "slug": "date-reel",
+    "title": {
+      "en": "Date Reel",
+      "tr": "Date Reel"
+    },
+    "group": "components"
+  },
+  {
+    "slug": "sweep",
+    "title": {
+      "en": "Sweep",
+      "tr": "Sweep"
+    },
+    "group": "components"
+  }
+]
