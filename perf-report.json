@@ -7,19 +7,19 @@
       "profile": "desktop",
       "webgl2Contexts": 1,
       "homePaintMs": [
-        384,
-        156,
-        156
+        420,
+        100,
+        140
       ],
-      "homeCssJsTransferredBytes": [
-        0,
-        0,
-        0
-      ],
+      "entry": {
+        "htmlRawBytes": 21225,
+        "entryCssJsGzipBytes": 157069,
+        "scope": "Direct HTML references only; runtime-loaded chunks excluded"
+      },
       "drag": {
-        "samples": 34,
+        "samples": 21,
         "medianMs": 33.3,
-        "p95Ms": 50,
+        "p95Ms": 100.1,
         "over33ms": 9
       },
       "idleWebglDrawsPer600ms": 0,
@@ -30,20 +30,20 @@
       "profile": "phone viewport",
       "webgl2Contexts": 1,
       "homePaintMs": [
-        172,
-        176,
-        204
+        296,
+        180,
+        124
       ],
-      "homeCssJsTransferredBytes": [
-        0,
-        0,
-        0
-      ],
+      "entry": {
+        "htmlRawBytes": 21225,
+        "entryCssJsGzipBytes": 157069,
+        "scope": "Direct HTML references only; runtime-loaded chunks excluded"
+      },
       "drag": {
-        "samples": 24,
+        "samples": 23,
         "medianMs": 16.7,
         "p95Ms": 150,
-        "over33ms": 8
+        "over33ms": 4
       },
       "idleWebglDrawsPer600ms": 0,
       "errors": []
@@ -53,20 +53,20 @@
       "profile": "desktop",
       "webgl2Contexts": 1,
       "homePaintMs": [
-        536,
-        196,
-        200
+        592,
+        192,
+        284
       ],
-      "homeCssJsTransferredBytes": [
-        0,
-        0,
-        0
-      ],
+      "entry": {
+        "htmlRawBytes": 85200,
+        "entryCssJsGzipBytes": 572959,
+        "scope": "Direct HTML references only; runtime-loaded chunks excluded"
+      },
       "drag": {
-        "samples": 24,
+        "samples": 28,
         "medianMs": 16.7,
-        "p95Ms": 183.3,
-        "over33ms": 7
+        "p95Ms": 83.4,
+        "over33ms": 5
       },
       "idleWebglDrawsPer600ms": 0,
       "errors": []
@@ -76,20 +76,20 @@
       "profile": "phone viewport",
       "webgl2Contexts": 1,
       "homePaintMs": [
-        168,
-        128,
+        124,
+        136,
         140
       ],
-      "homeCssJsTransferredBytes": [
-        0,
-        0,
-        0
-      ],
+      "entry": {
+        "htmlRawBytes": 85200,
+        "entryCssJsGzipBytes": 572959,
+        "scope": "Direct HTML references only; runtime-loaded chunks excluded"
+      },
       "drag": {
-        "samples": 24,
-        "medianMs": 16.7,
-        "p95Ms": 200,
-        "over33ms": 5
+        "samples": 16,
+        "medianMs": 33.3,
+        "p95Ms": 250,
+        "over33ms": 7
       },
       "idleWebglDrawsPer600ms": 0,
       "errors": []

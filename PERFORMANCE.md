@@ -13,3 +13,19 @@
 Run `npm run build && npm run perf`. For side-by-side production comparisons, build the upstream original in `../liquid-glass-react`, then run `COMPARE_ORIGINAL=1 npm run perf`. The runner records first contentful paint, animation frame intervals on a representative slide gesture, uncaught page errors, and WebGL draw calls for a stationary segment. See `perf-report.json`.
 
 These are cloud headless Chromium results with SwiftShader, not measurements from a phone or hardware GPU. A mobile-sized viewport checks responsive and higher-pixel-density rendering rather than reproducing mobile hardware. Compare raw samples, not just one number, and validate gesture feel on actual Android and iOS devices before treating performance as production-ready.
+
+
+## Recorded comparison
+
+Three local page loads per variant; medians shown. The drag test is one automated representative gesture per viewport, so tail times are descriptive and not a statistical guarantee.
+
+| Production metric | Vue | Upstream React |
+| --- | ---: | ---: |
+| Direct initial HTML-referenced JS/CSS, gzip | 153 KiB | 560 KiB |
+| Desktop FCP, median | 140 ms | 284 ms |
+| Phone-sized viewport FCP, median | 180 ms | 136 ms |
+| Desktop slide frame interval, P95 | 100.1 ms | 83.4 ms |
+| Phone-sized slide frame interval, P95 | 150 ms | 250 ms |
+| Stationary WebGL draws in 600 ms on button page | 0 | 0 |
+
+The entry-size count excludes runtime-discovered chunks. The results are mixed: the Vue entry is smaller, but it did not reliably match desktop gesture timing or the phone-sized FCP in this sample. Neither build sustained 60 fps on this software renderer during the tested slides; hardware testing is still needed. The stationary condition applies to a still scene, not a deliberately moving backdrop or flowing badge.
