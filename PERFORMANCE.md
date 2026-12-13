@@ -29,3 +29,7 @@ Three local page loads per variant; medians shown. The drag test is one automate
 | Stationary WebGL draws in 600 ms on button page | 0 | 0 |
 
 The entry-size count excludes runtime-discovered chunks. The results are mixed: the Vue entry is smaller, but it did not reliably match desktop gesture timing or the phone-sized FCP in this sample. Neither build sustained 60 fps on this software renderer during the tested slides; hardware testing is still needed. The stationary condition applies to a still scene, not a deliberately moving backdrop or flowing badge.
+
+## Dense demo behavior
+
+The first cloud software-GPU stress pass (see `perf-demo-before-budget.json`) showed very long frame gaps with every visible glass surface active. The final demo therefore defaults to a rendering budget: at 30-card density it selects two sufficiently visible cards for WebGL, uses live backdrop capture for the lead card, and gives the remaining cards a CSS glass fallback. The live backdrop and its capture stop when the scene is offscreen. **Full glass** is available as an explicit stress mode. The standalone browser test verifies both the low canvas count in the budgeted mode and that full mode actually enables the full scene. An improvement in draw workload is not equivalent to a real-device frame-rate promise.
