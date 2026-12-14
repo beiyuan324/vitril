@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, shallowRef, useId } from 'vue'
+import { computed, shallowRef, useId, type HTMLAttributes } from 'vue'
 import { SelectContent, SelectItem, SelectItemText, SelectPortal, SelectRoot, SelectTrigger, SelectValue, SelectViewport } from 'reka-ui'
 import type { GlassTempo } from './engine'
 import { GlassPopupAnchor, GlassPopupSurface, useGlassPopup, usePopupPresence } from './glass-popup'
@@ -7,7 +7,7 @@ import { GlassPopupAnchor, GlassPopupSurface, useGlassPopup, usePopupPresence } 
 const model = defineModel<string|null>()
 const props = defineProps<{
  label:string; options:{value:string;label:string;disabled?:boolean}[]; defaultValue?:string;
- placeholder?:string;disabled?:boolean;name?:string;tempo?:GlassTempo
+ placeholder?:string;disabled?:boolean;name?:string;tempo?:GlassTempo;class?:HTMLAttributes['class']
 }>()
 const open = shallowRef(false)
 const {present,state} = usePopupPresence(open)
@@ -17,7 +17,7 @@ const chosen=computed(()=>props.options.find(x=>x.value===(model.value??props.de
 </script>
 <template>
   <SelectRoot :model-value="model ?? undefined" :default-value="defaultValue" :disabled="disabled" :name="name" v-model:open="open" @update:model-value="model=typeof $event==='string' ? $event : null">
-    <div class="flex w-64 flex-col gap-2">
+    <div class="flex w-64 max-w-full flex-col gap-2" :class="props.class">
       <span :id="id" class="text-sm font-medium text-neutral-900 dark:text-white">{{label}}</span>
       <SelectTrigger :aria-labelledby="id" data-glass-host class="flex h-12 w-full cursor-pointer items-center justify-between rounded-full border border-black/10 bg-white/60 pr-4 pl-5 text-[15px] font-medium text-neutral-900 outline-none select-none focus-visible:ring-2 focus-visible:ring-[#3291FF] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/15 dark:bg-white/10 dark:text-white data-[glass-tone=dark]:text-white data-[glass-tone=light]:text-neutral-900">
         <GlassPopupAnchor :popup="popup" />

@@ -67,7 +67,12 @@ async function doSweep(){
  const change=async()=>{changing.value=!changing.value;await nextTick()}
  if(!control||!sweepPage({ ...sweepFrom(control,'center'), colors:changing.value?['#1e5584','#11828a','#2aada3','#f9d395']:['#49378a','#9756a8','#e96c85','#f7b778'],work:latency(450),change}))await change()
 }
-function validate(){invalid.value=!title.value.trim();say(invalid.value?'Validation failed':'Form valid')}
+function validate(event:Event){
+ // Native validation fires again on every attempt, even when invalid is already true.
+ invalid.value=event.type==='invalid'
+ if(invalid.value && event.target instanceof HTMLInputElement) event.target.focus()
+ say(invalid.value?'Validation failed':'Form valid')
+}
 onMounted(()=>{
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
  motion.value=!reduced
@@ -137,7 +142,8 @@ onScopeDispose(()=>{toaster.clear();setGlassTempo('default')})
      <GlassCard class="demo-cell">
        <h3>输入、搜索和选择</h3>
        <form class="mt-4 grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4" @submit.prevent="validate">
-        <GlassInput v-model="title" class="w-full min-w-0" aria-label="项目标题" placeholder="输入项目标题" :invalid="invalid" error="项目标题不能为空" @update:model-value="invalid=false" />
+        <GlassInput v-model="title" class="w-full min-w-0" aria-label="项目标题" placeholder="输入项目标题" required pattern=".*\S.*"
+          :invalid="invalid" error="项目标题不能为空" @invalid.prevent="validate" @update:model-value="invalid=invalid && !$event.trim()" />
         <GlassButton size="sm" type="submit" class="justify-self-start">验证</GlassButton>
        </form>
        <GlassSearch class="mt-4" :layers="layers" label="联想搜索" placeholder="试试 Ada 或 Tokyo" :layers-after="600" :on-action="item=>say(item.label)" />

@@ -8,6 +8,9 @@ const props=withDefaults(defineProps<{size?:'sm'|'md'|'lg';clearable?:boolean;cl
   {size:'md',clearable:true,clearLabel:'Clear',shake:true,material:'clear',tint:.74,blur:3.5,hideAfter:2000})
 const host=shallowRef<HTMLDivElement>(), input=shallowRef<HTMLInputElement>(), errorShown=shallowRef(false)
 const errorId=useId()
+// Auto-hide the floating pill without losing a controlled field's invalid reason.
+const describeError=computed(()=>Boolean(props.error && (props.invalid || errorShown.value)))
+function describedBy(){return [attrs['aria-describedby'],describeError.value && errorId].filter(Boolean).join(' ') || undefined}
 const sizes={sm:{h:32,pad:12,txt:'text-[16px] sm:text-[13px]',ico:'[&_svg]:size-3.5'},md:{h:40,pad:16,txt:'text-[16px] sm:text-sm',ico:'[&_svg]:size-4'},lg:{h:48,pad:18,txt:'text-[16px]',ico:'[&_svg]:size-[18px]'}}
 const styleSize=computed(()=>sizes[props.size])
 const optics=computed<GlassOptics>(()=>({outlineColor:'#000000',outlineAlpha:.13,outlineWidth:.85,inner:.25,reflection:.25,caustic:.25,rim:.75,mirror:.25,saturation:2,shadow:1.74,shadowSoftness:4.17,shadowOffset:1.82,shadowFlush:true,...props.optics}))
@@ -37,7 +40,7 @@ function forwarded(){const {class:_,style:__, ...rest}=attrs;return rest}
       !/(^|\s)!?(w-|max-w-full)/.test(String(attrs.class ?? '')) && 'w-72 max-w-full',material==='clear' && fallback,attrs.class]">
     <GlassLayer :material="material" :tint="tint" :blur="blur" :swell="false" :droplet="clearable ? (out ? 'apart' : 'merged') : 'none'" :optics="optics" />
     <span v-if="$slots.start" class="flex shrink-0 items-center whitespace-nowrap opacity-60 select-none"><slot name="start" /></span>
-    <input v-bind="forwarded()" ref="input" v-model="model" :aria-invalid="invalid || undefined" :aria-describedby="error ? errorId : attrs['aria-describedby'] as string" :disabled="disabled" :readonly="readOnly"
+    <input v-bind="forwarded()" ref="input" v-model="model" :aria-invalid="invalid || undefined" :aria-describedby="describedBy()" :disabled="disabled" :readonly="readOnly"
       :class="['h-full min-w-0 flex-1 bg-transparent font-medium outline-none placeholder:font-normal placeholder:text-current/50 disabled:cursor-not-allowed',inputClass]" @invalid="showInvalid" />
     <span v-if="$slots.end" class="flex shrink-0 items-center whitespace-nowrap opacity-60 select-none"><slot name="end" /></span>
     <template v-if="clearable">
@@ -49,7 +52,7 @@ function forwarded(){const {class:_,style:__, ...rest}=attrs;return rest}
         </span>
       </button>
     </template>
-    <span v-if="error" :id="errorId" class="sr-only" role="status">{{errorShown ? error : ''}}</span>
+    <span v-if="error" :id="errorId" class="sr-only" role="status">{{describeError ? error : ''}}</span>
     <Transition name="glass-input-error"><span v-if="errorShown && error" aria-hidden="true" class="absolute left-1/2 top-[calc(100%+8px)] -translate-x-1/2 whitespace-nowrap rounded-full bg-neutral-950 px-3 py-1.5 text-xs font-medium text-white">{{error}}</span></Transition>
   </div>
 </template>
