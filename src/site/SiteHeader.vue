@@ -26,7 +26,7 @@ const small='grid size-9 shrink-0 place-items-center rounded-lg text-muted-foreg
 <template>
  <!-- The demo has its own sticky chapter bar. Let it replace this header
       rather than cover its links with a second top:0 stacking context. -->
- <header :class="[route.name==='demo'?'relative':'sticky top-0','z-40 h-16 border-b border-rail',home?'':'bg-background']">
+ <header :class="[route.name==='demo'?'relative':'sticky top-0','z-40 h-16 border-b border-rail bg-background']">
   <div class="relative mx-auto flex h-full w-[calc(100%-2rem)] max-w-[1320px] sm:w-[calc(100%-3rem)] items-center justify-between gap-2 border-x border-rail px-3 sm:px-5">
    <Rivets :at="['bl','br']"/>
    <div class="relative flex h-11 shrink-0 items-center">
@@ -38,7 +38,8 @@ const small='grid size-9 shrink-0 place-items-center rounded-lg text-muted-foreg
      <NavigationMenuItem value="docs">
       <NavigationMenuTrigger :class="link">{{t.nav.docs}} <span aria-hidden="true" class="opacity-50">⌄</span></NavigationMenuTrigger>
       <!-- One panel needs no shared viewport or its global scroll/resize observers. -->
-      <NavigationMenuContent class="absolute top-full left-1/2 mt-0.5 -translate-x-1/2 overflow-hidden rounded-2xl border border-border bg-background p-2 shadow-xl">
+      <NavigationMenuContent class="absolute top-full left-1/2 mt-0.5 -translate-x-1/2 overflow-x-hidden overflow-y-auto overscroll-contain scroll-py-2 rounded-2xl border border-border bg-background p-2 shadow-xl"
+       :class="home?'max-h-[calc(100dvh-4rem-var(--band))]':'max-h-[calc(100dvh-4rem)]'">
        <div class="w-[min(520px,calc(100vw-2rem))]">
         <ul class="flex flex-col gap-0.5">
          <li v-for="item in start" :key="item.slug"><NavigationMenuLink as-child>

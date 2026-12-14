@@ -19,6 +19,44 @@ try {
   await document.fonts.ready
   await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
  })
+ async function checkNavigation(locale){
+  await page.setViewportSize({width:320,height:568})
+  await page.goto(origin+locale+'/')
+  const header=page.locator('#app[data-vue-ready=true] header').first()
+  await header.waitFor()
+  await page.evaluate(()=>window.scrollTo({top:280,behavior:'instant'}))
+  await settle()
+  if(!await header.evaluate(el=>Math.abs(el.getBoundingClientRect().top)<1 &&
+   getComputedStyle(el).backgroundColor===getComputedStyle(el.parentElement).backgroundColor))
+   failures.push(locale+'/ sticky navigation does not cover underlying text')
+  await page.setViewportSize({width:1024,height:240})
+  const trigger=header.locator('nav button').first()
+  const links=header.locator('nav li ul a')
+  for(const top of [0,280]){
+   await page.evaluate(y=>window.scrollTo({top:y,behavior:'instant'}),top)
+   await settle()
+   await trigger.press('Enter')
+   await links.first().waitFor()
+   await trigger.press('ArrowDown')
+   await links.first().and(page.locator(':focus')).waitFor()
+   const count=await links.count()
+   assert(count>1)
+   for(let i=0;i<count;i++){
+    if(i)await page.keyboard.press('Tab')
+    await settle()
+    const visible=await links.nth(i).evaluate(el=>{
+     const r=el.getBoundingClientRect()
+     return el.matches(':focus-visible')&&r.top>=2&&r.bottom<=innerHeight-2&&
+      el.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2))
+    })
+    if(!visible)failures.push(locale+'/ short desktop menu hides focused link '+i+' at scroll '+top)
+   }
+   await page.keyboard.press('Escape')
+   await links.first().waitFor({state:'hidden'})
+   if(!await trigger.evaluate(el=>document.activeElement===el))failures.push(locale+'/ menu lost trigger focus')
+  }
+ }
+
  // Decorative grids intentionally extend beyond a stage. Check the actual
  // controls, labels and expanded content against the clipping rectangle.
  async function check(label){
@@ -47,6 +85,7 @@ try {
  }
  for(const [locale,theme] of [['','light'],['/tr','dark']]){
   await page.emulateMedia({colorScheme:theme})
+  await checkNavigation(locale)
   for(const slug of examples){
    const path=locale+'/docs/'+slug
    await page.setViewportSize({width:320,height:568})
@@ -84,7 +123,7 @@ try {
   }
  }
  assert.deepEqual(failures,[])
- console.log('PASS: '+examples.length+' docs examples at '+viewports.length+' sizes in EN/light and TR/dark, including keyboard focus and expanded states')
+ console.log('PASS: '+examples.length+' docs examples at '+viewports.length+' sizes in EN/light and TR/dark, including short-screen navigation, keyboard focus and expanded states')
 } finally {
  await browser?.close()
  await server.close()
