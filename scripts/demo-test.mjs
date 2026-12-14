@@ -221,6 +221,22 @@ try{
   const b=button.getBoundingClientRect(),card=button.closest('[data-scene-card]').getBoundingClientRect()
   return b.left>=card.left && b.right<=card.right
  }),true,'Last card button must remain within its card')
+ // At 393px/DPR2, the top gutter overlaps a hidden Layer 23 when fully
+ // scrolled. Use a native mouse click, not a locator that reveals the card.
+ await mobile.setViewportSize({width:393,height:852})
+ const gutter=await narrowBox.evaluate(async box=>{
+  box.scrollIntoView({block:'center',behavior:'instant'})
+  box.scrollTo({top:box.scrollHeight,behavior:'instant'})
+  await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)))
+  const hidden=box.querySelector('[data-scene-card="23"] button').getBoundingClientRect()
+  const x=hidden.left+3,y=box.getBoundingClientRect().top-1
+  return {x,y,overCard:y>hidden.top&&y<hidden.bottom&&x<hidden.right}
+ })
+ assert.ok(gutter.overCard,'The gutter probe must overlap the clipped card')
+ await mobile.mouse.click(gutter.x,gutter.y)
+ assert.equal(await mobile.locator('footer output').innerText(),'Layer 30','Gutter clicks cannot activate hidden cards')
+ await narrowStress.getByRole('button',{name:'Layer 29',exact:true}).tap()
+ await mobile.locator('footer output').getByText('Layer 29',{exact:true}).waitFor()
  // Use a fresh page so a preceding PageDown/native smooth scroll cannot
  // interfere with positioning the focus-obscuration fixture.
  const keyboard=await browser.newPage({viewport:{width:1280,height:850},reducedMotion:'no-preference'})
