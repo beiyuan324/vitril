@@ -95,24 +95,6 @@ try{
  })
  assert.ok((await stickyBar.boundingBox()).height>0,'Tabs remain visible at the top while the cards scroll')
  await scrollBox.evaluate(box=>box.scrollTop=0)
- // Put a previously visible button directly behind the sticky tabs. Tabbing
- // back from the next button must reveal it instead of leaving focus obscured.
- const firstLayer=stress.getByRole('button',{name:'Layer 1',exact:true})
- const secondLayer=stress.getByRole('button',{name:'Layer 2',exact:true})
- await secondLayer.focus()
- await scrollBox.evaluate(box=>{
-  const first=box.querySelector('[data-scene-card="1"] button')
-  box.scrollTop+=first.getBoundingClientRect().top-box.getBoundingClientRect().top-12
- })
- await p.keyboard.press('Shift+Tab')
- assert.equal(await firstLayer.evaluate(button=>document.activeElement===button),true)
- await p.waitForFunction(()=>{
-  const bar=document.querySelector('[data-stress-tabs-bar]')
-  const active=document.activeElement
-  if(!active?.closest('[data-scene-card="1"]'))return false
-  return active.getBoundingClientRect().top>=bar.getBoundingClientRect().bottom+2
- },null,{timeout:3000})
- await scrollBox.evaluate(box=>box.scrollTop=0)
  await scrollBox.hover()
  await p.mouse.wheel(0,300)
  await p.waitForFunction(()=>document.querySelector('[aria-label="渲染压力滚动区"]').scrollTop>0)
@@ -158,5 +140,32 @@ try{
   const b=button.getBoundingClientRect(),card=button.closest('[data-scene-card]').getBoundingClientRect()
   return b.left>=card.left && b.right<=card.right
  }),true,'Last card button must remain within its card')
+ // Use a fresh page so a preceding PageDown/native smooth scroll cannot
+ // interfere with positioning the focus-obscuration fixture.
+ const keyboard=await browser.newPage({viewport:{width:1280,height:850},reducedMotion:'reduce'})
+ await keyboard.goto(origin+'/demo',{waitUntil:'domcontentloaded'})
+ const keyboardScene=keyboard.locator('[data-showcase-scene]')
+ await keyboardScene.getByRole('button',{name:'密度：8',exact:true}).click()
+ const keyboardPane=keyboardScene.getByRole('region',{name:'渲染压力滚动区'})
+ await keyboardPane.scrollIntoViewIfNeeded()
+ const firstLayer=keyboardScene.getByRole('button',{name:'Layer 1',exact:true})
+ const secondLayer=keyboardScene.getByRole('button',{name:'Layer 2',exact:true})
+ await secondLayer.evaluate(button=>button.focus({preventScroll:true}))
+ const obstructed=await keyboardPane.evaluate(box=>{
+  const first=box.querySelector('[data-scene-card="1"] button')
+  const bar=box.querySelector('[data-stress-tabs-bar]')
+  box.scrollTo({top:box.scrollTop+first.getBoundingClientRect().top-box.getBoundingClientRect().top-20,behavior:'instant'})
+  return first.getBoundingClientRect().top<bar.getBoundingClientRect().bottom
+ })
+ assert.equal(obstructed,true,'Test setup must put the first card behind the sticky tabs')
+ await keyboard.keyboard.press('Shift+Tab')
+ assert.equal(await firstLayer.evaluate(button=>document.activeElement===button),true)
+ await keyboard.waitForFunction(()=>{
+  const bar=document.querySelector('[data-stress-tabs-bar]')
+  const active=document.activeElement
+  if(!active?.closest('[data-scene-card="1"]'))return false
+  return active.getBoundingClientRect().top>=bar.getBoundingClientRect().bottom+2
+ },null,{timeout:3000})
+ await keyboard.close()
  console.log('PASS: demo desktop + phone viewport; async, keyboard, form, select, nested modal, submenu, accordion, date reel, carousel, keyboard/wheel scrolling, 30-card scene at 320 px dark, sweep')
 }finally{await browser?.close();server.kill()}

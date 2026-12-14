@@ -22,10 +22,13 @@ function revealFocusedCard(event:FocusEvent) {
  const scroller=event.currentTarget
  if(!(button instanceof HTMLButtonElement)||!(scroller instanceof HTMLElement)||
     !button.matches(':focus-visible')||!button.closest('[data-scene-card]')||!stickyTabs.value)return
- const overlap=stickyTabs.value.getBoundingClientRect().bottom+4-button.getBoundingClientRect().top
- // Focus may be in the scrollport but still hidden behind its sticky header.
- // Only adjust on keyboard focus, never from scroll or pointer events.
- if(overlap>0)scroller.scrollTo({top:scroller.scrollTop-Math.ceil(overlap),behavior:'instant'})
+ // Finish the browser's own focus scrolling first. Then correct cases where
+ // focus sits inside the scrollport but behind the sticky header.
+ requestAnimationFrame(()=>{
+  if(document.activeElement!==button||!stickyTabs.value)return
+  const overlap=stickyTabs.value.getBoundingClientRect().bottom+4-button.getBoundingClientRect().top
+  if(overlap>0)scroller.scrollTo({top:scroller.scrollTop-Math.ceil(overlap),behavior:'instant'})
+ })
 }
 
 </script>
