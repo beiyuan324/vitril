@@ -13,6 +13,7 @@ try{
  const errors=[]
  page.on('pageerror',e=>errors.push(e.message))
  await page.goto(url+'/demo')
+ await page.locator('#app[data-vue-ready="true"]').waitFor()
  const list=page.locator('[data-glass-accordion]').first()
  const one=list.getByRole('button',{name:'外观',exact:true})
  await one.press('Enter')
@@ -27,6 +28,7 @@ try{
  await list.getByRole('region',{name:'通知',exact:true}).waitFor({state:'hidden'})
  assert.equal(await page.evaluate(()=>document.activeElement?.textContent?.trim()),'通知')
  await page.goto(url+'/docs/accordion')
+ await page.locator('#app[data-vue-ready="true"]').waitFor()
  const tile=page.locator('[data-glass-accordion][data-variant=tiles]').first()
  const first=tile.getByRole('button',{name:'Appearance',exact:true})
  const second=tile.getByRole('button',{name:'Notifications',exact:true})
@@ -43,6 +45,7 @@ try{
  const animated=await browser.newPage({viewport:{width:1000,height:1000},reducedMotion:'no-preference'})
  await animated.route('**/*',r=>r.request().url().startsWith(url)?r.continue():r.abort())
  await animated.goto(url+'/docs/accordion')
+ await animated.locator('#app[data-vue-ready="true"]').waitFor()
  const pills=animated.locator('[data-glass-accordion][data-variant=pills]').first()
  const host=pills.locator('[data-glass-accordion-item]').first()
  await host.getByRole('button').waitFor()
