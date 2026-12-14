@@ -172,5 +172,22 @@ try{
   return active.getBoundingClientRect().top>=bar.getBoundingClientRect().bottom+2
  },null,{timeout:3000})
  await keyboard.close()
+ const linked=await browser.newPage({viewport:{width:393,height:852},reducedMotion:'reduce'})
+ await linked.goto(origin+'/demo#layers',{waitUntil:'domcontentloaded'})
+ await linked.locator('#app[data-vue-ready="true"]').waitFor()
+ const chapterNav=linked.getByRole('navigation',{name:'演示章节',exact:true})
+ const expectChapter=id=>chapterNav.locator(`a[href="#${id}"][aria-current="location"]`).waitFor({timeout:5000})
+ await expectChapter('layers')
+ await chapterNav.getByRole('link',{name:'表单和手势',exact:true}).click()
+ await linked.waitForURL('**/demo#forms')
+ await expectChapter('forms')
+ await linked.goBack()
+ await linked.waitForURL('**/demo#layers')
+ await expectChapter('layers')
+ await linked.goForward()
+ await linked.waitForURL('**/demo#forms')
+ await expectChapter('forms')
+ await linked.close()
+
  console.log('PASS: demo desktop + phone viewport; async, keyboard, form, select, nested modal, submenu, accordion, date reel, carousel, keyboard/wheel scrolling, 30-card scene at 320 px dark, sweep')
 }finally{await browser?.close();server.kill()}

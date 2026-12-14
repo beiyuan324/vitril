@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, onScopeDispose, shallowRef } from 'vue'
+import { computed, nextTick, onMounted, onScopeDispose, onUnmounted, shallowRef } from 'vue'
 import {
  GlassActionButton, GlassAccordion, GlassBadge, GlassButton, GlassButtonGroup, GlassButtonGroupItem, GlassButtonGroupSeparator, GlassButtonGroupText,
  GlassCard, GlassCarousel, GlassCounter, GlassDateReel, GlassDialog, GlassDropdownMenu, GlassInput, GlassMenu, GlassPopover,
@@ -11,6 +11,10 @@ import type { GlassMenuEntry } from '../components/liquid-glass/GlassMenu.vue'
 import { setGlassTempo } from '../components/liquid-glass/engine'
 const nav=[['core','基础组件'],['forms','表单和手势'],['layers','浮层和内容'],['stress','渲染压力场景']]
 const section=shallowRef('core')
+function syncChapter(){
+ const id=window.location.hash.slice(1)
+ section.value=nav.some(([chapter])=>chapter===id)?id:'core'
+}
 const saved=shallowRef(false), brightness=shallowRef(46), online=shallowRef(true), alerts=shallowRef(true)
 const view=shallowRef('week'), role=shallowRef<string|null>('editor'), title=shallowRef('Liquid Glass'), invalid=shallowRef(false)
 const date=shallowRef('2026-12-14T09:30'), slide=shallowRef(0), accordion=shallowRef<string>()
@@ -67,7 +71,10 @@ function validate(){invalid.value=!title.value.trim();say(invalid.value?'Validat
 onMounted(()=>{
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
  motion.value=!reduced
+ syncChapter()
+ window.addEventListener('hashchange',syncChapter)
 })
+onUnmounted(()=>window.removeEventListener('hashchange',syncChapter))
 onScopeDispose(()=>{toaster.clear();setGlassTempo('default')})
 </script>
 <template>
@@ -87,7 +94,7 @@ onScopeDispose(()=>{toaster.clear();setGlassTempo('default')})
    </div>
   </header>
   <nav aria-label="演示章节" class="sticky top-0 z-20 flex flex-wrap justify-center gap-x-5 gap-y-2 border-b border-border bg-background px-4 py-3 text-sm">
-   <a v-for="[id,label] in nav" :key="id" :href="'#'+id" :aria-current="section===id?'location':undefined" :class="section===id?'font-semibold text-foreground':'text-muted-foreground'" @click="section=id">{{label}}</a>
+   <a v-for="[id,label] in nav" :key="id" :href="'#'+id" :aria-current="section===id?'location':undefined" :class="section===id?'font-semibold text-foreground':'text-muted-foreground'">{{label}}</a>
   </nav>
   <div class="space-y-16 p-5 sm:p-10">
    <section id="core" class="demo-lazy scroll-mt-20">
