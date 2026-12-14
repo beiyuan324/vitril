@@ -6,6 +6,7 @@ import {
  GlassSearch, GlassSelect, GlassSlideToConfirm, GlassTabs, GlassToaster, Checkbox, RangeSlider, Switch, createToaster, sweepFrom, sweepPage,
 } from '../components/liquid-glass'
 import DemoStress from './DemoStress.vue'
+import { useTheme } from './theme'
 import type { GlassMenuEntry } from '../components/liquid-glass/GlassMenu.vue'
 import { setGlassTempo } from '../components/liquid-glass/engine'
 const nav=[['core','基础组件'],['forms','表单和手势'],['layers','浮层和内容'],['stress','渲染压力场景']]
@@ -13,7 +14,9 @@ const section=shallowRef('core')
 const saved=shallowRef(false), brightness=shallowRef(46), online=shallowRef(true), alerts=shallowRef(true)
 const view=shallowRef('week'), role=shallowRef<string|null>('editor'), title=shallowRef('Liquid Glass'), invalid=shallowRef(false)
 const date=shallowRef('2026-12-14T09:30'), slide=shallowRef(0), accordion=shallowRef<string>()
-const message=shallowRef('就绪'), dark=shallowRef(false), motion=shallowRef(true), quick=shallowRef(false)
+const message=shallowRef('就绪'), motion=shallowRef(true), quick=shallowRef(false)
+const [theme,setTheme]=useTheme()
+const dark=computed(()=>theme.value==='dark')
 
 const changing=shallowRef(false), sweepControl=shallowRef<HTMLElement>(), opened=shallowRef(false)
 const toaster=createToaster()
@@ -46,7 +49,7 @@ const options=computed<GlassMenuEntry[]>(()=>[
  {id:'sort',kind:'radio',value:view.value,change:v=>view.value=v,items:tabs.map(t=>({id:t.value,label:t.label}))},
  {id:'move',kind:'sub',label:'Move to…',items:[{id:'inbox',label:'Inbox',action:()=>say('Moved to Inbox')},{id:'archive',label:'Archive',action:()=>say('Archived')}]},
 ])
-function toggleTheme(){dark.value=!dark.value;document.documentElement.dataset.theme=dark.value?'dark':'light'}
+function toggleTheme(){setTheme(dark.value?'light':'dark')}
 function toggleTempo(){quick.value=!quick.value;setGlassTempo(quick.value?'quick':'default')}
 async function publish(){await latency(600);say('Published');toaster.add({type:'success',title:'Published',description:'Async action completed.'})}
 async function send(){await latency(640);say('Slide confirmed');toaster.add({type:'success',title:'Message sent'})}
@@ -62,7 +65,6 @@ async function doSweep(){
 }
 function validate(){invalid.value=!title.value.trim();say(invalid.value?'Validation failed':'Form valid')}
 onMounted(()=>{
- dark.value=document.documentElement.dataset.theme==='dark'
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
  motion.value=!reduced
 })
@@ -127,8 +129,8 @@ onScopeDispose(()=>{toaster.clear();setGlassTempo('default')})
      </GlassCard>
      <GlassCard class="demo-cell">
        <h3>输入、搜索和选择</h3>
-       <form class="mt-4 grid gap-4" @submit.prevent="validate">
-        <GlassInput v-model="title" aria-label="项目标题" placeholder="输入项目标题" :invalid="invalid" error="项目标题不能为空" @update:model-value="invalid=false" />
+       <form class="mt-4 grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4" @submit.prevent="validate">
+        <GlassInput v-model="title" class="w-full min-w-0" aria-label="项目标题" placeholder="输入项目标题" :invalid="invalid" error="项目标题不能为空" @update:model-value="invalid=false" />
         <GlassButton size="sm" type="submit" class="justify-self-start">验证</GlassButton>
        </form>
        <GlassSearch class="mt-4" :layers="layers" label="联想搜索" placeholder="试试 Ada 或 Tokyo" :layers-after="600" :on-action="item=>say(item.label)" />

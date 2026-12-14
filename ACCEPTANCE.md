@@ -18,3 +18,9 @@ Rendering speed takes priority over pixel-level fidelity to React. Preserve core
     npm run check:readiness
 
 Reference-route testing requires the built pinned React sibling; it is not required for the self-check. The upstream gesture runner remains an optional comparison, not a pixel-parity or a 60 Hz acceptance test. See [Android real-device testing](ANDROID-TEST.md) for when a phone is available.
+
+## Extended review after the initial repair
+
+Start the ten-hour review window only after two full production cloud runs pass on the same build. Across the window, rotate through light and dark themes, 320–393 px mobile layouts, tablet and desktop layouts, keyboard focus and simulated touch, and complex components (nested overlays, asynchronous search, carousel and accordion, offline fallback, and 30-card scrolling). When a defect is fixed, rerun the affected test and recheck the exact new build against the cloud gate. Do not count VM contention, a passing average, or a single lucky run as proof of smoothness. At the end, re-run the full suite and record the tested revisions and any remaining limitations; if requirements are still unmet, continue fixing rather than accepting the release.
+
+Run `npm run test:demo:layout` after the production build for the light/dark layout matrix. Set `GLASS_STYLE_SCREENSHOTS=1` to save viewport screenshots for manual style review; the automatic geometry checks are not a substitute for examining those screenshots.

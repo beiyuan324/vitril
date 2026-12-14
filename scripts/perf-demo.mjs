@@ -25,6 +25,24 @@ async function stealPercent(before){
  const after=await cpuTimes(), delta=(after?.total??0)-before.total
  if(delta>0)return Math.round((after.steal-before.steal)*10000/delta)/100
 }
+// A witness outside Chromium cannot identify the source of a stall, but a delay
+// overlapping a page frame shows that the slowdown reached another process.
+function watchHostTimer(){
+ let previous=Date.now()
+ const gaps=[]
+ const timer=setInterval(()=>{
+  const now=Date.now()
+  if(now-previous>=35)gaps.push({from:previous,to:now})
+  previous=now
+ },15)
+ return {
+  stop:()=>clearInterval(timer),
+  summarize(frames){
+   return {hostTimerWorstMs:Math.max(0,...gaps.map(g=>g.to-g.from)),
+    overlappingFrameGaps:(frames??[]).filter(frame=>gaps.some(g=>g.to>frame.from && g.from<frame.to)).length}
+  },
+ }
+}
 let browser
 try{
  let ready=false
@@ -73,11 +91,14 @@ try{
    await page.waitForTimeout(1100)
    for(const scenario of cases){
     const startCpu=diagnostics?await cpuTimes():undefined
-    const trace=await page.evaluate(capturePerformanceScene,{scenario,sampleMs,diagnostics})
+    const host=diagnostics?watchHostTimer():undefined
+    let trace
+    try{trace=await page.evaluate(capturePerformanceScene,{scenario,sampleMs,diagnostics})}
+    finally{host?.stop()}
     if(scenario==='nested-scroll')assert(trace.scrollSpan>25,'The scroll workload did not move.')
     if(scenario==='tab-interaction')assert(trace.actions>=8,'The tab workload did not run.')
     data.push({profile:name,scenario,cards:30,tier:'lightweight',opticalContexts:0,actions:trace.actions,scrollSpan:trace.scrollSpan,
-     ...summarizeCadence(trace.intervals),longFrames:trace.longFramesDuringSample,cpuStealPct:await stealPercent(startCpu)})
+     ...summarizeCadence(trace.intervals),longFrames:trace.longFramesDuringSample,cpuStealPct:await stealPercent(startCpu),...host?.summarize(trace.frameGaps)})
    }
   }finally{await page.close()}
  }

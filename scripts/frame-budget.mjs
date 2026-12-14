@@ -65,7 +65,7 @@ export async function capturePerformanceScene({scenario,sampleMs,diagnostics=fal
      await new Promise(resolve=>requestAnimationFrame(resolve))
      const animatedFrom=Number(animation()?.currentTime)
      return new Promise((resolve,reject)=>{
-      const intervals=[], max=box.scrollHeight-box.clientHeight
+      const intervals=[], frameGaps=[], max=box.scrollHeight-box.clientHeight
       const supported=diagnostics && PerformanceObserver.supportedEntryTypes.includes('long-animation-frame')
       const entries=[]
       const longFrames=supported?new PerformanceObserver(list=>entries.push(...list.getEntries())):null
@@ -83,7 +83,11 @@ export async function capturePerformanceScene({scenario,sampleMs,diagnostics=fal
       const timeout=setTimeout(()=>{cancelAnimationFrame(raf);cleanup();reject(Error('Frame sampling stalled.'))},sampleMs+10000)
       const step=t=>{
        if(start===null)start=t
-       if(last!==null)intervals.push(t-last)
+       if(last!==null){
+        const duration=t-last
+        intervals.push(duration)
+        if(diagnostics&&duration>=35)frameGaps.push({from:performance.timeOrigin+last,to:performance.timeOrigin+t})
+       }
        last=t
        const elapsed=t-start
        if(scenario==='nested-scroll'){
@@ -105,7 +109,7 @@ export async function capturePerformanceScene({scenario,sampleMs,diagnostics=fal
         scriptMs:Math.round(e.scripts.reduce((sum,script)=>sum+script.duration,0)),
         forcedLayoutMs:Math.round(e.scripts.reduce((sum,script)=>sum+script.forcedStyleAndLayoutDuration,0)),
        })):undefined
-       resolve({intervals,actions,scrollSpan:maxOffset-minOffset,longFramesDuringSample})
+       resolve({intervals,actions,scrollSpan:maxOffset-minOffset,longFramesDuringSample,frameGaps})
       }
       raf=requestAnimationFrame(step)
      })

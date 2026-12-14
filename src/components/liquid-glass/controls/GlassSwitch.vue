@@ -55,7 +55,7 @@ const setOn = (value: boolean) => { model.value = value }
   const drag = shallowRef<{ id: number; startX: number; startPos: number; moved: boolean; trail: { x: number; t: number }[] } | null>(null)
   const pointerToggled = shallowRef(false)
 
-  const { canvasRef, invalidate } = useGlassCanvas(() => ({
+  const { optical, canvasRef, invalidate } = useGlassCanvas(() => ({
     width: (TRACK.w + MARGIN.x * 2) * unit.value,
     height: (TRACK.h + MARGIN.top + MARGIN.bottom) * unit.value,
     unit: unit.value,
@@ -159,7 +159,7 @@ function toggle(event: MouseEvent) {
       :style="{ width: w+'px', height:h+'px' }" @click="toggle" @pointerdown="onPointerDown" @pointermove="onPointerMove" @pointerup="onPointerUp" @pointercancel="onPointerUp">
       <span aria-hidden="true" class="absolute inset-0 rounded-full transition-colors" :style="{background:model ? (color || '#3291FF') : 'var(--muted)'}" />
       <span aria-hidden="true" class="absolute rounded-full bg-white shadow-sm transition-[left]" :style="{width:KNOB.w*unit+'px',height:KNOB.h*unit+'px',top:PAD*unit+'px',left:(PAD+(model ? travel : 0))*unit+'px'}" />
-      <canvas ref="canvasRef" aria-hidden="true" class="pointer-events-none absolute"
+      <canvas v-if="optical" ref="canvasRef" aria-hidden="true" class="pointer-events-none absolute"
        :style="{left: -MARGIN.x*unit+'px',top: -MARGIN.top*unit+'px',width:(TRACK.w+2*MARGIN.x)*unit+'px',height:(TRACK.h+MARGIN.top+MARGIN.bottom)*unit+'px'}" />
     </button>
     <input v-if="name && model" type="hidden" :name="name" value="on" :disabled="disabled" />

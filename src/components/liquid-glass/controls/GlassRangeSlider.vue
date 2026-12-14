@@ -83,7 +83,7 @@ const held = computed(() => scale.value===1 ? LENS : {w:LENS.w*scale.value,h:LEN
     return { lens, x: Math.min(length.value - inset, Math.max(inset, s.value.x * length.value - PRESS_LEAD * scale.value * pc)) }
   }
 
-  const { canvasRef, invalidate } = useGlassCanvas(() => ({
+  const { optical, canvasRef, invalidate } = useGlassCanvas(() => ({
     width: areaW.value + MARGIN.x * 2 * unit.value,
     height: (MARGIN.top + MARGIN.bottom) * unit.value,
     unit: unit.value,
@@ -206,7 +206,7 @@ function onKey(e:KeyboardEvent) {
           <span class="block h-full rounded-full" :style="{width: fraction*100+'%',background:color || '#3291FF'}" />
         </span>
         <span aria-hidden="true" class="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white shadow-sm" :style="{left:'clamp('+REST.w*unit/2+'px, '+fraction*100+'%, calc(100% - '+REST.w*unit/2+'px))',width:REST.w*unit+'px',height:REST.h*unit+'px'}" />
-        <canvas ref="canvasRef" aria-hidden="true" class="pointer-events-none absolute"
+        <canvas v-if="optical" ref="canvasRef" aria-hidden="true" class="pointer-events-none absolute"
           :style="{left:-MARGIN.x*unit+'px',top:areaH/2-MARGIN.top*unit+'px',width:areaW+2*MARGIN.x*unit+'px',height:(MARGIN.top+MARGIN.bottom)*unit+'px'}" />
       </div>
       <Icon v-if="endIcon !== 'none'" :name="endIcon" :size="Math.max(14,trackHeights[size]+4)" class="relative z-10" />

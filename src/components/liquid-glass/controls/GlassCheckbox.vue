@@ -39,7 +39,7 @@ const id = useId()
 const boxSize = computed(() => boxSizes[props.size])
 const unit = computed(() => boxSize.value/BOX)
 const sim = {fill:{x:model.value?1:0,v:0} as Spring,press:{x:0,v:0} as Spring}
-const { canvasRef, invalidate } = useGlassCanvas(() => ({
+const { optical, canvasRef, invalidate } = useGlassCanvas(() => ({
   width:(BOX+MARGIN.x*2)*unit.value, height:(BOX+MARGIN.top+MARGIN.bottom)*unit.value, unit:unit.value, cursorLight:true,
     step(dt, reduced) {
       const s = sim
@@ -114,7 +114,7 @@ function drawMark(ctx:CanvasRenderingContext2D, progress:number, cx:number, cy:n
       class="relative shrink-0 cursor-pointer bg-muted disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3291FF]"
       @click="model=!model" @pointerdown="pressed=true" @pointerup="pressed=false" @pointerleave="pressed=false" @pointercancel="pressed=false">
       <span v-if="model" aria-hidden="true" class="absolute inset-0 grid place-items-center font-bold text-white" :style="{borderRadius:'inherit',background:color || '#3291FF'}">✓</span>
-      <canvas ref="canvasRef" aria-hidden="true" class="pointer-events-none absolute" :style="{left:-MARGIN.x*unit+'px',top:-MARGIN.top*unit+'px',width:(BOX+MARGIN.x*2)*unit+'px',height:(BOX+MARGIN.top+MARGIN.bottom)*unit+'px'}" />
+      <canvas v-if="optical" ref="canvasRef" aria-hidden="true" class="pointer-events-none absolute" :style="{left:-MARGIN.x*unit+'px',top:-MARGIN.top*unit+'px',width:(BOX+MARGIN.x*2)*unit+'px',height:(BOX+MARGIN.top+MARGIN.bottom)*unit+'px'}" />
     </button>
     <input v-if="name && model" type="hidden" :name="name" value="on" :disabled="disabled" />
     <label v-if="label" :for="id" class="relative flex cursor-pointer flex-col justify-center select-none" :style="{minHeight:boxSize+'px'}">

@@ -72,6 +72,16 @@ try{
  await day.press('ArrowRight')
  assert.equal(await stressTabs.getByRole('radio',{name:'Week',exact:true}).getAttribute('aria-checked'),'true')
  assert.equal(await coreTabs.locator('[aria-checked=true]').getAttribute('data-value'),coreBefore)
+ const scrollBox=stress.getByRole('region',{name:'渲染压力滚动区'})
+ await scrollBox.focus()
+ const startTabTop=(await stressTabs.boundingBox()).y
+ await p.keyboard.press('PageDown')
+ await p.waitForFunction(()=>document.querySelector('[aria-label="渲染压力滚动区"]').scrollTop>0)
+ assert.equal((await stressTabs.boundingBox()).y,startTabTop,'The header moves with the document, not with its nested scroller')
+ await scrollBox.evaluate(box=>box.scrollTop=0)
+ await scrollBox.hover()
+ await p.mouse.wheel(0,300)
+ await p.waitForFunction(()=>document.querySelector('[aria-label="渲染压力滚动区"]').scrollTop>0)
  await stress.getByRole('button',{name:'Layer 30',exact:true}).click()
  await p.locator('footer output').getByText('Layer 30',{exact:true}).waitFor()
  await p.getByRole('button',{name:'触发全页波纹',exact:true}).click()
@@ -81,5 +91,38 @@ try{
  await mobile.goto(origin+'/demo',{waitUntil:'domcontentloaded'})
  await mobile.getByRole('heading',{name:'液态玻璃实验台'}).waitFor()
  assert.equal(await mobile.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true)
- console.log('PASS: demo desktop + phone viewport; async, keyboard, form, select, nested modal, submenu, accordion, date reel, carousel, 30-card scene, sweep')
+ await mobile.setViewportSize({width:320,height:748})
+ await mobile.getByRole('button',{name:'切换深色',exact:true}).click()
+ await mobile.waitForFunction(()=>{
+  const root=document.documentElement
+  return root.dataset.theme==='dark' && getComputedStyle(root).colorScheme==='dark'
+ })
+ await mobile.reload()
+ await mobile.getByRole('button',{name:'切换浅色',exact:true}).waitFor()
+ assert.equal(await mobile.evaluate(()=>getComputedStyle(document.documentElement).colorScheme),'dark')
+ for(const [role,name] of [['slider','亮度'],['switch','在线'],['checkbox','通知']]){
+  const control=mobile.locator('#forms').getByRole(role,{name,exact:true})
+  assert.equal(await control.locator('canvas').count(),0,'The performance '+name+' control must not mount its optical canvas')
+ }
+ const titleField=mobile.getByRole('textbox',{name:'项目标题'})
+ const titleFits=await titleField.evaluate(input=>{
+  const field=input.closest('[data-glass-host]'), form=input.closest('form')
+  return field.getBoundingClientRect().right<=form.getBoundingClientRect().right+1
+ })
+ assert.equal(titleFits,true,'The title field and its Clear button must fit at 320 px')
+ const clearTitle=mobile.locator('#forms form').getByRole('button',{name:'Clear'})
+ await clearTitle.click()
+ assert.equal(await titleField.inputValue(),'')
+ const narrowStress=mobile.locator('[data-showcase-scene]')
+ await narrowStress.getByRole('button',{name:'密度：8',exact:true}).click()
+ const narrowBox=narrowStress.getByRole('region',{name:'渲染压力滚动区'})
+ assert.equal(await narrowBox.evaluate(box=>box.scrollWidth<=box.clientWidth+1),true,'320 px dark scroller must not overflow horizontally')
+ const lastLayer=narrowStress.getByRole('button',{name:'Layer 30',exact:true})
+ await lastLayer.click()
+ await mobile.locator('footer output').getByText('Layer 30',{exact:true}).waitFor()
+ assert.equal(await lastLayer.evaluate(button=>{
+  const b=button.getBoundingClientRect(),card=button.closest('[data-scene-card]').getBoundingClientRect()
+  return b.left>=card.left && b.right<=card.right
+ }),true,'Last card button must remain within its card')
+ console.log('PASS: demo desktop + phone viewport; async, keyboard, form, select, nested modal, submenu, accordion, date reel, carousel, keyboard/wheel scrolling, 30-card scene at 320 px dark, sweep')
 }finally{await browser?.close();server.kill()}

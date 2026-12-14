@@ -2,10 +2,11 @@ import { shallowRef, watch } from 'vue'
 import { usesPerformanceGlass } from '../../render-budget'
 import type { GlassViewHandle, GlassViewSpec, GlassViewStats } from './runtime'
 export function useGlassCanvas(spec: () => GlassViewSpec) {
+  const optical = !usesPerformanceGlass()
   const canvasRef = shallowRef<HTMLCanvasElement | null>(null)
   let handle: GlassViewHandle | undefined
-  watch(canvasRef, async (canvas, _, cleanup) => {
-    if (!canvas || usesPerformanceGlass()) return
+  if (optical) watch(canvasRef, async (canvas, _, cleanup) => {
+    if (!canvas) return
     let disposed = false
     cleanup(() => { disposed = true; handle?.dispose(); handle = undefined })
     try {
@@ -15,6 +16,6 @@ export function useGlassCanvas(spec: () => GlassViewSpec) {
       else handle = view
     } catch (error) { console.warn('Liquid glass renderer unavailable', error) }
   }, { flush: 'post' })
-  return { canvasRef, invalidate: () => handle?.invalidate(),
+  return { optical, canvasRef, invalidate: () => handle?.invalidate(),
     stats: (): GlassViewStats => handle?.stats() ?? { renders: 0, ms: 0 } }
 }
