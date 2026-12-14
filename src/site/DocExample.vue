@@ -67,8 +67,8 @@ let narrowQuery:MediaQueryList|undefined, clockTimer:ReturnType<typeof setInterv
 const syncNarrow=()=>{narrow.value=!!narrowQuery?.matches}
 const syncClock=()=>{time.value=new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',hourCycle:'h23'})}
 onMounted(()=>{
- if(props.example==='glass-tabs-basic'){
-  narrowQuery=matchMedia('(max-width: 359px)')
+ if(props.example==='glass-accordion-basic'){
+  narrowQuery=matchMedia('(width < 28rem)')
   syncNarrow()
   narrowQuery.addEventListener('change',syncNarrow)
  }
@@ -106,7 +106,8 @@ function doTurn(){
 }
 </script>
 <template>
- <section class="bg-stage relative grid min-h-56 place-items-center overflow-hidden rounded-2xl border border-border bg-[var(--stage)] p-6 sm:p-8" :class="turn&&'!bg-violet-200 dark:!bg-violet-950'">
+ <!-- Bound the grid track itself: max-w-full cannot constrain controls inside an intrinsic auto column. -->
+ <section class="bg-stage relative grid min-h-56 grid-cols-1 place-items-center overflow-hidden rounded-2xl border border-border bg-[var(--stage)] px-3 py-6 min-[28rem]:px-6 sm:p-8" :class="turn&&'!bg-violet-200 dark:!bg-violet-950'">
   <div v-if="slug==='button'&&(variant('props')||variant('pull')||variant('scrim'))" :class="['relative isolate flex w-full flex-wrap items-center justify-center gap-3 p-6',variant('scrim')&&'rounded-2xl bg-[linear-gradient(125deg,#132955,#6e2e92,#b6536b)]']">
    <template v-if="variant('props')">
     <GlassButton size="lg">Clear</GlassButton>
@@ -130,24 +131,24 @@ function doTurn(){
     <RouterLink v-if="variant('link')" to="/demo">Open demo</RouterLink><template v-else>{{saved?'Saved':'Save'}}</template>
   </GlassButton>
   <GlassActionButton v-else-if="slug==='action-button'" label="Publish" pending-label="Publishing…" success-label="Published" :on-action="wait" :reset-after="variant('reset')?1800:0"/>
-  <div v-else-if="example==='glass-tabs-basic'" class="flex flex-col items-center gap-8">
+  <div v-else-if="example==='glass-tabs-basic'" class="flex max-w-full flex-col items-center gap-8">
    <div class="text-center">
     <p class="text-6xl font-semibold tracking-tight text-neutral-900 tabular-nums dark:text-white">
      <GlassCounter :value="distance[view as keyof typeof distance]" locales="en-US"/><span class="ml-1.5 text-2xl font-medium text-neutral-500">km</span>
     </p>
     <p class="mt-2 text-sm text-neutral-600 dark:text-neutral-400">Distance this {{view}}</p>
    </div>
-   <GlassTabs v-model="view" aria-label="Range" :size="narrow?'sm':'lg'" :options="rangeTabs"/>
+   <GlassTabs v-model="view" aria-label="Range" size="lg" class="max-[25rem]:[&_button]:px-2!" :options="rangeTabs"/>
   </div>
   <div v-else-if="example==='glass-tabs-icons'" class="flex max-w-full flex-col items-center gap-8">
    <div aria-hidden="true" class="grid h-[120px] w-72 max-w-full content-start gap-2" :class="layoutState.columns">
     <span v-for="i in layoutState.blocks" :key="i" class="rounded-lg bg-black/10 dark:bg-white/10" :class="layoutState.height"/>
    </div>
-   <GlassTabs v-model="layout" aria-label="Layout" size="lg" :options="layoutTabs">
+   <GlassTabs v-model="layout" aria-label="Layout" size="lg" class="max-[25rem]:[&_button]:px-2!" :options="layoutTabs">
     <template #option="{option}"><span class="flex items-center gap-1.5"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path :d="icons[option.value]"/></svg>{{option.label}}</span></template>
    </GlassTabs>
   </div>
-  <div v-else-if="example==='glass-tabs-vertical'" class="flex max-w-full items-center gap-3 sm:gap-8">
+  <div v-else-if="example==='glass-tabs-vertical'" class="flex max-w-full flex-col items-center gap-3 min-[28rem]:flex-row sm:gap-8">
    <GlassTabs v-model="tool" aria-label="Tools" orientation="vertical" size="lg" :options="toolTabs">
     <template #option="{option}"><span class="flex items-center gap-1.5">
      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path :d="icons[option.value]"/></svg>
@@ -179,7 +180,7 @@ function doTurn(){
      <span>{{item.title}}</span><GlassBadge :text="item.note" :class="item.style" :dot-color="item.dot"/>
     </div>
    </div>
-   <GlassCard v-else-if="variant('product')" class="relative w-60 p-5">
+   <GlassCard v-else-if="variant('product')" class="relative w-60 max-w-full p-5">
     <GlassBadge text="New" class="absolute -right-2.5 -top-2.5 bg-rose-600" dot-color="#ffd60a"/>
     <p class="font-semibold">Studio</p><p class="mt-2 text-sm text-muted-foreground">A new space for your work.</p>
    </GlassCard>
@@ -196,19 +197,19 @@ function doTurn(){
     </div>
     <div class="flex w-full max-w-72 flex-col gap-3">
      <button type="button" class="h-24 w-full cursor-pointer rounded-full bg-orange-500 text-xl font-semibold text-white transition-transform duration-150 outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2 motion-safe:active:scale-[0.97]">Snooze</button>
-     <GlassSlideToConfirm size="xl" :fill="false" mirror label="Slide to stop" success-label="Stopped" :reset-after="2600" :on-confirm="()=>{}" fill-class-name="bg-neutral-900 text-white dark:bg-white dark:text-neutral-900">
+     <GlassSlideToConfirm size="xl" class="max-[23rem]:text-base!" :fill="false" mirror label="Slide to stop" success-label="Stopped" :reset-after="2600" :on-confirm="()=>{}" fill-class-name="bg-neutral-900 text-white dark:bg-white dark:text-neutral-900">
       <template #icon><span class="size-7 rounded-md bg-current"/></template>
      </GlassSlideToConfirm>
     </div>
    </div>
   </div>
   <GlassSlideToConfirm v-else-if="slug==='slide-to-confirm'" size="xl" label="Send" pending-label="Sending" success-label="Sent" :reset-after="2600" :on-confirm="waitForSend" class="max-w-64"/>
-  <div v-else-if="slug==='card'&&variant('widgets')" class="grid w-full max-w-sm grid-cols-2 gap-3">
-   <GlassCard class="flex aspect-square flex-col justify-between p-3 sm:p-4"><h3 class="font-semibold">Connectivity</h3><Switch v-model="widgetOn" label="Wi-Fi"/></GlassCard>
-   <GlassCard class="flex aspect-square flex-col justify-between p-3 sm:p-4"><h3 class="font-semibold">Sound</h3><Checkbox v-model="checked" label="Alerts"/></GlassCard>
-   <GlassCard class="col-span-2 flex items-center gap-3.5 p-3.5 sm:gap-5 sm:p-5"><RangeSlider v-model="widgetValue" label="Brightness" start-icon="sun" :show-value="false"/></GlassCard>
+  <div v-else-if="slug==='card'&&variant('widgets')" class="grid w-full max-w-sm grid-cols-1 gap-3 min-[24rem]:grid-cols-2">
+   <GlassCard class="flex flex-col justify-between gap-3 p-3 min-[24rem]:aspect-square sm:p-4"><h3 class="font-semibold">Connectivity</h3><Switch v-model="widgetOn" label="Wi-Fi"/></GlassCard>
+   <GlassCard class="flex flex-col justify-between gap-3 p-3 min-[24rem]:aspect-square sm:p-4"><h3 class="font-semibold">Sound</h3><Checkbox v-model="checked" label="Alerts"/></GlassCard>
+   <GlassCard class="col-span-full flex items-center gap-3.5 p-3.5 sm:gap-5 sm:p-5"><RangeSlider v-model="widgetValue" label="Brightness" start-icon="sun" :show-value="false"/></GlassCard>
   </div>
-  <GlassCard v-else-if="slug==='card'" class="w-64 p-5"><h3 class="font-semibold">Glass Card</h3><p class="mt-2 text-sm">Frosted glass with a refracting rim.</p></GlassCard>
+  <GlassCard v-else-if="slug==='card'" class="w-64 max-w-full p-5"><h3 class="font-semibold">Glass Card</h3><p class="mt-2 text-sm">Frosted glass with a refracting rim.</p></GlassCard>
   <GlassButtonGroup v-else-if="slug==='button-group'" :orientation="variant('vertical')?'vertical':'horizontal'" aria-label="Actions"><GlassButtonGroupItem @click="label='Bold'">Bold</GlassButtonGroupItem><GlassButtonGroupSeparator/><GlassButtonGroupItem @click="label='Italic'">Italic</GlassButtonGroupItem></GlassButtonGroup>
   <GlassSelect v-else-if="slug==='select'" v-model="role" label="Role" placeholder="Pick a role" :options="[{value:'admin',label:'Admin'},{value:'editor',label:'Editor'},{value:'viewer',label:'Viewer'}]"/>
   <GlassMenu v-else-if="slug==='dropdown-menu'&&variant('group')" label="More" opening="morph" :items="menu" over="center">
@@ -240,11 +241,11 @@ function doTurn(){
   <DialogVariantDemo v-else-if="slug==='dialog'" :example="example" />
   <GlassInput v-else-if="slug==='input'" v-model="input" aria-label="Website" placeholder="your-site"><template #start>https://</template><template #end>.com</template></GlassInput>
   <GlassSearch v-else-if="slug==='search'" label="Search" placeholder="Search people and places" :layers="[{value:'people',label:'People',items:[{value:'ada',label:'Ada Lovelace'}]},{value:'places',label:'Places',items:[{value:'tokyo',label:'Tokyo'}]}]" :on-action="x=>{label=x.label}"/>
-  <div v-else-if="slug==='accordion'&&!variant('tiles')" class="relative isolate flex h-[34rem] w-full max-w-xl items-center justify-center gap-4 px-4 sm:gap-6">
+  <div v-else-if="slug==='accordion'&&!variant('tiles')" class="relative isolate flex min-h-[34rem] w-full max-w-xl items-center justify-center gap-4 min-[28rem]:px-4 sm:gap-6">
     <div aria-hidden="true" class="pointer-events-none absolute left-1/2 top-1/2 -z-10 grid -translate-x-1/2 -translate-y-1/2 grid-cols-[repeat(15,40px)]">
      <span v-for="i in 195" :key="i" class="size-10 border-l border-t border-black/10 dark:border-white/10" :style="{opacity:pillFade(i-1)}"/>
     </div>
-    <GlassAccordion :items="pillars" control-alignment="side" class="max-w-[26rem]" />
+    <GlassAccordion :items="pillars" :control-alignment="narrow?'after':'side'" class="max-w-[26rem]" />
   </div>
   <GlassAccordion v-else-if="slug==='accordion'" variant="tiles" :items="[{value:'first',label:'Appearance',description:'The glass holds this content as it opens.'},{value:'second',label:'Notifications',description:'Changes move the surrounding glass.'}]"/>
   <template v-else-if="slug==='toast'">
