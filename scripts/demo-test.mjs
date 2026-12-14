@@ -97,9 +97,24 @@ try{
  const day=stressTabs.getByRole('radio',{name:'Day',exact:true})
  assert.equal(await day.evaluate(tab=>getComputedStyle(tab).transitionDuration),'0s','Performance tabs apply text color immediately')
 
+ const originalHighlight=await stressTabs.locator('[data-glass-highlight]').elementHandle()
+ const checkHighlight=async()=>assert.equal(await stressTabs.evaluate(group=>{
+  const markers=group.querySelectorAll('[data-glass-highlight]')
+  const checked=group.querySelector('[role=radio][aria-checked=true]')
+  if(markers.length!==1||!checked||markers[0].parentElement!==checked)return false
+  const marker=markers[0],box=marker.getBoundingClientRect(),tab=checked.getBoundingClientRect()
+  return marker.getAttribute('aria-hidden')==='true'&&getComputedStyle(marker).visibility==='visible'&&
+   box.width>0&&box.height>0&&['top','left','right','bottom'].every(k=>Math.abs(box[k]-tab[k])<.5)
+ }),true,'Exactly one visible highlight must match the checked tab geometry')
  await day.click()
  assert.equal(await day.getAttribute('aria-checked'),'true')
+ await checkHighlight()
+ assert.equal(await originalHighlight.evaluate(el=>el.isConnected&&!el.hasAttribute('data-glass-highlight')&&
+  getComputedStyle(el).visibility==='hidden'),true,'The old highlight must remain mounted but inactive')
  await day.press('ArrowRight')
+ await checkHighlight()
+ assert.equal(await originalHighlight.evaluate(el=>el.hasAttribute('data-glass-highlight')),true,'Reuse the same highlight for keyboard navigation')
+ await originalHighlight.dispose()
  assert.equal(await stressTabs.getByRole('radio',{name:'Week',exact:true}).getAttribute('aria-checked'),'true')
  assert.equal(await coreTabs.locator('[aria-checked=true]').getAttribute('data-value'),coreBefore)
  const month=stressTabs.getByRole('radio',{name:'Month',exact:true})

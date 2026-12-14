@@ -76,7 +76,10 @@ function leave(){ if(!gesture?.active)gesture=null }
       :class="['relative inline-flex cursor-pointer items-center justify-center rounded-full font-semibold whitespace-nowrap outline-none select-none focus-visible:ring-2 focus-visible:ring-[#3291FF] [&_svg]:shrink-0', sizes[size],
         optical && 'motion-safe:transition-colors motion-safe:duration-200 [[data-glass-moving]_&]:transition-none',
         o.value === model ? 'text-neutral-900 dark:text-white [[data-glass-traveling]_&]:text-neutral-500 dark:[[data-glass-traveling]_&]:text-neutral-400' : 'text-neutral-600 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-white']" @click="clickOption($event,o.value)">
-      <span v-if="o.value === model" aria-hidden="true" data-glass-highlight :class="['absolute inset-0 rounded-full [[data-glass-moving]_&]:opacity-0',highlightClassName]" />
+      <!-- Keep the lightweight box in layout across clicks. GlassLens still sees only the selected marker. -->
+      <span v-if="!optical || o.value === model" aria-hidden="true"
+        :data-glass-highlight="o.value === model ? '' : undefined"
+        :class="['absolute inset-0 rounded-full [[data-glass-moving]_&]:opacity-0',o.value === model ? highlightClassName : 'invisible']" />
       <span class="relative z-20"><slot name="option" :option="o">{{o.label}}</slot></span>
     </button>
     <input v-if="name && model !== null" type="hidden" :name="name" :value="model" />
