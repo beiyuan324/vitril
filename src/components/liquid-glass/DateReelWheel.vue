@@ -14,7 +14,8 @@ const body:Spring={x:props.value,v:0}
 let targets:HTMLElement[] = [], sharp:HTMLElement[] = []
 let goal=props.value, mode:'spring'|'set'|'wheel'|'glide'='spring', notify=false
 let wheelGoal=props.value,wheelIdle=0,delay=0,rate=R.friction
-let introObserver:IntersectionObserver|undefined
+const inView=shallowRef(false), moving=shallowRef(false)
+let visibilityObserver:IntersectionObserver|undefined
 let keys='',keyTime=0
 let drag:{id:number;y:number;origin:number;moved:number;trail:{y:number;t:number}[]}|undefined
 const inRange=(n:number)=>Math.max(0,Math.min(props.entries.length-1,n))
@@ -32,7 +33,8 @@ function paint(){
   const text=(!props.loop&&(n<0||n>=props.entries.length))?'':(props.entries[index(n)]??'')
   const visible=Math.abs(theta)<Math.PI/2-.001
   const p=eye/(eye+radius*(1-c))
-  const transform=visible?`translate3d(0,${(radius*Math.sin(theta)).toFixed(2)}px,0) scale(${p.toFixed(4)},${(p*c).toFixed(4)})`:'scale(0)'
+  // A zero-depth translate3d still promotes the idle cell on Chromium.
+  const transform=visible?`translateY(${(radius*Math.sin(theta)).toFixed(2)}px) scale(${p.toFixed(4)},${(p*c).toFixed(4)})`:'scale(0)'
   if(visual.textContent!==text){visual.textContent=text;focused.textContent=text}
   visual.style.transform=focused.style.transform=transform
   visual.style.opacity=visible ? (c**R.fade).toFixed(3) : '0'
@@ -40,6 +42,7 @@ function paint(){
  }
 }
 function finish(){
+ moving.value=false
  const landed=index(Math.round(goal))
  goal=body.x=landed;body.v=0
  if(notify){
@@ -71,8 +74,10 @@ function tick(dt:number){
 }
 function move(to:number,source:typeof mode,commit=false,wait=0){
  if(!props.entries.length)return
+ if(commit)introDone.value=true
  goal=props.loop?to:inRange(to);mode=source;notify=commit;delay=wait
  if(motionOff()){clock.stop(token);finish();paint();return}
+ moving.value=true
  clock.run(token,tick)
 }
 function toAbsolute(n:number){
@@ -93,12 +98,16 @@ function intro(){
 onMounted(()=>{
  targets=Array.from(drum.value?.children??[]) as HTMLElement[]
  sharp=Array.from(lens.value?.children??[]) as HTMLElement[]
- if(props.intro&&root.value){
-  introObserver=new IntersectionObserver(records=>{
-   if(records.some(row=>row.intersectionRatio>=.5)){introObserver?.disconnect();intro()}
-  },{threshold:.5})
-  introObserver.observe(root.value)
- }else introDone.value=true
+ if(root.value){
+  // Share one observer for the one-shot reveal and transient layer hints.
+  visibilityObserver=new IntersectionObserver(records=>{
+   const entry=records.at(-1)
+   if(!entry)return
+   inView.value=entry.isIntersecting
+   if(!introDone.value&&entry.intersectionRatio>=.5)intro()
+  },{threshold:[0,.5]})
+  visibilityObserver.observe(root.value)
+ }
  paint()
 })
 watch(()=>props.value,(v)=>{if(index(Math.round(goal))!==v&&!drag)move(toAbsolute(v),'set',false,R.stagger*props.order);else paint()},{flush:'post'})
@@ -107,14 +116,14 @@ watch(()=>props.entries,(next,prev)=>{
  if(!drag){goal=body.x=toAbsolute(props.value);body.v=0}
  paint()
 },{flush:'post'})
-onScopeDispose(()=>{clock.stop(token);introObserver?.disconnect()})
+onScopeDispose(()=>{clock.stop(token);visibilityObserver?.disconnect()})
 function down(e:PointerEvent){
  if(e.button!==0||props.disabled||drag)return
  const el=e.currentTarget as HTMLElement
  e.preventDefault()
  pressed.value=true;el.focus({preventScroll:true})
  if(props.readOnly)return
- if(!introDone.value){introObserver?.disconnect();introDone.value=true}
+ introDone.value=true;moving.value=true
  clock.stop(token);body.v=0
  try{el.setPointerCapture(e.pointerId)}catch{}
  drag={id:e.pointerId,y:e.clientY,origin:body.x,moved:0,trail:[{y:e.clientY,t:performance.now()}]}
@@ -182,13 +191,14 @@ const cellStyle={height:R.row+'px',marginTop:-R.row/2+'px',lineHeight:R.row+'px'
  <div ref="root" role="spinbutton" :aria-label="label" :aria-valuemin="values?.[0]??0" :aria-valuemax="values?.at(-1)??entries.length-1" :aria-valuenow="values?.[value]??value" :aria-invalid="invalid||undefined" :aria-valuetext="entries[value]"
   :aria-disabled="disabled||undefined" :aria-readonly="readOnly||undefined" :tabindex="disabled?-1:0" :data-pressed="pressed?'':undefined"
   class="relative cursor-grab touch-none rounded-xl px-2 text-lg tabular-nums outline-none select-none focus-visible:not-data-pressed:ring-2 focus-visible:not-data-pressed:ring-[#3291FF]"
+  :class="inView && moving && 'motion-safe:[&>span>span]:will-change-transform'"
   :style="{minWidth:'calc('+minWidth+' + 1rem)',height:reelHeight+'px'}" @pointerdown="down" @pointermove="dragMove" @pointerup="up" @pointercancel="up" @wheel="scroll" @keydown="key" @blur="pressed=false">
   <span ref="drum" aria-hidden="true" class="pointer-events-none absolute inset-x-2 inset-y-0 z-0 text-neutral-500 dark:text-neutral-400 motion-reduce:transition-none" :style="visibleStyle">
-   <span v-for="i in 11" :key="i" class="absolute inset-x-0 top-1/2 whitespace-nowrap text-center will-change-transform" :style="cellStyle"/>
+   <span v-for="i in 11" :key="i" class="absolute inset-x-0 top-1/2 whitespace-nowrap text-center" :style="cellStyle"/>
   </span>
   <span ref="lens" aria-hidden="true" class="pointer-events-none absolute inset-x-2 top-1/2 z-[2] -translate-y-1/2 overflow-hidden font-medium text-neutral-900 dark:text-white motion-reduce:transition-none" :class="invalid&&'!text-[#ff383c] dark:!text-[#ff453a]'"
     :style="{...visibleStyle,height:R.row+'px'}">
-   <span v-for="i in 11" :key="i" class="absolute inset-x-0 top-1/2 whitespace-nowrap text-center will-change-transform" :style="cellStyle"/>
+   <span v-for="i in 11" :key="i" class="absolute inset-x-0 top-1/2 whitespace-nowrap text-center" :style="cellStyle"/>
   </span>
  </div>
 </template>
