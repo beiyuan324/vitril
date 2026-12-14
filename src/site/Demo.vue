@@ -139,7 +139,7 @@ onScopeDispose(()=>{toaster.clear();setGlassTempo('default')})
        <RangeSlider v-model="brightness" label="亮度" start-icon="sun" class="mt-5" />
        <GlassSlideToConfirm class="mt-6 max-w-sm" label="滑动确认发送" pending-label="正在发送…" success-label="已发送" :reset-after="2200" :on-confirm="send" />
      </GlassCard>
-     <GlassCard class="demo-cell">
+     <GlassCard class="demo-cell focus-within:z-10">
        <h3>输入、搜索和选择</h3>
        <form class="mt-4 grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4" @submit.prevent="validate">
         <GlassInput v-model="title" class="w-full min-w-0" aria-label="项目标题" placeholder="输入项目标题" required pattern=".*\S.*"

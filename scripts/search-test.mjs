@@ -13,6 +13,7 @@ try{
  const errors=[]
  page.on('pageerror',e=>errors.push(e.message))
  await page.goto(url+'/demo')
+ await page.locator('#app[data-vue-ready="true"]').waitFor()
  const search=page.getByRole('combobox',{name:'联想搜索'})
  const scope=search.locator('xpath=ancestor::div[contains(@class,"liquid-search")]')
  await search.fill('ada')
@@ -24,6 +25,14 @@ try{
  await scope.getByRole('listbox').waitFor({state:'hidden'})
  await search.fill('a')
  await scope.getByRole('option',{name:/Aurora/}).waitFor()
+ // The prior request has already finished. Aborting a pending request
+ // alone cannot keep Enter from committing the now-stale remote match.
+ const previous=await page.locator('footer output').textContent()
+ await search.fill('zzz')
+ await search.press('Enter')
+ assert.equal(await search.inputValue(),'zzz')
+ await scope.getByText('No results',{exact:true}).waitFor()
+ assert.equal(await page.locator('footer output').textContent(),previous)
  await search.press('Escape')
  await search.fill('a')
  await search.fill('Tokyo')
@@ -37,6 +46,49 @@ try{
  assert.equal(await scope.getByRole('option',{name:/Ada/}).count(),0)
  await search.press('Backspace')
  await scope.getByRole('listbox').waitFor({state:'hidden'})
+ // Keyboard navigation within the field (including its chips) is allowed.
+ // On leaving it, do not cover the next focus target with the old list.
+ await search.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}))
+ await search.fill(' ')
+ for(const label of ['人物','地点','项目']){
+  await page.keyboard.press('Tab')
+  await scope.getByRole('button',{name:label,exact:true}).and(page.locator(':focus')).waitFor({timeout:3000})
+ }
+ await page.keyboard.press('Tab')
+ const role=page.getByRole('combobox',{name:'角色',exact:true})
+ await role.and(page.locator(':focus')).waitFor({timeout:3000})
+ assert.equal(await search.getAttribute('aria-expanded'),'false')
+ assert.equal(await role.evaluate(el=>{
+  const rect=el.getBoundingClientRect()
+  return el.contains(document.elementFromPoint(rect.left+rect.width/2,rect.top+rect.height/2))
+ }),true)
+ await search.focus()
+ assert.equal(await search.inputValue(),' ')
+ await scope.getByRole('option',{name:/Tokyo/}).waitFor()
+ await search.press('Escape')
+
+ // A result extending outside the card must be legible and actually tappable
+ // in front of the adjacent date reel, not just present in the DOM.
+ const phone=await browser.newPage({viewport:{width:393,height:852},isMobile:true,hasTouch:true,colorScheme:'dark',reducedMotion:'no-preference'})
+ phone.on('pageerror',e=>errors.push(e.message))
+ await phone.route('**/*',r=>r.request().url().startsWith(url)?r.continue():r.abort())
+ await phone.goto(url+'/demo')
+ await phone.locator('#app[data-vue-ready="true"]').waitFor()
+ const mobileSearch=phone.getByRole('combobox',{name:'联想搜索'})
+ await mobileSearch.fill(' ')
+ const result=phone.getByRole('option',{name:/Tokyo/})
+ await result.waitFor()
+ const alpha=await mobileSearch.evaluate(el=>{
+  const css=getComputedStyle(el.closest('[data-glass-host]'))
+  const ctx=document.createElement('canvas').getContext('2d')
+  ctx.fillStyle=css.backgroundColor;ctx.fillRect(0,0,1,1)
+  return ctx.getImageData(0,0,1,1).data[3]/255
+ })
+ assert.ok(alpha>=.95,'CSS results should obscure text showing through from other controls')
+ await result.tap({timeout:5000})
+ await phone.locator('footer output').getByText('Tokyo',{exact:true}).waitFor({state:'attached',timeout:3000})
+ assert.equal(await mobileSearch.inputValue(),'')
+ await phone.close()
  assert.deepEqual(errors,[])
- console.log('PASS: search completion, Escape, async results, stale request invalidation, empty-query layer browsing, Backspace')
+ console.log('PASS: search completion, Escape, stale requests and results, layer browsing, Backspace, Tab dismissal and touch selection above cards')
 }finally{await browser?.close();server.kill()}

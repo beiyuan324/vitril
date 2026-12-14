@@ -2,6 +2,7 @@
 import { computed, nextTick, onScopeDispose, shallowRef, useId, watch } from 'vue'
 import { GlassLayer, useGlassTempo, type GlassMaterial, type GlassOptics } from './glass-layer'
 import { getGlassEngine, stepSpring, type GlassTempo, type Spring } from './engine'
+import { usesPerformanceGlass } from './render-budget'
 
 export type SearchItem = {value:string;label:string;description?:string;keywords?:string[];disabled?:boolean}
 export type SearchLayer = {value:string;label:string;items?:SearchItem[];search?:(query:string,signal:AbortSignal)=>Promise<SearchItem[]>}
@@ -25,6 +26,7 @@ const looking=computed(()=>!!query.value || !!selected.value)
 const term=computed(()=>normalize(query.value.trim()))
 const loading=computed(()=>waiting.value>0)
 const tempo=useGlassTempo(()=>props.tempo)
+const performanceGlass=usesPerformanceGlass()
 const surface=computed<GlassOptics>(()=>({outlineColor:'#000000',outlineAlpha:.13,outlineWidth:.85,inner:.25,reflection:.25,caustic:.25,rim:.75,mirror:.25,saturation:2,shadow:1.74,shadowSoftness:4.17,shadowOffset:1.82,shadowFlush:true,...props.optics}))
 const rowClass='flex min-h-11 cursor-pointer items-center gap-3 rounded-2xl px-2.5 py-1.5 outline-none select-none data-[disabled]:cursor-not-allowed data-[disabled]:opacity-40 data-[highlighted]:bg-current/10 data-[pending]:opacity-60'
 const focusStyle={
@@ -57,12 +59,13 @@ const results = computed(()=>{
 })
 const rows=computed(()=>results.value.rows)
 const chips=computed(()=>selected.value ? [] : props.layers.filter(l=>results.value.answered.has(l)))
-const open=computed(()=>looking.value && (rows.value.length>0 || !loading.value))
+const open=computed(()=>focused.value && looking.value && (rows.value.length>0 || !loading.value))
 const showResults=shallowRef(false)
 const last = shallowRef<{rows:Row[];chips:SearchLayer[];root:boolean;empty:boolean}>({rows:[],chips:[],root:true,empty:false})
 const shown=computed(()=>open.value ? {rows:rows.value,chips:chips.value,root:!selected.value,empty:!loading.value&&!rows.value.length} : last.value)
 const top=computed(()=>rows.value[0])
 const completion=computed(()=>{
+ if(!focused.value)return ''
  const best=top.value?.item.label,t=query.value
  return best && t && t.length<32 && best.length>t.length && normalize(best.slice(0,t.length))===normalize(t) ? best.slice(t.length) : ''
 })
@@ -84,7 +87,10 @@ watch(apart,(out,was,clean)=>{
 },{flush:'sync'})
 watch([query,targets,looking],([typed,current,searching],_,cleanup)=>{
  active.value=0
- if(!searching){remote.value={};waiting.value=0;return}
+ // Aborting a request does not remove already resolved rows. Never let
+ // Enter select a previous query's answer while the new one is pending.
+ remote.value={}
+ if(!searching){waiting.value=0;return}
  const ctrl=new AbortController()
  cleanup(()=>ctrl.abort())
  const jobs=current.filter(l=>l.search)
@@ -164,7 +170,8 @@ function resize(){
   el!.dispatchEvent(new Event('glass-measure'))
   if(!open.value)showResults.value=false
  }
- if(matchMedia('(prefers-reduced-motion: reduce)').matches || opening&&Math.abs(height.v)<.5&&height.x>48.5){land();return}
+ // An exiting list must not obscure the next control after a Tab or blur.
+ if(!focused.value || matchMedia('(prefers-reduced-motion: reduce)').matches || opening&&Math.abs(height.v)<.5&&height.x>48.5){land();return}
  const quick=tempo.value==='quick'
  const mass=quick?1:opening?7:4, stiffness=quick?(opening?545:841):(opening?586:307), damping=quick?(opening?47:58):132
  const spring={omega:Math.sqrt(stiffness/mass),zeta:damping/(2*Math.sqrt(stiffness*mass))}
@@ -185,7 +192,7 @@ function resize(){
 watch([open,rows,chips,loading],()=>{
  if(open.value){showResults.value=true;last.value={rows:rows.value,chips:chips.value,root:!selected.value,empty:!loading.value&&!rows.value.length}}
 },{flush:'pre',immediate:true})
-watch([host,clip,open,melting,bodyHeight,tempo],resize,{flush:'post'})
+watch([host,clip,open,melting,bodyHeight,tempo,focused],resize,{flush:'post'})
 onScopeDispose(()=>stopMotion?.())
 </script>
 
@@ -195,7 +202,9 @@ onScopeDispose(()=>stopMotion?.())
   @pointerenter="hovered=$event.pointerType==='mouse'" @pointerleave="hovered=false"
   @focusin="focused=true" @focusout="focused=Boolean(($event.currentTarget as Element).contains($event.relatedTarget as Node))">
   <div ref="host" data-glass-host :data-glass-tempo="tempo" :data-state="open?'open':'closed'"
-   :class="['absolute inset-x-0 top-0 h-12 cursor-text rounded-[24px] text-[16px]',material==='clear'&&'border border-black/10 bg-white/70 text-neutral-900 shadow-sm backdrop-blur-md dark:border-white/15 dark:bg-neutral-900/70 dark:text-white data-[glass-tone=dark]:text-white data-[glass-tone=light]:text-neutral-900']"
+   :class="['absolute inset-x-0 top-0 h-12 cursor-text rounded-[24px] text-[16px] has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-[#3291ff]',
+     material==='clear'&&['border border-black/10 text-neutral-900 shadow-sm backdrop-blur-md dark:border-white/15 dark:text-white data-[glass-tone=dark]:text-white data-[glass-tone=light]:text-neutral-900',
+      showResults&&performanceGlass?'bg-white/97 dark:bg-neutral-900/97':'bg-white/70 dark:bg-neutral-900/70']]"
    @pointerdown="focusGlass">
    <GlassLayer :material="material" :tint="tint" :blur="blur" :swell="false" :rest-height="48" :droplet="apart?'apart':'merged'" :optics="surface" />
    <div ref="clip" class="relative h-12 overflow-hidden rounded-[inherit]">
@@ -230,7 +239,9 @@ onScopeDispose(()=>stopMotion?.())
         class="inline-flex h-7 shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-current/10 px-2.5 text-[13px] outline-none hover:bg-current/15 focus-visible:outline-2 focus-visible:outline-[#3291FF]"
         @click="pick(layer.value)"><slot name="icon" :layer="layer" />{{layer.label}}</button>
      </div>
-     <div :id="listId" role="listbox" class="max-h-[min(20rem,60vh)] overflow-y-auto overscroll-contain p-1.5">
+     <!-- The input owns option focus via aria-activedescendant. Do not
+          add a browser-dependent Tab stop when the list becomes scrollable. -->
+     <div :id="listId" role="listbox" tabindex="-1" class="max-h-[min(20rem,60vh)] overflow-y-auto overscroll-contain p-1.5">
       <div v-for="(row,i) in shown.rows" :id="listId+'-'+i" :key="row.key" role="option" :aria-selected="i===active" :aria-disabled="row.item.disabled||undefined"
        data-glass-item :data-highlighted="i===active?'':undefined" :data-disabled="row.item.disabled?'':undefined" :data-pending="pending===row.key?'':undefined"
        :class="rowClass" @pointermove="active=i" @mousedown.prevent @click="choose(i)">
