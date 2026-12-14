@@ -12,6 +12,8 @@ Delivery is gated by the owner's instruction: do not send an intermediate demo, 
 | Performance | Original/Vue comparison and complexity reports. Desktop first paint and JS/CSS entry sizes recorded. Shared WebGL renderer stops drawing on still small scenes; full-optical high-density software tests have visible slow frames. Automatic tier limits optical capture and can fall back to translucent CSS on weak renderers. | Latest lightweight 30-card moving background P95 16.7 ms / SwiftShader; full-optical 733.2 ms over nine samples and not accepted. True-device motion and high-density parity remain unverified. |
 | Delivery | Do not replace the older attached stage files or send new attachments while any user acceptance item remains open. | Hold |
 
+For Android hardware, follow [the USB test runbook](ANDROID-TEST.md) and require `npm run check:android` to pass for the same production build. The Android gate is a separate result from the cloud stress check and does not replace feature or visual parity checks.
+
 ## Reproduction
 
 ```sh
