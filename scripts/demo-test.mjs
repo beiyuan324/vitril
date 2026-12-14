@@ -5,6 +5,48 @@ import bundled from '@sparticuz/chromium'
 const server=spawn(process.execPath,['node_modules/vite/bin/vite.js','preview','--host','127.0.0.1','--port','4188','--strictPort'],{stdio:'inherit'})
 const origin='http://127.0.0.1:4188'
 const wait=ms=>new Promise(r=>setTimeout(r,ms))
+// Isolate the clock from the other demo checks. Reduced motion can remove
+// the animation but must not turn a deliberate hold into a single key tap.
+async function checkSlideHold(browser,motion){
+ const page=await browser.newPage({viewport:{width:393,height:852},reducedMotion:motion})
+ const errors=[]
+ page.on('pageerror',e=>errors.push(e.message))
+ page.setDefaultTimeout(8000)
+ try{
+  await page.goto(origin+'/demo')
+  await page.locator('#app[data-vue-ready="true"]').waitFor()
+  const slide=page.getByRole('slider',{name:'滑动确认发送'})
+  await slide.scrollIntoViewIfNeeded()
+  await slide.focus()
+  const now=Date.now()
+  await page.clock.install({time:new Date(now)})
+  await page.clock.pauseAt(new Date(now+1000))
+  const snapshot=()=>slide.evaluate(el=>[el.dataset.state,el.getAttribute('aria-valuenow'),el.getAttribute('aria-busy')])
+  for(const key of ['Space','Enter']){
+   await page.keyboard.down(key)
+   await page.clock.runFor(120)
+   await page.keyboard.up(key)
+   await page.clock.runFor(1100)
+   assert.deepEqual(await snapshot(),['idle','0','false'],motion+' short '+key+' must not submit')
+  }
+  await page.keyboard.down('Enter')
+  await page.clock.runFor(200)
+  await page.keyboard.press('Tab')
+  await page.clock.runFor(1100)
+  await page.keyboard.up('Enter')
+  assert.deepEqual(await snapshot(),['idle','0','false'],motion+' losing focus must cancel a hold')
+  assert.notEqual(await page.locator('footer output').textContent(),'Slide confirmed')
+  await slide.focus()
+  await page.keyboard.down('Space')
+  await page.clock.runFor(1300)
+  await page.keyboard.up('Space')
+  assert.deepEqual(await snapshot(),['pending','100','true'],motion+' a full hold must submit')
+  await page.clock.runFor(1000)
+  assert.equal(await page.locator('footer output').textContent(),'Slide confirmed')
+  assert.equal(await page.getByText('Message sent',{exact:true}).count(),1,'One hold must submit only once')
+  assert.deepEqual(errors,[])
+ }finally{await page.close()}
+}
 async function checkActionLayout(page,state){
  const sample=await page.getByRole('button',{name:/^Publish/}).evaluate(async el=>{
   await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
@@ -313,6 +355,8 @@ try{
  await linked.waitForURL('**/demo#forms')
  await expectChapter('forms')
  await linked.close()
+ for(const motion of ['reduce','no-preference'])await checkSlideHold(browser,motion)
+ console.log('PASS: short holds, blur cancellation, and full confirmation in both motion modes')
 
  console.log('PASS: demo desktop + phone viewport; async, keyboard, form, select, nested modal, submenu, accordion, date reel, carousel, keyboard/wheel scrolling, 30-card scene at 320 px dark, sweep')
 }finally{await browser?.close();server.kill()}

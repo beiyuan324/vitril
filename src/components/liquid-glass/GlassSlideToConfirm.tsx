@@ -295,6 +295,11 @@ export const GlassSlideToConfirm = defineComponent({
     let finger = -1
     let trail: { x: number; t: number }[] = []
     let hold = 0
+    let holdTimer: number | undefined
+    const clearHoldTimer = () => {
+      if (holdTimer !== undefined) window.clearTimeout(holdTimer)
+      holdTimer = undefined
+    }
     let keyValue = 0
     let nudged = false
     let lensOn = false
@@ -627,9 +632,23 @@ export const GlassSlideToConfirm = defineComponent({
       }
       else if (input === 'keys') goal = keyValue * travel
       else if (input === 'hold') {
-        hold = still ? 1 : Math.min(1, hold + dt / HOLD_SECONDS)
-        goal = hold * travel
-        if (hold >= 1) commit()
+        if (still) {
+          // Reduced motion skips the glide, not the deliberate hold. A single
+          // timer keeps the track still without running a frame loop.
+          goal = x.x
+          holdTimer ??= window.setTimeout(() => {
+            holdTimer = undefined
+            if (input !== 'hold') return
+            if (usable() && root.matches(':focus') && !document.hidden) commit()
+            else input = 'none'
+            wake()
+          }, (1 - hold) * HOLD_SECONDS * 1000)
+        } else {
+          clearHoldTimer()
+          hold = Math.min(1, hold + dt / HOLD_SECONDS)
+          goal = hold * travel
+          if (hold >= 1) commit()
+        }
       }
       let moving = false
       if (still) {
@@ -873,6 +892,7 @@ export const GlassSlideToConfirm = defineComponent({
       // Only the thumb starts a slide: a press elsewhere on the track does nothing.
       if (at < left - 10 || at > left + d + 10) return
       nudged = true
+      clearHoldTimer()
       input = 'drag'
       finger = e.pointerId
       grab = at - x.x
@@ -894,6 +914,7 @@ export const GlassSlideToConfirm = defineComponent({
       if (!step && !holds && k !== 'Home' && k !== 'End') return
       e.preventDefault()
       if (input === 'drag' || (holds && e.repeat)) return
+      clearHoldTimer()
       nudged = true
       if (holds) {
         input = 'hold'
@@ -909,6 +930,7 @@ export const GlassSlideToConfirm = defineComponent({
     }
     const letGo = () => {
       if (input !== 'hold' && input !== 'keys') return
+      clearHoldTimer()
       input = 'none'
       wake()
     }
@@ -986,6 +1008,7 @@ export const GlassSlideToConfirm = defineComponent({
       root.removeEventListener('keydown', onKeyDown)
       root.removeEventListener('keyup', onKeyUp)
       root.removeEventListener('blur', letGo)
+      clearHoldTimer()
       root.style.cursor = ''
       delete root.dataset.glassMoving
       delete root.dataset.glassTraveling
