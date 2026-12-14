@@ -1,18 +1,19 @@
 <script setup lang="ts">
-import { computed, onScopeDispose, shallowRef, watch } from 'vue'
+import { computed, nextTick, onScopeDispose, shallowRef, watch } from 'vue'
+import { FocusScope } from 'reka-ui'
 import GlassCard from './GlassCard.vue'
 import GlassButton from './GlassButton.vue'
 import { followGlass, type GlassOptics } from './glass-layer'
 import { canGather, GATHER, gatherPage } from './glass-gather'
-import { SURFACE_CARD } from './glass-popup'
+import { SURFACE_CARD, popupTint } from './glass-popup'
 import { springEasing, TOAST_ARRIVE, TOAST_LEAD, TOAST_LEAVE } from './toast-motion'
 import { toaster as defaultToaster, type createToaster, type ToastItem } from './toast'
 
 const props=withDefaults(defineProps<{
  toaster?:ReturnType<typeof createToaster>;gather?:boolean;offset?:number;side?:'top'|'bottom';
  align?:'start'|'center'|'end';tint?:number;blur?:number;optics?:GlassOptics;
- expanded?:boolean;title?:string;portalTo?:string;labels?:{less?:string;clear?:string;dismiss?:string}
-}>(),{gather:true,offset:16,side:'top',align:'end',tint:.6,blur:10.25,title:'Notifications',portalTo:'body'})
+ expanded?:boolean;title?:string;portalTo?:string;shortcut?:string|null;ariaLabel?:string;labels?:{less?:string;clear?:string;dismiss?:string}
+}>(),{gather:true,offset:16,side:'top',align:'end',blur:10.25,title:'Notifications',portalTo:'body',shortcut:'F6'})
 const listed=shallowRef(false), region=shallowRef<HTMLElement>(), stack=shallowRef<HTMLDivElement>()
 const frontHeight=shallowRef(0), pinnedHead=shallowRef(false)
 const api=computed(()=>props.toaster??defaultToaster)
@@ -30,19 +31,71 @@ const motion=springEasing(TOAST_ARRIVE)
 let stopGather:(()=>void)|undefined
 let timer:ReturnType<typeof setTimeout>|undefined, headTimer:ReturnType<typeof setTimeout>|undefined
 let hovering=false, focusInside=false
+let returnTo:HTMLElement|undefined
+const overDialog=shallowRef(false)
 const glass=computed<GlassOptics>(()=>({...SURFACE_CARD.optics,...props.optics,dark:{...SURFACE_CARD.optics.dark,
  ...(props.optics?.borderColor?{borderColor:props.optics.borderColor}:{}),
  ...(props.optics?.borderAlpha!==undefined?{borderAlpha:props.optics.borderAlpha}:{}),...props.optics?.dark}}))
 function keepTimers(){if(hovering||focusInside)api.value.pause();else api.value.resume()}
 function setHover(next:boolean){hovering=next;keepTimers()}
 function setFocus(e:FocusEvent,next:boolean){
+ const inside=e.relatedTarget instanceof Node&&Boolean(region.value?.contains(e.relatedTarget))
  if(next){
-  focusInside=true
-  if(items.value.length>1 && e.target instanceof Element && e.target.matches(':focus-visible'))listed.value=true
- }else focusInside=e.relatedTarget instanceof Node&&Boolean(region.value?.contains(e.relatedTarget))
+  if(!inside && e.relatedTarget instanceof HTMLElement)returnTo=e.relatedTarget
+  if(items.value.length>1 && e.target instanceof Element && e.target.matches(':focus-visible:not([data-toast-more])'))listed.value=true
+ }else if(!inside && e.relatedTarget){
+  overDialog.value=false
+  returnTo=undefined
+ }
+ focusInside=next||inside
  keepTimers()
 }
 function card(id:number){return stack.value?.querySelector<HTMLElement>('[data-glass-toast="'+id+'"]')}
+function focusNewest(){
+ const newest=items.value[0]
+ if(!newest)return
+ if(items.value.length>1)listed.value=true
+ card(newest.id)?.focus()
+}
+function restoreFocus(){
+ overDialog.value=false
+ const target=returnTo
+ returnTo=undefined
+ if(target?.isConnected && target!==document.body)target.focus({preventScroll:true})
+ else if(document.activeElement instanceof HTMLElement && region.value?.contains(document.activeElement))document.activeElement.blur()
+}
+function shortcut(e:KeyboardEvent){
+ const panel=region.value
+ if(!panel||e.key!==props.shortcut||e.defaultPrevented||e.repeat||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return
+ const current=panel.ownerDocument.activeElement
+ e.preventDefault()
+ if(panel.contains(current)){restoreFocus();return}
+ returnTo=current instanceof HTMLElement?current:undefined
+ // Only a user-requested transfer from a dialog needs its own temporary
+ // scope. A notification arriving must never take focus or pause a trap.
+ if(current?.closest('[role=dialog],[role=alertdialog]'))overDialog.value=true
+ else focusNewest()
+}
+watch([region,()=>items.value.length>0,()=>props.shortcut],([panel,active,key],_,cleanup)=>{
+ if(!panel||!active||!key)return
+ const doc=panel.ownerDocument
+ doc.addEventListener('keydown',shortcut)
+ cleanup(()=>doc.removeEventListener('keydown',shortcut))
+},{flush:'post'})
+function escape(e:KeyboardEvent){
+ if(e.defaultPrevented || !(e.target instanceof Element))return
+ const focused=e.target.closest<HTMLElement>('[data-glass-toast]')
+ e.preventDefault();e.stopPropagation()
+ if(focused)api.value.dismiss(Number(focused.dataset.glassToast))
+ else restoreFocus()
+}
+function toggleList(next:boolean,e:MouseEvent){
+ // A touch or mouse press should not summon focus (or a virtual keyboard)
+ // on the control that replaces the one underneath the pointer.
+ const transfer=e.detail===0 && e.currentTarget===document.activeElement
+ listed.value=next
+ if(transfer)void nextTick(()=>region.value?.querySelector<HTMLElement>(next?'[data-toast-less]':'[data-toast-more]')?.focus())
+}
 watch([stack,()=>items.value[0]?.id,expanded],([container,id],_,cleanup)=>{
  if(!container||id===undefined){frontHeight.value=0;return}
  const el=card(id)
@@ -57,7 +110,6 @@ watch(showHead,show=>{
  headTimer=setTimeout(()=>pinnedHead.value=false,320)
 })
 watch(()=>items.value[0]?.id,(id)=>{
- if(items.value.length<2)listed.value=false
  if(id===undefined){entering.value=undefined;return}
  if(arrivals.has(id))return
  const met=props.gather&&canGather()
@@ -75,9 +127,22 @@ watch(()=>items.value[0]?.id,(id)=>{
  },TOAST_LEAD)
 },{flush:'pre'})
 watch(expanded,()=>{if(region.value)followGlass(region.value)},{flush:'post'})
-watch(items,(current)=>{
+watch(items,(current,previous)=>{
  const still=new Set(current.map(x=>x.id))
  for(const id of arrivals.keys())if(!still.has(id))arrivals.delete(id)
+ if(current.length<2)listed.value=false
+ // Keep focus on a neighbor only when the focused tile vanished. An
+ // unrelated notification expiring must not move focus.
+ const focused=region.value?.ownerDocument.activeElement
+ if(!focused || !region.value?.contains(focused) || (!overDialog.value&&!focused.matches(':focus-visible')))return
+ if(!current.length){restoreFocus();return}
+ const tile=focused.closest<HTMLElement>('[data-glass-toast]')
+ const id=Number(tile?.dataset.glassToast)
+ if(tile && !still.has(id)){
+  const index=previous.findIndex(item=>item.id===id)
+  const next=current[index]??current[current.length-1]
+  void nextTick(()=>card(next.id)?.focus())
+ }else if(current.length<2 && focused.closest('.liquid-toast-head,[data-toast-more]'))void nextTick(focusNewest)
 })
 onScopeDispose(()=>{stopGather?.();clearTimeout(timer);clearTimeout(headTimer);api.value.resume()})
 function press(e: MouseEvent){
@@ -133,12 +198,14 @@ function style(item:ToastItem,i:number){
 }
 function beforeLeave(el:Element){
  const node=el as HTMLElement,id=Number(node.dataset.glassToast),out=exits.get(id)
+ node.inert=true;node.setAttribute('aria-hidden','true')
  if(out){node.style.setProperty('--toast-leave-x',out.x+'px');node.style.setProperty('--toast-leave-y',out.y+'px');exits.delete(id)}
  if(region.value)followGlass(region.value)
 }
 const placement=computed(()=>{
  const edge=`${Math.max(0,props.offset)}px`
  return {
+  maxHeight:expanded.value?`calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - env(keyboard-inset-height, 0px) - ${edge} - ${edge})`:undefined,
   [props.side]:props.side==='top'?`calc(env(safe-area-inset-top, 0px) + ${edge})`:`calc(env(keyboard-inset-height, 0px) + env(safe-area-inset-bottom, 0px) + ${edge})`,
   ...(props.align==='center'?{left:'50%',translate:'-50% 0'}:props.align==='start'?{insetInlineStart:edge}:{insetInlineEnd:edge}),
  }
@@ -146,22 +213,24 @@ const placement=computed(()=>{
 </script>
 <template>
  <Teleport :to="portalTo">
-  <aside ref="region" data-glass-skip :aria-label="title" :data-listed="expanded?'':undefined"
-    :class="['fixed z-[80] w-[min(22.5rem,calc(100vw-2rem))] [contain:layout] [-webkit-tap-highlight-color:transparent]',!items.length&&!pinnedHead&&'pointer-events-none']"
-    :style="placement" @pointerenter="setHover(true)" @pointerleave="setHover(false)" @focusin="setFocus($event,true)" @focusout="setFocus($event,false)" @click="press">
+  <FocusScope as-child :present="overDialog" :loop="overDialog" @mount-auto-focus.prevent="focusNewest" @unmount-auto-focus.prevent>
+  <aside ref="region" data-glass-skip aria-live="off" :aria-label="ariaLabel??title" :aria-hidden="!items.length||undefined" :data-listed="expanded?'':undefined"
+    :class="['fixed z-[80] w-[min(22.5rem,calc(100vw-2rem))] [contain:layout] [-webkit-tap-highlight-color:transparent]',expanded&&'flex flex-col',!items.length&&'pointer-events-none']"
+    :style="placement" @pointerenter="setHover(true)" @pointerleave="setHover(false)" @focusin="setFocus($event,true)" @focusout="setFocus($event,false)" @click="press" @keydown.esc="escape">
    <div v-if="showHead||pinnedHead" :inert="!showHead" :aria-hidden="!showHead||undefined"
-    :class="['liquid-toast-head mb-2 flex items-center justify-between gap-2',!showHead&&'pointer-events-none opacity-0']">
-    <span class="text-sm font-semibold">{{title}}</span>
-    <div class="flex justify-end gap-2">
-     <GlassButton v-if="!props.expanded" size="sm" @click="listed=false">{{labels?.less??'Show less'}}</GlassButton>
+    :class="['liquid-toast-head mb-2 flex shrink-0 flex-wrap items-center justify-between gap-2 rounded-[22px] border border-black/10 bg-white/97 p-1 pl-3 text-neutral-900 dark:border-white/15 dark:bg-neutral-900/97 dark:text-white',!showHead&&'pointer-events-none opacity-0']">
+    <span class="min-w-0 text-sm font-semibold">{{title}}</span>
+    <div class="flex flex-wrap justify-end gap-2">
+     <GlassButton v-if="!props.expanded" data-toast-less size="sm" @click="toggleList(false,$event)">{{labels?.less??'Show less'}}</GlassButton>
      <GlassButton size="sm" @click="api.clear()">{{labels?.clear??'Clear'}}</GlassButton>
     </div>
    </div>
-   <div ref="stack">
+   <div ref="stack" data-toast-list :class="expanded&&'min-h-0 overflow-x-hidden overflow-y-auto overscroll-contain'">
     <TransitionGroup name="liquid-toast" tag="div" :class="['relative flex gap-2',side==='bottom'?'flex-col-reverse':'flex-col']" @before-leave="beforeLeave">
-     <GlassCard v-for="(item,i) in display" :key="item.id" :tint="tint" :blur="blur" :optics="glass" data-glass-skip
+     <GlassCard v-for="(item,i) in display" :key="item.id" :tint="tint??popupTint()" :blur="blur" :optics="glass" data-glass-skip
        :data-glass-toast="item.id" :data-front="i===0?'':undefined" :data-arriving="entering===item.id?'':undefined"
-       :class="['liquid-toast-tile touch-pan-y rounded-[22px] overflow-hidden px-4 py-3',!expanded&&i>0&&'absolute inset-x-0 top-0 pointer-events-none']"
+       :class="['liquid-toast-tile touch-pan-y rounded-[22px] overflow-hidden px-4 py-3 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#3291ff]',!expanded&&i>0&&'absolute inset-x-0 top-0 pointer-events-none']"
+       :tabindex="expanded||i===0?0:-1"
        :role="item.type==='error'?'alert':'status'" :aria-hidden="!expanded&&i>0||undefined" :inert="!expanded&&i>0"
        :style="style(item,i)" @pointerdown="start($event,item.id)" @pointermove="move" @pointerup="stop" @pointercancel="stop">
        <div :class="['liquid-toast-content flex items-start gap-3',!expanded&&i>0&&'opacity-0']">
@@ -173,17 +242,19 @@ const placement=computed(()=>{
          </div>
         </slot>
         <button v-if="item.cancel" type="button" class="rounded-full px-2 text-xs" @click="item.cancel.onCancel?.();api.dismiss(item.id)">{{item.cancel.label}}</button>
-        <button v-if="i===0&&!expanded&&items.length>1" type="button" :aria-label="'Show all '+items.length+' notifications'" class="rounded-full bg-current/10 px-2 text-sm" @click="listed=true">+{{items.length-1}}</button>
+        <button v-if="i===0&&!expanded&&items.length>1" data-toast-more type="button" :aria-label="'Show all '+items.length+' notifications'" class="rounded-full bg-current/10 px-2 text-sm" @click="toggleList(true,$event)">+{{items.length-1}}</button>
         <button type="button" class="liquid-toast-close rounded-full px-1.5 opacity-70" :aria-label="labels?.dismiss??'Dismiss'" @click="api.dismiss(item.id)">×</button>
        </div>
      </GlassCard>
     </TransitionGroup>
    </div>
   </aside>
+  </FocusScope>
  </Teleport>
 </template>
 <style>
 .liquid-toast-head{transition:opacity .2s}
+:root:not([data-glass-profile=optical]) .liquid-toast-tile{border-color:color-mix(in srgb,currentColor 14%,transparent)}
 .liquid-toast-content{transition:opacity .2s}
 .liquid-toast-enter-active[data-arriving]{animation:liquid-toast-grow var(--toast-motion-time,.6s) var(--toast-motion-ease,ease-out) var(--toast-motion-delay,0ms) both,liquid-toast-fade .2s ease-out var(--toast-motion-delay,0ms) both}
 .liquid-toast-leave-active{animation:liquid-toast-leave var(--toast-leave-time,.15s) linear(.2,.55,.8,.93,1) both}
