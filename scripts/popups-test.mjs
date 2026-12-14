@@ -2,6 +2,100 @@ import assert from 'node:assert/strict'
 import {spawn} from 'node:child_process'
 import {chromium} from 'playwright'
 import bundled from '@sparticuz/chromium'
+
+// Check the painted, portaled surface. Neither page scrollWidth nor the closed
+// trigger's bounds reveal a popup translated off screen or painted dark on dark.
+async function checkPanel(panel, tag) {
+ await panel.waitFor()
+ const sample=await panel.evaluate(async el=>{
+  await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
+  const box=el.getBoundingClientRect(), css=getComputedStyle(el)
+  const canvas=document.createElement('canvas')
+  canvas.width=canvas.height=1
+  const ctx=canvas.getContext('2d',{willReadFrequently:true})
+  const luminance=()=>{
+   const channels=[...ctx.getImageData(0,0,1,1).data].slice(0,3).map(n=>n/255)
+   return channels.map(c=>c<=.04045?c/12.92:((c+.055)/1.055)**2.4)
+    .reduce((l,c,i)=>l+c*[.2126,.7152,.0722][i],0)
+  }
+  // Test both backdrops, independent of the page content behind the panel.
+  const contrast=['black','white'].map(under=>{
+   ctx.fillStyle=under;ctx.fillRect(0,0,1,1)
+   ctx.fillStyle=css.backgroundColor;ctx.fillRect(0,0,1,1)
+   const bg=luminance()
+   ctx.fillStyle=css.color;ctx.fillRect(0,0,1,1)
+   const fg=luminance()
+   return (Math.max(fg,bg)+.05)/(Math.min(fg,bg)+.05)
+  })
+  return {inset:Math.min(box.left,box.top,innerWidth-box.right,innerHeight-box.bottom),
+   ratio:Math.min(...contrast),blur:css.backdropFilter}
+ })
+ assert.ok(sample.inset>=7,tag+' must keep an 8 px viewport inset (allowing subpixel rounding): '+JSON.stringify(sample))
+ assert.ok(sample.ratio>=4.5,tag+' must keep normal text readable: '+JSON.stringify(sample))
+ assert.equal(sample.blur,'none',tag+' must not resample its backdrop in performance mode')
+}
+
+async function checkDemo(browser, origin, width, height, colorScheme){
+ const page=await browser.newPage({viewport:{width,height},isMobile:true,hasTouch:true,colorScheme,reducedMotion:'reduce'})
+ const errors=[]
+ page.on('pageerror',e=>errors.push(e.message))
+ page.setDefaultTimeout(6000)
+ const button=name=>page.getByRole('button',{name,exact:true})
+ const tag=width+'×'+height+' '+colorScheme+' '
+ const open=async trigger=>{
+  await trigger.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}))
+  await trigger.tap()
+ }
+ const focus=async trigger=>trigger.and(page.locator(':focus')).waitFor()
+ try{
+  await page.goto(origin+'/demo')
+  await page.locator('#app[data-vue-ready="true"]').waitFor()
+  await page.evaluate(()=>document.fonts.ready.then(()=>null))
+  assert.equal(await page.locator('html').getAttribute('data-theme'),colorScheme)
+  const dropdown=button('下拉菜单')
+  await open(dropdown)
+  const menu=page.getByRole('menu')
+  await checkPanel(menu,tag+'dropdown')
+  await page.keyboard.press('End')
+  await page.keyboard.press('ArrowRight')
+  const submenu=menu.filter({has:page.getByRole('menuitem',{name:'Archive',exact:true})})
+  await checkPanel(submenu,tag+'submenu')
+  await page.keyboard.press('ArrowLeft')
+  await submenu.waitFor({state:'detached'})
+  await focus(page.getByRole('menuitem',{name:'Move to…'}))
+  await page.keyboard.press('Escape')
+  await focus(dropdown)
+
+  const popover=button('Popover')
+  await open(popover)
+  const outer=page.locator('[role=dialog][data-glass-popup]')
+  await checkPanel(outer,tag+'popover')
+  const inner=button('内层菜单')
+  await inner.press('Enter')
+  await checkPanel(menu,tag+'inner menu')
+  await page.keyboard.press('Escape')
+  // The old 620 ms optical hold left an inert modal above the popover, so
+  // the second Escape never reached the outer layer.
+  assert.equal(await page.locator('[role=menu][data-closed]').count(),0,tag+'closed modal must release its layer immediately')
+  await focus(inner)
+  await page.keyboard.press('Escape')
+  await outer.waitFor({state:'detached'})
+  await focus(popover)
+
+  const dialog=button('打开对话框')
+  await open(dialog)
+  await checkPanel(page.getByRole('dialog',{name:'复杂弹层'}),tag+'dialog')
+  const picker=page.getByRole('combobox',{name:'对话框内角色'})
+  await picker.press('Enter')
+  await checkPanel(page.getByRole('listbox'),tag+'nested select')
+  await page.keyboard.press('Escape')
+  await focus(picker)
+  await page.keyboard.press('Escape')
+  await focus(dialog)
+  assert.deepEqual(errors,[])
+ }finally{await page.close()}
+}
+
 const url='http://127.0.0.1:4193'
 const server=spawn(process.execPath,['node_modules/vite/bin/vite.js','preview','--host','127.0.0.1','--port','4193','--strictPort'],{stdio:'inherit'})
 let browser
@@ -14,6 +108,9 @@ try{
  await page.goto(url+'/docs/dropdown-menu')
  // Prerendered controls are visible before the lazy route has hydrated.
  await page.locator('#app[data-vue-ready="true"]').waitFor()
+ // The docs page mounts DocPreview asynchronously, after the router shell.
+ // A real PopupAnchor installs this style in its mounted hook.
+ await page.locator('style#liquid-glass-popup').waitFor({state:'attached'})
  const toolbar=page.locator('[role=toolbar][aria-label="Message actions"]')
  const more=toolbar.locator('button[aria-label="More"]')
  await more.press('Enter')
@@ -30,4 +127,7 @@ try{
  assert.equal(await page.evaluate(()=>document.activeElement?.getAttribute('aria-label')),'More')
  assert.deepEqual(errors,[])
  console.log('PASS: group-anchored menu keyboard opening, item action and Escape focus return')
+ await page.close()
+ for(const profile of [[320,748,'light'],[393,852,'dark'],[660,320,'dark']])await checkDemo(browser,url,...profile)
+ console.log('PASS: touch and keyboard, overlay contrast, collision handling and nested Escape at three phone sizes')
 }finally{await browser?.close();server.kill()}

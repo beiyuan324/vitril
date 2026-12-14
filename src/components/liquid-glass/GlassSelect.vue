@@ -26,8 +26,8 @@ const chosen=computed(()=>props.options.find(x=>x.value===(model.value??props.de
       </SelectTrigger>
     </div>
     <SelectPortal v-if="present">
-      <SelectContent position="popper" :side-offset="12" data-glass-popup data-glass-skip v-bind="state"
-        class="relative z-50 rounded-3xl p-1.5 text-[15px] text-neutral-900 outline-none data-[glass-tone=dark]:text-white data-[glass-tone=light]:text-neutral-900"
+      <SelectContent position="popper" :side-offset="12" :collision-padding="8" prioritize-position sticky="always" data-glass-popup data-glass-skip v-bind="state"
+        class="relative z-50 max-h-[calc(100dvh-16px)] rounded-3xl p-1.5 text-[15px] text-neutral-900 outline-none data-[glass-tone=dark]:text-white data-[glass-tone=light]:text-neutral-900"
         :style="{width:'var(--reka-select-trigger-width)'}">
         <GlassPopupSurface :popup="popup" />
         <SelectViewport data-glass-list class="max-h-72 overflow-y-auto rounded-[18px] outline-none">

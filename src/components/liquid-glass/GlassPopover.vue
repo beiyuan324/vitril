@@ -1,12 +1,13 @@
 <script setup lang="ts">
-import { shallowRef } from 'vue'
+import { computed } from 'vue'
 import { PopoverClose, PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger } from 'reka-ui'
 import type { GlassTempo } from './engine'
-import { GlassPopupAnchor, GlassPopupSurface, GlassPopupText, useGlassPopup, usePopupPresence, type GlassPopupFrom } from './glass-popup'
+import { GlassPopupAnchor, GlassPopupSurface, GlassPopupText, popupPlacement, useGlassPopup, usePopupPresence, type GlassPopupFrom } from './glass-popup'
 const props = withDefaults(defineProps<{label:string;from?:GlassPopupFrom;tempo?:GlassTempo;over?:'center'|'edge'|'none';side?:'top'|'right'|'bottom'|'left';align?:'start'|'center'|'end';sideOffset?:number}>(),
  {from:'bottom',over:'center',side:'bottom',align:'center'})
 const open = defineModel<boolean>('open',{default:false})
 const {present,state} = usePopupPresence(open)
+const panel = computed(()=>({...state.value,...popupPlacement(props.over==='center' && props.sideOffset===undefined)}))
 const popup = useGlassPopup({opening:'morph',from:props.from,tempo:() => props.tempo})
 </script>
 <template>
@@ -16,14 +17,13 @@ const popup = useGlassPopup({opening:'morph',from:props.from,tempo:() => props.t
       <span class="inline-flex items-center gap-[inherit]"><slot name="trigger"><GlassPopupText :text="label" /></slot></span>
     </PopoverTrigger>
     <PopoverPortal v-if="present" force-mount>
-      <PopoverContent force-mount v-bind="state" data-glass-popup data-glass-skip
-        :side="over==='center' ? 'bottom' : side" :align="align" :side-offset="sideOffset ?? 0" :avoid-collisions="over!=='center'"
-        class="group/glass relative z-50 w-72 max-w-[calc(100vw-1rem)] rounded-[26px] p-4 text-[15px] text-neutral-900 outline-none data-[glass-tone=dark]:text-white data-[glass-tone=light]:text-neutral-900"
-        :class="sideOffset !== undefined ? '' : over === 'center' ? 'data-[side=bottom]:-translate-y-1/2 data-[side=top]:translate-y-1/2' : ''"
-        :style="sideOffset !== undefined || over==='none' ? {} : { transform: over==='center' ? 'translateY(calc(var(--reka-popover-trigger-height) * -.5))' : 'translateY(calc(var(--reka-popover-trigger-height) * -1))' }"
+      <PopoverContent force-mount v-bind="panel" data-glass-popup data-glass-skip
+        :side="over==='center' ? 'bottom' : side" :align="align" :side-offset="sideOffset ?? 0"
+        class="group/glass relative z-50 flex max-h-[calc(100dvh-16px)] w-72 max-w-[calc(100vw-1rem)] flex-col rounded-[26px] p-4 text-[15px] text-neutral-900 outline-none data-[glass-tone=dark]:text-white data-[glass-tone=light]:text-neutral-900"
+        :class="sideOffset===undefined && over==='edge' && 'data-[side=bottom]:-translate-y-(--reka-popover-trigger-height) data-[side=top]:translate-y-(--reka-popover-trigger-height)'"
         :inert="!open">
         <GlassPopupSurface :popup="popup" />
-        <div data-glass-list class="flex flex-col gap-3">
+        <div data-glass-list class="-m-1 flex min-h-0 flex-col gap-3 overflow-y-auto overscroll-contain p-1">
           <slot />
           <PopoverClose v-if="$slots.close" data-glass-pick class="inline-flex h-10 shrink-0 cursor-pointer items-center justify-center rounded-full bg-current/10 px-5 text-sm font-semibold hover:bg-current/15"><slot name="close" /></PopoverClose>
         </div>

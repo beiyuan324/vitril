@@ -6,7 +6,7 @@ import {
  DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger,
 } from 'reka-ui'
 import GlassCard from './GlassCard.vue'
-import { GlassPopupAnchor, GlassPopupContext, GlassPopupSurface, GlassPopupText, SURFACE_CARD, useGlassPopup, usePopupPresence, type GlassPopupFrom } from './glass-popup'
+import { GlassPopupAnchor, GlassPopupContext, GlassPopupSurface, GlassPopupText, SURFACE_CARD, popupPlacement, popupTint, useGlassPopup, usePopupPresence, type GlassPopupFrom } from './glass-popup'
 import type { GlassTempo } from './engine'
 export type GlassMenuEntry =
  | {kind?:'item';id:string;label:string;shortcut?:string;disabled?:boolean;destructive?:boolean;action?:()=>void}
@@ -25,6 +25,7 @@ const popup=useGlassPopup({opening:props.over?'morph':props.opening,from:props.f
 provide(GlassPopupContext,popup)
 const overlap=computed(()=>props.over??(props.opening==='morph'?'center':undefined))
 const offset=computed(()=>props.sideOffset??(overlap.value?0:props.opening==='stretch'?12:8))
+const panel=computed(()=>({...state.value,...popupPlacement(overlap.value==='center' && props.sideOffset===undefined)}))
 const row = 'relative flex min-h-10 cursor-pointer items-center justify-between gap-3 rounded-xl px-3 text-sm outline-none select-none data-[highlighted]:bg-black/8 dark:data-[highlighted]:bg-white/12 data-[disabled]:cursor-not-allowed data-[disabled]:opacity-40'
 const trigger = 'inline-flex h-12 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full border border-black/10 bg-white/60 px-5 text-[15px] font-medium whitespace-nowrap text-neutral-900 outline-none select-none focus-visible:ring-2 focus-visible:ring-[#3291FF] focus-visible:ring-offset-2 dark:border-white/15 dark:bg-white/10 dark:text-white data-[glass-tone=dark]:text-white data-[glass-tone=light]:text-neutral-900'
 </script>
@@ -36,12 +37,12 @@ const trigger = 'inline-flex h-12 shrink-0 cursor-pointer items-center justify-c
       <span class="inline-flex items-center gap-2"><slot name="trigger"><GlassPopupText v-if="overlap" :text="label" /><span v-else>{{label}}</span><span aria-hidden="true" class="opacity-60">⌄</span></slot></span>
     </DropdownMenuTrigger>
     <DropdownMenuPortal v-if="present" force-mount>
-      <DropdownMenuContent force-mount v-bind="state" data-glass-popup data-glass-skip :side="overlap==='center'?'bottom':side" :align="align ?? (opening==='grow' ? 'start' : 'center')"
-        :side-offset="offset" :avoid-collisions="overlap!=='center'" :inert="!open"
-        :class="['relative z-50 min-w-52 rounded-3xl p-1.5 text-neutral-900 outline-none data-[glass-tone=dark]:text-white data-[glass-tone=light]:text-neutral-900',sideOffset===undefined && overlap==='center' && 'data-[side=bottom]:[translate:0_calc(-50%-var(--reka-dropdown-menu-trigger-height)/2)] data-[side=top]:[translate:0_calc(50%+var(--reka-dropdown-menu-trigger-height)/2)]',
+      <DropdownMenuContent force-mount v-bind="panel" data-glass-popup data-glass-skip :side="overlap==='center'?'bottom':side" :align="align ?? (opening==='grow' ? 'start' : 'center')"
+        :side-offset="offset" :inert="!open"
+        :class="['relative z-50 flex max-h-[calc(100dvh-16px)] min-w-52 flex-col rounded-3xl p-1.5 text-neutral-900 outline-none data-[glass-tone=dark]:text-white data-[glass-tone=light]:text-neutral-900',
           sideOffset===undefined && overlap==='edge' && 'data-[side=bottom]:-translate-y-(--reka-dropdown-menu-trigger-height) data-[side=top]:translate-y-(--reka-dropdown-menu-trigger-height)']">
         <GlassPopupSurface :popup="popup" />
-        <DropdownMenuGroup data-glass-list class="flex flex-col">
+        <DropdownMenuGroup data-glass-list class="flex min-h-0 flex-col overflow-y-auto overscroll-contain">
           <template v-for="(item,i) in items" :key="item.id">
             <DropdownMenuSeparator v-if="item.kind==='separator'" class="mx-2 my-1 h-px bg-current/15" />
             <DropdownMenuLabel v-else-if="item.kind==='label'" class="px-3 pt-2 pb-1 text-xs font-semibold opacity-65">{{item.label}}</DropdownMenuLabel>
@@ -54,8 +55,8 @@ const trigger = 'inline-flex h-12 shrink-0 cursor-pointer items-center justify-c
             <DropdownMenuSub v-else-if="item.kind==='sub'">
               <DropdownMenuSubTrigger :class="row" data-glass-item><span>{{item.label}}</span><span aria-hidden="true">›</span></DropdownMenuSubTrigger>
               <DropdownMenuPortal>
-                <DropdownMenuSubContent as-child :side-offset="14" :align-offset="-6">
-                  <GlassCard v-bind="SURFACE_CARD" data-glass-skip class="relative z-[60] min-w-44 rounded-3xl p-1.5 outline-none">
+                <DropdownMenuSubContent as-child :side-offset="14" :align-offset="-6" :collision-padding="8" sticky="always">
+                  <GlassCard v-bind="SURFACE_CARD" :tint="popupTint()" data-glass-skip class="relative z-[60] min-w-44 rounded-3xl p-1.5 outline-none">
                     <DropdownMenuItem v-for="choice in item.items" :key="choice.id" :disabled="choice.disabled" :class="row" @select="choice.action?.()">
                       <span>{{choice.label}}</span><span v-if="choice.shortcut" class="text-xs opacity-55">{{choice.shortcut}}</span>
                     </DropdownMenuItem>

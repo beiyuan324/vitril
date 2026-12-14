@@ -2,6 +2,7 @@ import { computed, defineComponent, h, onMounted, onScopeDispose, shallowRef, wa
 import { drawAround, drawDom } from './dom-snapshot'
 import { GLOW, GLOW_SMALL, GOOEY, HANDED_ON, MENU, MORPH, MORPH_GLOW, MORPH_GLOW_SMALL, QUICK, SPRINGS, TEMPO_CSS, clamp, getGlassEngine, lerp, mixRgb, rgbCss, smooth, stepSpring, surfaceColorOf, tempoOf, type GlassEngine, type GlassTempo, type GlassLens, type GlassView, type Rgb, type Spring } from './engine'
 import { GlassStyles, whenSettled, type GlassOptics } from './glass-layer'
+import { usesPerformanceGlass } from './render-budget'
 
 const DESIGN_HEIGHT = 120
 /** The control is GlassButton's glass: its tint, no frost, its light and shadow. */
@@ -14,6 +15,9 @@ const TINT = 0.6
  * as vivid, and a bend that stays close to the edge.
  */
 const CARD = { tint: 0.6, darkTint: 0.6, dark: [0, 0, 0] as Rgb, blur: 10.25, frostMix: 0.89, frostEdge: 1.15, saturation: 1.5, bendCurve: 12, bendDepth: 0.7 }
+// Without frost, a 60% surface leaves whole lines of underlying text legible.
+const CSS_TINT = .97
+export const popupTint = () => usesPerformanceGlass() ? CSS_TINT : CARD.tint
 /** Under a control painted in its own colour, the surface's tint covers this much. */
 const FILLED = 0.92
 /** The surface has no light of its own: this 0.3 px line draws its edge (black at 8% on light glass, white at 79% on dark), a soft CSS shadow lifts it. */
@@ -114,8 +118,16 @@ const CSS = `
 ${TEMPO_CSS}
 ${[...RIDE, '--glass-list-lit'].map((name) => `@property ${name}{syntax:'*';inherits:false}`).join('\n')}
 [data-glass-popup]{isolation:isolate;overflow:visible!important;background:transparent}
-[data-glass-popup][data-glass-off]{background:rgb(255 255 255 / .86);border:1px solid rgb(0 0 0 / .1);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
-:is(.dark,[data-theme=dark]) [data-glass-popup][data-glass-off]{background:rgb(23 23 23 / .86);border-color:rgb(255 255 255 / .14)}
+[data-glass-popup][data-glass-off]{background:rgb(255 255 255 / var(--glass-popup-fill,.86));color:#171717;border:1px solid rgb(0 0 0 / .1);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+:is(.dark,[data-theme=dark]) [data-glass-popup][data-glass-off]{background:rgb(23 23 23 / var(--glass-popup-fill,.86));color:white;border-color:rgb(255 255 255 / .14)}
+:root:not([data-glass-profile=optical]) [data-glass-popup][data-glass-off]{--glass-popup-fill:${CSS_TINT};-webkit-backdrop-filter:none;backdrop-filter:none}
+/* Reka keeps the wrapper below its anchor and shifts it horizontally. Its available
+   height is the distance from that wrapper to the lower padded viewport edge.
+   Clamp the centered translation to the same inset on both ends, without JS reads. */
+[data-glass-popup][data-glass-centered]{
+  --glass-below:var(--reka-popper-available-height);
+  translate:0 clamp(calc(var(--glass-below) - 100dvh + 16px),calc(-50% - var(--reka-popper-anchor-height) / 2),calc(var(--glass-below) - 100%));
+}
 [data-glass-popup]:not([data-glass-off]) :is([role=listbox],[role=menu],[data-glass-list]){opacity:var(--glass-out,0)}
 [data-glass-popup]:not([data-glass-off]) :is([role=option],[role=menuitem],[data-glass-item]){--glass-in:clamp(0,calc((var(--glass-items,0) - var(--glass-i,0) * var(--glass-gap)) / var(--glass-fade)),1);opacity:calc(var(--glass-base,1) * var(--glass-in));translate:0 calc((1 - var(--glass-in)) * 6px)}
 [data-glass-popup] :is([role=option],[role=menuitem],[data-glass-item])[data-disabled]{--glass-base:.4}
@@ -994,9 +1006,11 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
 
   const setTrigger = (canvas: HTMLCanvasElement | null) => {
     const el = canvas?.parentElement
-    const ctx = canvas?.getContext('2d')
+    if (!canvas || !el) return () => {}
     engine = getGlassEngine()
-    if (!canvas || !el || !ctx || !engine) return () => {}
+    if (!engine) return () => {}
+    const ctx = canvas.getContext('2d')
+    if (!ctx) return () => {}
     const e = engine
     host = el
     el.dataset.glassAnchor = ''
@@ -1435,10 +1449,10 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
   let panelPage: Page | null = null
   const setPanel = (canvas: HTMLCanvasElement | null, hold: HTMLElement | null, cardShadow: HTMLElement | null) => {
     const el = canvas?.parentElement
-    const ctx = canvas?.getContext('2d')
-    if (!canvas || !el || !ctx) return () => {}
+    if (!canvas || !el) return () => {}
     const e = getGlassEngine()
-    if (!e) {
+    const ctx = e && canvas.getContext('2d')
+    if (!e || !ctx) {
       el.dataset.glassOff = ''
       return () => {}
     }
@@ -1687,8 +1701,20 @@ export function useGlassPopup({matchWidth=false, opening='stretch', from='top', 
   watchEffect(() => popup.setTempo(tempo?.()))
   return popup
 }
-/** Leave the panel in the document during its glass return, but remove it from focus and pointer interaction. */
+/** Centered panels translate over the anchor; all others can flip and shift on either axis. */
+export function popupPlacement(centered: boolean) {
+  return {
+    collisionPadding: 8, sticky: 'always' as const,
+    sideFlip: !centered, alignFlip: !centered, prioritizePosition: !centered,
+    'data-glass-centered': centered ? '' : undefined,
+  }
+}
+/** Only the optical return needs the portal to stay mounted. A force-mounted menu
+ * retains its modal focus scope and swallows the next Escape until unmounted. */
 export function usePopupPresence(open: Ref<boolean>) {
+  const state = computed(() => open.value ? { 'data-open':'', 'data-closed':undefined, 'data-ending-style':undefined} :
+    {'data-open':undefined, 'data-closed':'', 'data-ending-style':''})
+  if (usesPerformanceGlass()) return {present:open,state}
   const present = shallowRef(open.value)
   watch(open, (next, _, cleanup) => {
     if (next) { present.value=true; return }
@@ -1696,7 +1722,5 @@ export function usePopupPresence(open: Ref<boolean>) {
     const id = setTimeout(() => present.value=false, 620)
     cleanup(() => clearTimeout(id))
   })
-  const state = computed(() => open.value ? { 'data-open':'', 'data-closed':undefined, 'data-ending-style':undefined} :
-    {'data-open':undefined, 'data-closed':'', 'data-ending-style':''})
   return {present,state}
 }
