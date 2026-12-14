@@ -16,9 +16,24 @@ export function timerEvidence(gaps, from, to, periodMs) {
   return { outsideBrowserOverlap, timerOverdueOverlapMs: ms(overdue * 1000) }
 }
 
-export function traceEvidence({ events, epoch, frameGaps, timerGaps, periodMs }) {
+// Union the recorded spans instead of adding parent/child durations. Coverage
+// describes wall time inside trace scopes, not CPU use; gaps can include work
+// in uninstrumented scopes. The compositor group includes multiple threads.
+function coverage(tasks, lo, hi) {
+  let cursor = lo, covered = 0, longestUncovered = 0
+  for (const e of tasks.slice().sort((a,b) => a.ts - b.ts)) {
+    const start = Math.max(lo, e.ts), end = Math.min(hi, e.ts + e.dur)
+    if (end <= cursor) continue
+    longestUncovered = Math.max(longestUncovered, start - cursor)
+    covered += end - Math.max(cursor, start)
+    cursor = end
+  }
+  return { traceSpanMs:ms(covered), longestUncoveredMs:ms(Math.max(longestUncovered, hi - cursor)) }
+}
+
+export function traceEvidence({ events, epoch, endEpoch, frameGaps, timerGaps, periodMs }) {
   const start = events.find(e => e.name === 'scroll-probe-start')
-  const end = events.find(e => e.name === 'scroll-probe-end' && key(e) === key(start ?? {}))
+  const end = start && events.find(e => e.name === 'scroll-probe-end' && key(e) === key(start))
   if (!start || !end || !(end.ts > start.ts)) throw Error('Missing or invalid Chromium user-timing markers')
   const names = new Map(events.filter(e => e.name === 'thread_name').map(e => [key(e), e.args?.name]))
   const main = e => key(e) === key(start)
@@ -51,17 +66,19 @@ export function traceEvidence({ events, epoch, frameGaps, timerGaps, periodMs })
     const tasks = trace.filter(e => inside(e) > 0)
     const describe = e => ({ ...info(e), overlapMs:ms(inside(e)),
       ...(e.name === 'FunctionCall' && {callback:category(e)}) })
+    const group = rows => ({...peaks(rows, describe), ...coverage(rows, lo, hi)})
     return {
       atMs:ms((from - epoch) * 1000), gapMs:ms((to - from) * 1000),
       ...timerEvidence(timerGaps, from, to, periodMs),
-      main:peaks(tasks.filter(main), describe),
-      script:peaks(tasks.filter(e => main(e) && e.name === 'FunctionCall'), describe),
-      compositor:peaks(tasks.filter(e => /Compositor|Viz|Raster|GpuThread/.test(names.get(key(e)) ?? '')), describe),
+      main:group(tasks.filter(main)),
+      script:group(tasks.filter(e => main(e) && e.name === 'FunctionCall')),
+      compositor:group(tasks.filter(e => /Compositor|Viz|Raster|GpuThread/.test(names.get(key(e)) ?? ''))),
       work:tasks.filter(e => e.dur >= 1000 && /Layerize|Layout|Paint|Raster|Commit|Draw|Composite|FunctionCall|TickAnimations|BeginMainFrame/.test(e.name))
         .sort((a,b) => inside(b)-inside(a)).slice(0,6).map(describe),
     }
   })
   const renderer = trace.filter(e => main(e) && e.dur >= 1500).sort(byWall).slice(0,35).map(info)
   const renderWork = trace.filter(e => e.dur >= 1500 && /Paint|Raster|Layerize|Layout|Draw/i.test(e.name)).sort(byWall).slice(0,18).map(info)
-  return { stalls, callbacks, renderer, renderWork }
+  const anchorDriftMs = ms(end.ts - start.ts - (endEpoch - epoch) * 1000)
+  return { anchorDriftMs, stalls, callbacks, renderer, renderWork }
 }

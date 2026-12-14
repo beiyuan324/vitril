@@ -29,6 +29,24 @@ For the slider-linked counter, a 12-change 46→58 interaction formerly removed 
 
 For a targeted diagnostic (not an acceptance run), use `npm run perf:trace:scroll` on a built tree. It records eight seconds of Chromium tracing and saves the full trace under the ignored `.visual` directory. By default it traces desktop nested scrolling. Set `GLASS_TRACE_PROFILE=mobile-emulation` for the phone viewport, and optionally `GLASS_TRACE_SCENARIO=tab-interaction` or `dynamic-background`. Use a different `GLASS_TRACE_PATH` to preserve each raw trace. For frame gaps of 35 ms or more, the summary lists overlapping renderer/compositor work and whether a separate Node timer also paused. Overlap is a diagnostic clue, not proof of cause. Run tracing separately from acceptance because it adds overhead.
 
+### Investigating missed frames without changing the gate
+
+Use `GLASS_TRACE_SCENARIO=blank-control` with the same `GLASS_TRACE_PROFILE` as the suspect workload. Change `GLASS_TRACE_PATH` per run, e.g.:
+
+    GLASS_TRACE_PROFILE=desktop GLASS_TRACE_SCENARIO=blank-control GLASS_TRACE_PATH=.visual/blank.json npm run perf:trace:scroll
+    GLASS_TRACE_PROFILE=desktop GLASS_TRACE_SCENARIO=tab-interaction GLASS_TRACE_PATH=.visual/tabs.json npm run perf:trace:scroll
+    node --test scripts/test-stall-evidence.mjs
+
+Run one Chromium workload at a time. `GLASS_TRACE_PORT` overrides loopback port 4212. Each raw trace now has a `.summary.json` sidecar with the exact production fingerprint, browser, all frame intervals, timestamp anchors, long gaps, timer observations and page workload checks. For the blank page the fingerprint identifies the comparison build, not a loaded application.
+
+Check `anchorDriftMs` (CDP duration minus page marker duration) before interpreting fine-grained overlaps. For each ≥35 ms gap:
+
+- `outsideBrowserOverlap` marks any overlap with a Node timer interval ≥35 ms; `timerOverdueOverlapMs` counts only the part *after* the expected 15 ms firing time, clipped to the gap. This distinguishes planned waiting from late delivery. A late timer is an independent observation, not proof of VM preemption.
+- `main`, `script` and `compositor` give the longest overlapping trace events by elapsed time and by reported thread time. The latter includes Viz and in-process GPU threads. `ms` and `threadMs` describe each complete event; `overlapMs` is its wall-clock intersection with the gap. A missing thread measurement is null, not zero. `traceSpanMs` merges overlapping trace scopes rather than summing nested durations; `longestUncoveredMs` is the longest interval without such a scope. Neither measures actual CPU use or proves the thread was idle. Browser timing in a guest is not a host scheduler trace.
+- `callbacks` separates URL-backed functions from unnamed-source functions named `step` or `onScroll` (probe candidates) and other functions. These labels are hints, not definitive attribution. Trace overhead changes results. Use `perf:demo` and `check:readiness` for the unmodified release decision.
+
+### Earlier implementation experiments
+
 The scroll investigation separated the fixed tab controls from the native scrollport and removed per-card optical and alpha layers from the stress tiles. In desktop CDP traces, the largest observed `Layerize` task changed from about 58 ms in the first candidate to about 19 ms in the flatter candidate. This did **not** establish a cadence pass; the VM delayed both Chromium and a separate Node timer during some of the same samples, and browser controls also showed stalls. The optional timer witness and guest CPU steal metrics are diagnostic only. No missed frame is removed from the release check.
 
 The layout matrix also found an input clipped by its narrow grid track and oversize, unused optical canvases on CSS controls. The demo now constrains the input, shares native light/dark theme state with the rest of the app, and omits those canvases in performance mode. The automated 320/393/768/1280 px matrix checks four sections in both themes; supplementary tests cover the title clear button, retained theme on reload, and keyboard and wheel scrolling.

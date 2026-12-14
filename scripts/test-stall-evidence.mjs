@@ -12,7 +12,7 @@ test('timer overlap excludes the scheduled wait, and only counts the clipped ove
 
 const event = (name,ts,dur,tdur,extra = {}) => ({name, ph:'X', pid:11,tid:1,ts,dur,tdur,...extra})
 const data = {
-  epoch:1_700_000_000_500, periodMs:15, timerGaps:[],
+  epoch:1_700_000_000_500, endEpoch:1_700_000_000_600, periodMs:15, timerGaps:[],
   frameGaps:[{from:1_700_000_000_510,to:1_700_000_000_560}],
   events:[
     event('scroll-probe-start',1e6), event('scroll-probe-end',1.1e6),
@@ -30,6 +30,10 @@ const data = {
 test('separates wall and thread time, task boundaries, main and compositor process IDs', () => {
   const {stalls:[gap], callbacks} = traceEvidence(data)
   assert.equal(gap.main.count,3)
+  assert.equal(gap.main.traceSpanMs,45)
+  assert.equal(gap.main.longestUncoveredMs,5)
+  assert.equal(gap.script.traceSpanMs,15.1)
+  assert.equal(gap.script.longestUncoveredMs,28.9)
   assert.equal(gap.main.byWall.ms,50)
   assert.equal(gap.main.byWall.overlapMs,45)
   assert.equal(gap.main.byWall.threadMs,1)
@@ -46,8 +50,20 @@ test('separates wall and thread time, task boundaries, main and compositor proce
 test('retains uncorroborated gaps and rejects missing timing anchors', () => {
   const events = data.events.slice(0,2)
   const result = traceEvidence({...data, events})
+  assert.equal(result.anchorDriftMs,0)
   assert.equal(result.stalls.length,1)
+  assert.equal(result.stalls[0].main.traceSpanMs,0)
+  assert.equal(result.stalls[0].main.longestUncoveredMs,50)
   assert.equal(result.stalls[0].main.byWall,null)
   assert.equal(result.stalls[0].timerOverdueOverlapMs,0)
   assert.throws(() => traceEvidence({...data, events:[]}),/markers/)
+})
+
+test('combines overlapping thread spans without counting nested events twice', () => {
+  const events = [...data.events, event('nested',1_020_000,6_000,2500),
+    event('end',1_058_000,10_000,3000),event('middle',1_054_000,2_000,1000)]
+  const result = traceEvidence({...data,events,endEpoch:data.endEpoch+1.25})
+  assert.equal(result.anchorDriftMs,-1.25)
+  assert.equal(result.stalls[0].main.traceSpanMs,48)
+  assert.equal(result.stalls[0].main.longestUncoveredMs,2)
 })
