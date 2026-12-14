@@ -73,7 +73,8 @@ function leave(){ if(!gesture?.active)gesture=null }
     <GlassLens v-if="optical" :value="model" :orientation="orientation" />
     <button v-for="o in options" :key="o.value" :data-value="o.value" role="radio" type="button"
       :aria-checked="o.value === model" :aria-label="o['aria-label']" :disabled="o.disabled" :tabindex="o.value === current ? 0 : -1"
-      :class="['relative inline-flex cursor-pointer items-center justify-center rounded-full font-semibold whitespace-nowrap transition-colors duration-200 outline-none [[data-glass-moving]_&]:transition-none select-none focus-visible:ring-2 focus-visible:ring-[#3291FF] [&_svg]:shrink-0', sizes[size],
+      :class="['relative inline-flex cursor-pointer items-center justify-center rounded-full font-semibold whitespace-nowrap outline-none select-none focus-visible:ring-2 focus-visible:ring-[#3291FF] [&_svg]:shrink-0', sizes[size],
+        optical && 'motion-safe:transition-colors motion-safe:duration-200 [[data-glass-moving]_&]:transition-none',
         o.value === model ? 'text-neutral-900 dark:text-white [[data-glass-traveling]_&]:text-neutral-500 dark:[[data-glass-traveling]_&]:text-neutral-400' : 'text-neutral-500 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-white']" @click="clickOption($event,o.value)">
       <span v-if="o.value === model" aria-hidden="true" data-glass-highlight :class="['absolute inset-0 rounded-full [[data-glass-moving]_&]:opacity-0',highlightClassName]" />
       <span class="relative z-20"><slot name="option" :option="o">{{o.label}}</slot></span>

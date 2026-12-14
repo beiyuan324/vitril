@@ -67,6 +67,8 @@ try{
  const stressTabs=stress.getByRole('radiogroup',{name:'Scene range',exact:true})
  const coreBefore=await coreTabs.locator('[aria-checked=true]').getAttribute('data-value')
  const day=stressTabs.getByRole('radio',{name:'Day',exact:true})
+ assert.equal(await day.evaluate(tab=>getComputedStyle(tab).transitionDuration),'0s','Performance tabs apply text color immediately')
+
  await day.click()
  assert.equal(await day.getAttribute('aria-checked'),'true')
  await day.press('ArrowRight')
@@ -142,12 +144,15 @@ try{
  }),true,'Last card button must remain within its card')
  // Use a fresh page so a preceding PageDown/native smooth scroll cannot
  // interfere with positioning the focus-obscuration fixture.
- const keyboard=await browser.newPage({viewport:{width:1280,height:850},reducedMotion:'reduce'})
+ const keyboard=await browser.newPage({viewport:{width:1280,height:850},reducedMotion:'no-preference'})
  await keyboard.goto(origin+'/demo',{waitUntil:'domcontentloaded'})
  const keyboardScene=keyboard.locator('[data-showcase-scene]')
  await keyboardScene.getByRole('button',{name:'密度：8',exact:true}).click()
  const keyboardPane=keyboardScene.getByRole('region',{name:'渲染压力滚动区'})
  await keyboardPane.scrollIntoViewIfNeeded()
+ const standardTab=keyboard.getByRole('radiogroup',{name:'View',exact:true}).getByRole('radio',{name:'Day',exact:true})
+ assert.equal(await standardTab.evaluate(tab=>getComputedStyle(tab).transitionDuration),'0s','Default GlassTabs avoids color interpolation even when motion is allowed')
+
  const firstLayer=keyboardScene.getByRole('button',{name:'Layer 1',exact:true})
  const secondLayer=keyboardScene.getByRole('button',{name:'Layer 2',exact:true})
  await secondLayer.evaluate(button=>button.focus({preventScroll:true}))
