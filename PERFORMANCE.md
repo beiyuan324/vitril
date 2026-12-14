@@ -19,16 +19,11 @@ These are browser animation callback timings, not a compositor trace or evidence
 
 For the current performance-first branch, all six workloads had P95 frame gaps around 16.8 ms, but sustained rates were 58.34–59.84 fps and some gaps reached 116.6 ms. That build did **not** pass, and its longest gaps would also fail the updated cloud gate. The blank desktop control measured 60 fps; the blank mobile-emulation control measured 59.67 fps with an isolated 50 ms interval. Provisioning jitter is therefore measurable as well as application cost; it is not subtracted from the reported result.
 
-## Latest exact-build cloud runs
+## Latest exact-build cloud run
 
-Two serial runs of the same build (SHA-256 recorded in [the latest report](perf-demo-report.json)) stayed on **HOLD**:
+The counter-reuse build is still **HOLD**. The [full report](perf-demo-report.json) records build SHA-256 `aad38f5c3580dba9b47cb60167af342c4fa0490b4d00bf2021883a0c0a1ceef4`. Of six workloads only desktop nested scrolling met every condition (59.50 fps sustained, 57.99 fps lowest one-second window, 33.4 ms longest gap). The others averaged 59.34–59.67 fps but saw 49.9–83.3 ms gaps. Blank controls also saw 50 ms on desktop and 33.3 ms in mobile emulation. No long frame was excluded. Production, offline, simulated-touch, layout and 58-route parity checks passed. The 10-hour acceptance window has not started.
 
-| Run | Sustained FPS across workloads | Longest frame gap | Cloud result |
-| --- | --- | --- | --- |
-| First | 49.86–60.00 | 183.4 ms | 1 of 6 passed |
-| Repeat | 58.51–60.00 | 100.0 ms | 2 of 6 passed |
-
-The repeat cleared the sustained FPS floor across all six workloads, but nested scrolling and other isolated frame gaps still failed the smoothness check. The first run's mobile-emulation workloads also coincided with 7.91–13.55% aggregate CPU steal, against 0.68% in its blank control. The repeat had less contention (0.55% in the controls and up to 5.87% during a workload). This variation is not a basis for subtracting frame gaps or claiming a physical-device pass. The production, offline, simulated-touch and 58-route parity checks passed.
+For the slider-linked counter, a 12-change 46→58 interaction formerly removed and reinserted 24 drum-column DOM nodes; the counter-reuse build removes and inserts zero. This is a component-level DOM observation, not evidence of a full-page cadence pass or hardware speedup.
 
 For a targeted diagnostic (not an acceptance run), use `npm run perf:trace:scroll` on a built tree. It records eight seconds of Chromium tracing and saves the full trace under the ignored `.visual` directory. By default it traces desktop nested scrolling. Set `GLASS_TRACE_PROFILE=mobile-emulation` for the phone viewport, and optionally `GLASS_TRACE_SCENARIO=tab-interaction` or `dynamic-background`. Use a different `GLASS_TRACE_PATH` to preserve each raw trace. For frame gaps of 35 ms or more, the summary lists overlapping renderer/compositor work and whether a separate Node timer also paused. Overlap is a diagnostic clue, not proof of cause. Run tracing separately from acceptance because it adds overhead.
 
