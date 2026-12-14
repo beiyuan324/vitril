@@ -74,10 +74,19 @@ try{
  assert.equal(await coreTabs.locator('[aria-checked=true]').getAttribute('data-value'),coreBefore)
  const scrollBox=stress.getByRole('region',{name:'渲染压力滚动区'})
  await scrollBox.focus()
- const startTabTop=(await stressTabs.boundingBox()).y
  await p.keyboard.press('PageDown')
  await p.waitForFunction(()=>document.querySelector('[aria-label="渲染压力滚动区"]').scrollTop>0)
- assert.equal((await stressTabs.boundingBox()).y,startTabTop,'The header moves with the document, not with its nested scroller')
+ const stickyBar=stress.locator('[data-stress-tabs-bar]')
+ await scrollBox.evaluate(box=>{box.scrollTop=Math.max(box.scrollTop,80)})
+ await p.waitForFunction(()=>{
+  const bar=document.querySelector('[data-stress-tabs-bar]')
+  const pane=bar?.parentElement
+  if(!pane || pane.scrollTop<40 || getComputedStyle(bar).position!=='sticky')return false
+  const offset=bar.getBoundingClientRect().top-pane.getBoundingClientRect().top
+  const css=getComputedStyle(pane)
+  return offset>=-1 && offset<=parseFloat(css.paddingTop)+parseFloat(css.borderTopWidth)+2
+ })
+ assert.ok((await stickyBar.boundingBox()).height>0,'Tabs remain visible at the top while the cards scroll')
  await scrollBox.evaluate(box=>box.scrollTop=0)
  await scrollBox.hover()
  await p.mouse.wheel(0,300)

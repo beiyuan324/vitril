@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "buildSha256": "fe83101f882f5d76be8e0b3aa77a10ccb2de34e28997f11995aa8238776aa69a",
+  "buildSha256": "eccf571bda7e6bf153215678a4c360d79f5ef2b46cbfc7df37aa754d027df729",
   "browser": "158.0.8127.0",
   "device": "desktop/headless",
   "scope": "Browser animation frame timing; mobile profile is a viewport and touch emulation, not physical hardware.",
@@ -13,36 +13,30 @@
       "opticalContexts": 0,
       "actions": 0,
       "scrollSpan": 0,
-      "frames": 348,
-      "durationMs": 6016.5,
-      "fps": 57.84,
-      "minOneSecondFps": 54.99,
+      "frames": 357,
+      "durationMs": 6016.4,
+      "fps": 59.34,
+      "minOneSecondFps": 55.99,
       "p95ms": 16.8,
-      "p99ms": 50,
-      "worstMs": 83.3,
-      "missedVsyncs": 7,
+      "p99ms": 16.8,
+      "worstMs": 50.1,
+      "missedVsyncs": 2,
       "longFrames": [
         {
-          "durationMs": 53,
-          "blockingMs": 0,
-          "scriptMs": 0,
+          "durationMs": 75,
+          "blockingMs": 9,
+          "scriptMs": 52,
           "forcedLayoutMs": 0
         },
         {
-          "durationMs": 51,
-          "blockingMs": 0,
-          "scriptMs": 0,
-          "forcedLayoutMs": 0
-        },
-        {
-          "durationMs": 105,
+          "durationMs": 79,
           "blockingMs": 0,
           "scriptMs": 0,
           "forcedLayoutMs": 0
         }
       ],
-      "cpuStealPct": 2.19,
-      "hostTimerWorstMs": 90,
+      "cpuStealPct": 2.89,
+      "hostTimerWorstMs": 55,
       "overlappingFrameGaps": 1
     },
     {
@@ -53,192 +47,24 @@
       "opticalContexts": 0,
       "actions": 0,
       "scrollSpan": 636,
-      "frames": 237,
-      "durationMs": 6049.7,
-      "fps": 39.18,
-      "minOneSecondFps": 20,
-      "p95ms": 83.3,
-      "p99ms": 100,
-      "worstMs": 133.3,
-      "missedVsyncs": 38,
+      "frames": 356,
+      "durationMs": 6016.4,
+      "fps": 59.17,
+      "minOneSecondFps": 56,
+      "p95ms": 16.8,
+      "p99ms": 16.8,
+      "worstMs": 50,
+      "missedVsyncs": 3,
       "longFrames": [
-        {
-          "durationMs": 54,
-          "blockingMs": 0,
-          "scriptMs": 0,
-          "forcedLayoutMs": 0
-        },
-        {
-          "durationMs": 72,
-          "blockingMs": 0,
-          "scriptMs": 0,
-          "forcedLayoutMs": 0
-        },
-        {
-          "durationMs": 100,
-          "blockingMs": 0,
-          "scriptMs": 0,
-          "forcedLayoutMs": 0
-        },
-        {
-          "durationMs": 54,
-          "blockingMs": 0,
-          "scriptMs": 0,
-          "forcedLayoutMs": 0
-        },
-        {
-          "durationMs": 105,
-          "blockingMs": 0,
-          "scriptMs": 0,
-          "forcedLayoutMs": 0
-        },
-        {
-          "durationMs": 55,
-          "blockingMs": 0,
-          "scriptMs": 0,
-          "forcedLayoutMs": 0
-        },
-        {
-          "durationMs": 83,
-          "blockingMs": 0,
-          "scriptMs": 0,
-          "forcedLayoutMs": 0
-        },
-        {
-          "durationMs": 90,
-          "blockingMs": 0,
-          "scriptMs": 0,
-          "forcedLayoutMs": 0
-        },
-        {
-          "durationMs": 65,
-          "blockingMs": 0,
-          "scriptMs": 0,
-          "forcedLayoutMs": 0
-        },
-        {
-          "durationMs": 65,
-          "blockingMs": 0,
-          "scriptMs": 0,
-          "forcedLayoutMs": 0
-        },
-        {
-          "durationMs": 68,
-          "blockingMs": 0,
-          "scriptMs": 0,
-          "forcedLayoutMs": 0
-        },
-        {
-          "durationMs": 94,
-          "blockingMs": 0,
-          "scriptMs": 0,
-          "forcedLayoutMs": 0
-        },
-        {
-          "durationMs": 69,
-          "blockingMs": 0,
-          "scriptMs": 0,
-          "forcedLayoutMs": 0
-        },
-        {
-          "durationMs": 76,
-          "blockingMs": 0,
-          "scriptMs": 0,
-          "forcedLayoutMs": 0
-        },
-        {
-          "durationMs": 61,
-          "blockingMs": 0,
-          "scriptMs": 0,
-          "forcedLayoutMs": 0
-        },
-        {
-          "durationMs": 90,
-          "blockingMs": 0,
-          "scriptMs": 0,
-          "forcedLayoutMs": 0
-        },
-        {
-          "durationMs": 107,
-          "blockingMs": 0,
-          "scriptMs": 0,
-          "forcedLayoutMs": 0
-        },
-        {
-          "durationMs": 70,
-          "blockingMs": 0,
-          "scriptMs": 0,
-          "forcedLayoutMs": 0
-        },
-        {
-          "durationMs": 84,
-          "blockingMs": 0,
-          "scriptMs": 0,
-          "forcedLayoutMs": 0
-        },
-        {
-          "durationMs": 69,
-          "blockingMs": 0,
-          "scriptMs": 0,
-          "forcedLayoutMs": 0
-        },
-        {
-          "durationMs": 90,
-          "blockingMs": 0,
-          "scriptMs": 0,
-          "forcedLayoutMs": 0
-        },
-        {
-          "durationMs": 72,
-          "blockingMs": 0,
-          "scriptMs": 0,
-          "forcedLayoutMs": 0
-        },
-        {
-          "durationMs": 89,
-          "blockingMs": 0,
-          "scriptMs": 0,
-          "forcedLayoutMs": 0
-        },
-        {
-          "durationMs": 96,
-          "blockingMs": 0,
-          "scriptMs": 0,
-          "forcedLayoutMs": 0
-        },
-        {
-          "durationMs": 80,
-          "blockingMs": 0,
-          "scriptMs": 0,
-          "forcedLayoutMs": 0
-        },
         {
           "durationMs": 63,
           "blockingMs": 0,
           "scriptMs": 0,
           "forcedLayoutMs": 0
-        },
-        {
-          "durationMs": 90,
-          "blockingMs": 0,
-          "scriptMs": 0,
-          "forcedLayoutMs": 0
-        },
-        {
-          "durationMs": 115,
-          "blockingMs": 0,
-          "scriptMs": 0,
-          "forcedLayoutMs": 0
-        },
-        {
-          "durationMs": 100,
-          "blockingMs": 0,
-          "scriptMs": 0,
-          "forcedLayoutMs": 0
         }
       ],
-      "cpuStealPct": 11.15,
-      "hostTimerWorstMs": 55,
+      "cpuStealPct": 9.56,
+      "hostTimerWorstMs": 37,
       "overlappingFrameGaps": 0
     },
     {
@@ -249,37 +75,31 @@
       "opticalContexts": 0,
       "actions": 14,
       "scrollSpan": 0,
-      "frames": 344,
-      "durationMs": 6016.4,
-      "fps": 57.18,
-      "minOneSecondFps": 43.28,
-      "p95ms": 16.8,
+      "frames": 346,
+      "durationMs": 6016.5,
+      "fps": 57.51,
+      "minOneSecondFps": 49,
+      "p95ms": 16.7,
       "p99ms": 16.8,
-      "worstMs": 166.7,
+      "worstMs": 116.7,
       "missedVsyncs": 3,
       "longFrames": [
         {
-          "durationMs": 84,
+          "durationMs": 133,
           "blockingMs": 0,
           "scriptMs": 0,
           "forcedLayoutMs": 0
         },
         {
-          "durationMs": 77,
+          "durationMs": 97,
           "blockingMs": 0,
-          "scriptMs": 0,
-          "forcedLayoutMs": 0
-        },
-        {
-          "durationMs": 166,
-          "blockingMs": 0,
-          "scriptMs": 0,
+          "scriptMs": 20,
           "forcedLayoutMs": 0
         }
       ],
-      "cpuStealPct": 10.98,
-      "hostTimerWorstMs": 99,
-      "overlappingFrameGaps": 1
+      "cpuStealPct": 11.19,
+      "hostTimerWorstMs": 108,
+      "overlappingFrameGaps": 3
     },
     {
       "profile": "mobile-emulation",
@@ -289,31 +109,18 @@
       "opticalContexts": 0,
       "actions": 0,
       "scrollSpan": 0,
-      "frames": 352,
+      "frames": 361,
       "durationMs": 6016.4,
-      "fps": 58.51,
-      "minOneSecondFps": 54.99,
-      "p95ms": 16.8,
+      "fps": 60,
+      "minOneSecondFps": 59.99,
+      "p95ms": 16.7,
       "p99ms": 16.8,
-      "worstMs": 83.3,
-      "missedVsyncs": 3,
-      "longFrames": [
-        {
-          "durationMs": 80,
-          "blockingMs": 0,
-          "scriptMs": 0,
-          "forcedLayoutMs": 0
-        },
-        {
-          "durationMs": 53,
-          "blockingMs": 0,
-          "scriptMs": 0,
-          "forcedLayoutMs": 0
-        }
-      ],
-      "cpuStealPct": 3.24,
-      "hostTimerWorstMs": 59,
-      "overlappingFrameGaps": 1
+      "worstMs": 16.8,
+      "missedVsyncs": 0,
+      "longFrames": [],
+      "cpuStealPct": 1.88,
+      "hostTimerWorstMs": 0,
+      "overlappingFrameGaps": 0
     },
     {
       "profile": "mobile-emulation",
@@ -323,25 +130,25 @@
       "opticalContexts": 0,
       "actions": 0,
       "scrollSpan": 1483,
-      "frames": 350,
-      "durationMs": 6016.4,
-      "fps": 58.17,
-      "minOneSecondFps": 53,
-      "p95ms": 16.8,
+      "frames": 360,
+      "durationMs": 6016.5,
+      "fps": 59.84,
+      "minOneSecondFps": 59,
+      "p95ms": 16.7,
       "p99ms": 16.8,
-      "worstMs": 133.3,
-      "missedVsyncs": 3,
+      "worstMs": 33.3,
+      "missedVsyncs": 1,
       "longFrames": [
         {
-          "durationMs": 146,
+          "durationMs": 52,
           "blockingMs": 0,
           "scriptMs": 0,
           "forcedLayoutMs": 0
         }
       ],
-      "cpuStealPct": 7.35,
-      "hostTimerWorstMs": 90,
-      "overlappingFrameGaps": 2
+      "cpuStealPct": 5.55,
+      "hostTimerWorstMs": 0,
+      "overlappingFrameGaps": 0
     },
     {
       "profile": "mobile-emulation",
@@ -351,25 +158,31 @@
       "opticalContexts": 0,
       "actions": 14,
       "scrollSpan": 0,
-      "frames": 358,
-      "durationMs": 6016.4,
-      "fps": 59.5,
-      "minOneSecondFps": 56.99,
+      "frames": 355,
+      "durationMs": 6016.3,
+      "fps": 59.01,
+      "minOneSecondFps": 53.99,
       "p95ms": 16.8,
-      "p99ms": 16.8,
-      "worstMs": 66.7,
-      "missedVsyncs": 1,
+      "p99ms": 33.3,
+      "worstMs": 50.1,
+      "missedVsyncs": 4,
       "longFrames": [
         {
-          "durationMs": 78,
+          "durationMs": 56,
+          "blockingMs": 0,
+          "scriptMs": 0,
+          "forcedLayoutMs": 0
+        },
+        {
+          "durationMs": 64,
           "blockingMs": 0,
           "scriptMs": 0,
           "forcedLayoutMs": 0
         }
       ],
-      "cpuStealPct": 4.91,
-      "hostTimerWorstMs": 74,
-      "overlappingFrameGaps": 1
+      "cpuStealPct": 4.43,
+      "hostTimerWorstMs": 36,
+      "overlappingFrameGaps": 0
     }
   ],
   "controls": [
@@ -377,27 +190,27 @@
       "profile": "desktop",
       "scenario": "blank-control",
       "frames": 359,
-      "durationMs": 6016.5,
+      "durationMs": 6016.4,
       "fps": 59.67,
       "minOneSecondFps": 57.99,
       "p95ms": 16.8,
       "p99ms": 16.8,
-      "worstMs": 49.9,
+      "worstMs": 50,
       "missedVsyncs": 1,
-      "cpuStealPct": 0.91
+      "cpuStealPct": 1.21
     },
     {
       "profile": "mobile-emulation",
       "scenario": "blank-control",
-      "frames": 357,
+      "frames": 358,
       "durationMs": 6016.4,
-      "fps": 59.34,
-      "minOneSecondFps": 57.05,
+      "fps": 59.5,
+      "minOneSecondFps": 57.99,
       "p95ms": 16.8,
       "p99ms": 16.8,
-      "worstMs": 66.6,
+      "worstMs": 50,
       "missedVsyncs": 2,
-      "cpuStealPct": 0.99
+      "cpuStealPct": 1.01
     }
   ],
   "errors": []
