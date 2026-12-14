@@ -10,21 +10,31 @@ import { SURFACE_CARD } from './glass-popup'
 import type { GlassOptics } from './glass-layer'
 const props=withDefaults(defineProps<{
  trigger:string;title:string;description?:string;alert?:boolean;modal?:boolean;inline?:boolean;dim?:number;tint?:number;blur?:number;optics?:GlassOptics
- triggerSize?:'sm'|'md'|'lg'|'xl'
-}>(),{modal:true,dim:.3,tint:.6,blur:10.25})
+ triggerSize?:'sm'|'md'|'lg'|'xl'; showTrigger?:boolean; trapFocus?:boolean; stack?:boolean
+}>(),{modal:true,dim:.3,tint:.6,blur:10.25,showTrigger:true})
 const open=defineModel<boolean>('open',{default:false})
-const emit=defineEmits<{openAutoFocus:[event:Event]}>()
+const emit=defineEmits<{openAutoFocus:[event:Event];closeAutoFocus:[event:Event]}>()
 const parts=computed(()=>props.alert
   ? {root:AlertDialogRoot,trigger:AlertDialogTrigger,portal:AlertDialogPortal,overlay:AlertDialogOverlay,content:AlertDialogContent,title:AlertDialogTitle,desc:AlertDialogDescription,close:AlertDialogCancel}
   : {root:DialogRoot,trigger:DialogTrigger,portal:DialogPortal,overlay:DialogOverlay,content:DialogContent,title:DialogTitle,desc:DialogDescription,close:DialogClose})
 const glass=computed<GlassOptics>(() => ({...SURFACE_CARD.optics,...props.optics,dark:{...SURFACE_CARD.optics.dark,
   ...(props.optics?.borderColor ? {borderColor:props.optics.borderColor}:{}),
   ...(props.optics?.borderAlpha !== undefined ? {borderAlpha:props.optics.borderAlpha}:{}),...props.optics?.dark}}))
-function key(e:KeyboardEvent){if(e.metaKey && e.key==='.'){e.preventDefault();open.value=false}}
+function key(e:KeyboardEvent){
+ if(e.metaKey && e.key==='.'){e.preventDefault();open.value=false;return}
+ if(!props.trapFocus || props.modal || e.key!=='Tab')return
+ const root=e.currentTarget as HTMLElement
+ const targets=Array.from(root.querySelectorAll<HTMLElement>('button, input, select, textarea, a[href], [tabindex]'))
+  .filter(el=>el.tabIndex>=0&&!el.matches(':disabled,[aria-disabled=true]')&&el.getClientRects().length)
+ const first=targets[0],last=targets[targets.length-1],active=document.activeElement
+ if(first&&last&&(e.shiftKey?active===first||active===root:active===last)){
+  e.preventDefault();(e.shiftKey?last:first).focus()
+ }
+}
 </script>
 <template>
   <component :is="parts.root" v-model:open="open" v-bind="alert ? {} : {modal}">
-    <component :is="parts.trigger" as-child>
+    <component v-if="showTrigger" :is="parts.trigger" as-child>
       <GlassButton :size="triggerSize" icon-position="start">
         <template v-if="$slots['trigger-icon']" #icon><slot name="trigger-icon"/></template>
         <slot name="trigger">{{trigger}}</slot>
@@ -32,14 +42,16 @@ function key(e:KeyboardEvent){if(e.metaKey && e.key==='.'){e.preventDefault();op
     </component>
     <component :is="parts.portal" :disabled="inline">
       <component v-if="modal && dim>0" :is="parts.overlay" data-glass-skip :class="[inline?'absolute':'fixed','glass-vue-overlay inset-0 z-40']" :style="{background:'rgb(0 0 0 / '+Math.min(1,dim)+')'}" />
-      <component :is="parts.content" as-child @keydown="key" @open-auto-focus="emit('openAutoFocus',$event)">
+      <div v-if="inline && !modal && open && dim>0" aria-hidden="true" data-glass-skip data-state="open" class="glass-vue-overlay pointer-events-none absolute inset-0 z-40" :style="{background:'rgb(0 0 0 / '+Math.min(1,dim)+')'}" />
+      <component :is="parts.content" as-child @keydown="key" @open-auto-focus="emit('openAutoFocus',$event)" @close-auto-focus="emit('closeAutoFocus',$event)">
         <GlassCard data-glass-skip :tint="tint" :blur="blur" :optics="glass"
          :class="['glass-vue-dialog group/glass inset-0 z-50 m-auto flex h-fit max-h-[calc(100dvh-2rem)] flex-col gap-4 rounded-[38px] px-[22px] pt-[23px] pb-3.5 text-[15px] outline-none',inline?'absolute':'fixed',alert?'w-[min(20rem,calc(100%-2rem))]':'w-[min(28rem,calc(100%-2rem))]']">
           <span aria-hidden="true" class="pointer-events-none absolute inset-0 -z-[3] rounded-[inherit] shadow-[0_28px_70px_rgb(0_0_0/0.16)]" />
+          <slot name="icon" />
           <component :is="parts.title" class="text-xl font-semibold tracking-tight">{{title}}</component>
           <component :is="parts.desc" :class="description ? 'text-sm leading-relaxed opacity-70' : 'sr-only'">{{description || title}}</component>
           <slot />
-          <div v-if="$slots.footer || $slots.close" class="flex flex-wrap justify-end gap-2.5">
+          <div v-if="$slots.footer || $slots.close" :class="['flex gap-2.5',stack?'flex-col':'flex-wrap justify-end']">
             <slot name="footer" :close="() => open=false" />
             <component v-if="$slots.close" :is="parts.close" class="inline-flex h-12 cursor-pointer items-center justify-center rounded-full bg-current/10 px-5 text-[15px] font-semibold hover:bg-current/15"><slot name="close" /></component>
           </div>

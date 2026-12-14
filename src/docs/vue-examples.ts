@@ -116,13 +116,71 @@ function save() {
   </form>
 </GlassDialog>`,
  },
+ 'glass-dialog-inline':{
+  imports:'GlassDialog',
+  setup:`const copied = ref(false)`,
+  markup:`<div class="relative isolate overflow-clip rounded-[28px]">
+  <GlassDialog :trigger="copied ? 'Link copied' : 'Share album'" inline :modal="false" trap-focus
+    title="Share This Album" description="Anyone with the link can see all 8 photos.">
+    <template #footer="{ close }">
+      <button type="button" @click="close">Not Now</button>
+      <button type="button" @click="copied = true; close()">Copy Link</button>
+    </template>
+  </GlassDialog>
+</div>`,
+ },
+ 'glass-dialog-alert':{
+  imports:'Checkbox, GlassButton, GlassDialog',
+  setup:`const open = ref(false)
+const emptied = ref(false)
+const suppress = ref(false)
+const skip = ref(false)
+function start() {
+  if (emptied.value) emptied.value = false
+  else if (skip.value) emptied.value = true
+  else open.value = true
+}
+function confirm(close: () => void) {
+  emptied.value = true
+  skip.value = suppress.value
+  close()
+}`,
+  markup:`<GlassButton @click="start">{{ emptied ? 'Put them back' : 'Empty Trash' }}</GlassButton>
+<GlassDialog v-model:open="open" trigger="" :show-trigger="false" alert title="Empty the trash?"
+  description="Three boards will be deleted for good. You can’t undo this.">
+  <Checkbox v-model="suppress" label="Don’t ask again" />
+  <template #close>Cancel</template>
+  <template #footer="{ close }">
+    <button type="button" @click="confirm(close)">Empty Trash</button>
+  </template>
+</GlassDialog>`,
+ },
+ 'glass-dialog-stack':{
+  imports:'GlassButton, GlassDialog',
+  setup:`const open = ref(false)
+const result = ref('')
+function choose(message: string, close: () => void) {
+  result.value = message
+  close()
+}`,
+  markup:`<GlassButton @click="result ? result = '' : open = true">{{ result || 'Close Draft' }}</GlassButton>
+<GlassDialog v-model:open="open" trigger="" :show-trigger="false" alert stack
+  title="Save the changes to “Spring launch”?" description="If you don’t, they will be lost.">
+  <template #close>Cancel</template>
+  <template #footer="{ close }">
+    <button type="button" @click="choose('Saved and closed', close)">Save</button>
+    <button type="button" @click="choose('Closed without saving', close)">Don’t Save</button>
+  </template>
+</GlassDialog>`,
+ },
+
 }
 export function vueExampleFor(slug:string, variant?:string){
  let e=(variant && originalHeroes[variant])||examples[slug]||examples.button
  if(slug==='tabs'&&variant?.includes('vertical'))e={...e,markup:e.markup.replace('v-model="view"','v-model="view" orientation="vertical"')}
  if(slug==='accordion'&&variant?.includes('tiles'))e={...e,markup:e.markup.replace('variant="pills"','variant="tiles"')}
  if(slug==='slider'&&variant?.includes('colors'))e={...e,markup:e.markup.replace('label="Volume"','label="Volume" color="#c05bdd"')}
- if(slug==='dialog'&&variant?.includes('alert'))e={...e,markup:e.markup.replace('trigger="Open dialog"','trigger="Open alert" alert')}
+ if(slug==='dialog'&&variant?.includes('alert')&&!originalHeroes[variant])e={...e,markup:e.markup.replace('trigger="Open dialog"','trigger="Open alert" alert')}
  const imports=[e.setup?.includes('ref')?"import { ref } from 'vue'":'',`import { ${e.imports} } from '@/components/liquid-glass'`].filter(Boolean).join('\n')
  return ['<script setup lang="ts">',imports,e.setup?'\n'+e.setup:'','</'+'script>','', '<template>',e.markup.split('\n').map(line=>'  '+line).join('\n'),'</template>'].filter((line,i)=>line||i!==2).join('\n')
 }

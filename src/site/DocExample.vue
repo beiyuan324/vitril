@@ -5,6 +5,7 @@ import {
  GlassCard, GlassCarousel, GlassCounter, GlassDateReel, GlassDialog, GlassInput, GlassMenu, GlassPopover, GlassSearch, GlassSelect,
  GlassSlideToConfirm, GlassTabs, GlassToaster, Checkbox, RangeSlider, Switch, createToaster, sweepFrom, sweepPage,
 } from '../components/liquid-glass'
+import DialogVariantDemo from './DialogVariantDemo.vue'
 import type { GlassMenuEntry } from '../components/liquid-glass/GlassMenu.vue'
 const props=defineProps<{slug:string;example:string}>()
 const view=shallowRef('week'),saved=shallowRef(false),volume=shallowRef(50),enabled=shallowRef(false),checked=shallowRef(true)
@@ -236,7 +237,7 @@ function doTurn(){
     </form>
    </GlassDialog>
   </div>
-  <GlassDialog v-else-if="slug==='dialog'" trigger="Open dialog" title="Save your changes?" description="Your changes will be available the next time you open this file." :alert="variant('alert')" :inline="variant('inline')"><template #close>Cancel</template><template v-if="variant('stack')" #footer><GlassDialog trigger="Details" title="Second pane"><template #close>Done</template></GlassDialog></template></GlassDialog>
+  <DialogVariantDemo v-else-if="slug==='dialog'" :example="example" />
   <GlassInput v-else-if="slug==='input'" v-model="input" aria-label="Website" placeholder="your-site"><template #start>https://</template><template #end>.com</template></GlassInput>
   <GlassSearch v-else-if="slug==='search'" label="Search" placeholder="Search people and places" :layers="[{value:'people',label:'People',items:[{value:'ada',label:'Ada Lovelace'}]},{value:'places',label:'Places',items:[{value:'tokyo',label:'Tokyo'}]}]" :on-action="x=>{label=x.label}"/>
   <div v-else-if="slug==='accordion'&&!variant('tiles')" class="relative isolate flex h-[34rem] w-full max-w-xl items-center justify-center gap-4 px-4 sm:gap-6">
