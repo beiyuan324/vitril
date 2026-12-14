@@ -7,34 +7,38 @@
     {
       "name": "8 cards, moving backdrop, budgeted live rendering",
       "tier": "lightweight",
-      "frames": 46,
+      "frames": 175,
+      "durationMs": 5008,
       "p95ms": 16.8,
-      "over33ms": 1,
-      "draws": 12
+      "over33ms": 2,
+      "draws": 102
     },
     {
       "name": "30 cards, moving backdrop, budgeted live rendering",
       "tier": "lightweight",
-      "frames": 63,
+      "frames": 301,
+      "durationMs": 5014,
       "p95ms": 16.7,
-      "over33ms": 1,
-      "draws": 12
+      "over33ms": 0,
+      "draws": 0
     },
     {
       "name": "30 cards, moving backdrop, full glass",
       "tier": "full",
-      "frames": 9,
-      "p95ms": 733.2,
-      "over33ms": 5,
-      "draws": 36
+      "frames": 11,
+      "durationMs": 5126,
+      "p95ms": 683.3,
+      "over33ms": 11,
+      "draws": 48
     },
     {
       "name": "30 cards, budgeted, static backdrop; no input",
       "tier": "lightweight",
-      "frames": 73,
+      "frames": 272,
+      "durationMs": 5016,
       "p95ms": 16.8,
-      "over33ms": 0,
-      "draws": 73
+      "over33ms": 10,
+      "draws": 289
     }
   ],
   "errors": []
