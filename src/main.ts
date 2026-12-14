@@ -9,4 +9,7 @@ const path = window.location.pathname.replace(/\/$/,'') || '/'
 const hydrate = root.dataset.prerenderPath === path
 const router=makeRouter()
 const app=(hydrate?createSSRApp:createApp)(App).use(router)
-void router.isReady().then(()=>app.mount(root))
+void router.isReady().then(()=>{
+ app.mount(root)
+ root.dataset.vueReady='true'
+})

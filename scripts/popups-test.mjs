@@ -12,6 +12,8 @@ try{
  const errors=[]
  page.on('pageerror',e=>errors.push(e.message))
  await page.goto(url+'/docs/dropdown-menu')
+ // Prerendered controls are visible before the lazy route has hydrated.
+ await page.locator('#app[data-vue-ready="true"]').waitFor()
  const toolbar=page.locator('[role=toolbar][aria-label="Message actions"]')
  const more=toolbar.locator('button[aria-label="More"]')
  await more.press('Enter')
