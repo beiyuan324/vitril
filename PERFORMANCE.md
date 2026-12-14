@@ -21,6 +21,27 @@ For the current performance-first branch, all six workloads had P95 frame gaps a
 
 ## Latest exact-build cloud runs
 
+### Resource attribution on 93de86f
+
+Both stock 6-scenario suites on Chromium 158 (build `9c8ddf7f84a2b979a82e413b3ebc943d47c7a859300cba75858c834ccee70d56`) remained **HOLD**, with 2/6 and 1/6 passing. Each had a 100 ms maximum; the second run also had 83.3 ms gaps on both blank controls. These results are unadjusted.
+
+A separate diagnostic after a cloud reconnect sampled four consecutive six-second windows on that same build, with the normal browser flags, 30 cards, live background, and stock workload functions for the two app cases. CDP reported compositing enabled with **ANGLE SwiftShader** (software), not a physical GPU. The controls used an empty page in the matching viewport.
+
+| Window | fps / worst ms | Guest busy / steal | Runnable >9 / polls |
+| --- | ---: | ---: | ---: |
+| Desktop blank | 54.35 / 83.4 | 1.58% / 7.37% | 0 / 363 |
+| Desktop scroll, 636 px travel | 58.17 / 66.7 | 34.18% / 25.43% | 123 / 374 |
+| Mobile-emulated blank | 58.51 / 83.3 | 0.71% / 1.82% | 0 / 391 |
+| Mobile-emulated tabs, 14 actions | 57.51 / 83.3 | 5.23% / 3.33% | 11 / 398 |
+
+Busy = user + nice + system + IRQ + softIRQ, divided by the first eight aggregate `/proc/stat` counter deltas; steal uses the same denominator and is not application CPU time. `procs_running` is a guest-wide snapshot, including the observer. Even allowing for one polling process, desktop scrolling exceeded ten runnable tasks in 53/374 polls versus zero in the control. The 15 ms polling loop was not free: the **whole** Node process including CDP reported 432/441 ms of CPU for desktop blank/scroll, with median counter read/parse time 0.105/0.123 ms respectively (P95 0.461/0.886 ms). This small difference does not explain the observed increase in total guest demand, but tracing and polling can perturb individual frames. Linux CPU quota, throttling and pressure counters were unavailable; these readings cannot establish a fixed quota. No swap traffic was recorded and available memory was above 8 GiB at every window boundary.
+
+A blank-page compositor event lasted 83.10 ms wall time but advanced the thread clock by only 0.13 ms. Seven of nine desktop blank gaps overlapped an overdue external timer. The two desktop scroll gaps covered only 0.53 and 2.22 ms of recorded main-thread scopes; the second also overlapped 57.30 ms of timer lateness. Chrome's in-process GPU thread had a 32.55 ms event with 8.96 ms of reported thread time elsewhere in that scroll trace. No main-thread `Paint` event was recorded during the scroll sample. This supports comparing the cost of compositing the visible scrollport under software rendering, **not** blaming all stalls on JavaScript, the GPU thread, or the host. Preserve the same sticky controls, card count and scroll travel when comparing alternatives.
+
+In the mobile tab trace only one of the four ≥35 ms intervals overlapped a click (the eighth). That 66.6 ms interval covered a 5.50 ms main frame, including 3.06 ms of layerization. All 14 click dispatches were at most 0.40 ms each. Another 50.0 ms gap overlapped a 50.15 ms main frame with no click. No tab gap overlapped an overdue Node timer. Chromium reported zero layout duration and 25.53/24.84 ms total script duration for scroll/tabs, respectively. There is no evidence here for replacing the click handler. Elapsed time, browser thread ticks and VM counters are different measurements; do not sum them or subtract any delay from the release gate.
+
+### Earlier form and tab-highlight build
+
 The combined form and tab-highlight build remains **HOLD**. The [full repeat report](perf-demo-report.json) records build SHA-256 `d404779ad907391800aba10c215a508d3c2a4bef96ff61ff8c4305dacbcee7ae`. Two complete runs of this exact build passed 2/6 and 0/6 workloads, respectively. Their longest frame gaps were 66.7 and 100 ms. The corresponding desktop blank controls had longest gaps of 66.7 and 50 ms; the mobile-emulation controls reached 66.7 and 33.4 ms. No frame was excluded and the 10-hour review window has not started. Production, offline, simulated-touch, four-width/two-theme layout and 58-route parity checks passed.
 
 In an isolated tab-highlight crossover with the same form changes on both branches, each of four stock runs recorded 14 layout events for 14 tab selections, and each of four reuse-candidate runs recorded zero. All twelve light/dark, desktop/mobile, and selection screenshots matched pairwise. Both candidate desktop observations met the cadence cutoffs; neither candidate mobile observation did. Eight of ten long frame intervals coincided with a pause on the external Node timer; their starts shared a narrow phase of a 500 ms wall-clock cycle in this sample. That is a clue, not attribution or grounds to discard gaps. In a follow-up that relaunched Chromium for every sample, two mobile blank pages and two 30-card animated pages on the same build were sampled for eight seconds each. Four of six long gaps overlapped the independent timer: two on blank pages and two on the animated page. Their timing fit the earlier drift estimate, rather than an unchanging time-of-second. Other gaps did not overlap, so the trace does not rule out application costs or establish a host cause.
