@@ -5,6 +5,20 @@ import bundled from '@sparticuz/chromium'
 const server=spawn(process.execPath,['node_modules/vite/bin/vite.js','preview','--host','127.0.0.1','--port','4188','--strictPort'],{stdio:'inherit'})
 const origin='http://127.0.0.1:4188'
 const wait=ms=>new Promise(r=>setTimeout(r,ms))
+async function checkActionLayout(page,state){
+ const sample=await page.getByRole('button',{name:/^Publish/}).evaluate(async el=>{
+  await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
+  const caption=el.querySelector('.invisible').nextElementSibling.getBoundingClientRect()
+  const icon=el.querySelector('[data-glass-drop] svg').getBoundingClientRect()
+  const separator=el.querySelector('[data-glass-fallback]')?.getBoundingClientRect()
+  return {state:el.dataset.state,gap:icon.left-caption.right,
+   divider:separator ? separator.left-caption.right : null,
+   edge:el.getBoundingClientRect().right-icon.right}
+ })
+ assert.equal(sample.state,state)
+ assert.ok(sample.gap>=4 && sample.edge>=4,'Action text must not run below the icon: '+JSON.stringify(sample))
+ if(state==='idle')assert.ok(sample.divider>=4,'Idle divider must be after the label: '+JSON.stringify(sample))
+}
 let browser
 try{
  for(let i=0;i<50;i++){try{if((await fetch(origin)).ok)break}catch{}await wait(100)}
@@ -16,8 +30,11 @@ try{
  p.on('console',m=>{if(m.type()==='error')console.error(m.text())})
  await p.goto(origin+'/demo',{waitUntil:'domcontentloaded'})
  await p.getByRole('heading',{name:'液态玻璃实验台'}).waitFor().catch(async error=>{console.error('BODY', (await p.locator('body').innerText()).slice(0,1200));throw error})
+ await p.locator('#app[data-vue-ready="true"]').waitFor()
+ await checkActionLayout(p,'idle')
  await p.getByRole('button',{name:'Publish',exact:true}).click()
  await p.getByRole('complementary',{name:'Notifications'}).getByText('Published',{exact:true}).waitFor()
+ await checkActionLayout(p,'success')
  await p.getByRole('switch',{name:'在线'}).press('Space')
  assert.equal(await p.getByRole('switch',{name:'在线'}).getAttribute('aria-checked'),'false')
  await p.getByRole('checkbox',{name:'通知',exact:true}).press('Space')

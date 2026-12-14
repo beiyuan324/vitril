@@ -204,13 +204,13 @@ export const GlassActionButton = defineComponent({
       aria-disabled={state !== 'idle' || undefined}
       disabled={disabled}
       onClick={(event) => run(event.currentTarget as HTMLButtonElement)}
-      style={{ paddingRight: s.merged }}
+      style={{ paddingRight: `${s.merged}px` }}
       class={`inline-flex shrink-0 cursor-pointer items-center rounded-full font-semibold whitespace-nowrap outline-none select-none focus-visible:ring-2 focus-visible:ring-[#3291FF] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-40 aria-disabled:cursor-default ${s.host} ${fallback[material]} ${className}`}
     >
       <GlassLayer material={material} tint={tint} droplet={state === 'idle' ? 'apart' : 'merged'} pulse={landed} pulseHold={swollen} />
       {/* The label's box is 16px larger than the text on every side and fades out over its outer
           8px: a letter's blur has room, and is never cut off at a hard edge. */}
-      <span aria-hidden="true" class={`relative -m-4 box-content inline-flex overflow-hidden p-4 transition-[width] ${ease}`} style={{ width: labelWidth, ...LABEL_MASK, ...BEND }}>
+      <span aria-hidden="true" class={`relative -m-4 box-content inline-flex overflow-hidden p-4 transition-[width] ${ease}`} style={{ width: labelWidth === undefined ? undefined : `${labelWidth}px`, ...LABEL_MASK, ...BEND }}>
         <span ref={sizer} class="invisible absolute">
           {label}
         </span>
@@ -228,10 +228,10 @@ export const GlassActionButton = defineComponent({
           </span>
         )}
       </span>
-      <span aria-hidden="true" class={`shrink-0 transition-[width] ${ease}`} style={{ width: state === 'idle' ? s.apart - s.merged : 0 }} />
+      <span aria-hidden="true" class={`shrink-0 transition-[width] ${ease}`} style={{ width: state === 'idle' ? `${s.apart - s.merged}px` : '0px' }} />
       {/* Divider for the plain CSS look; hidden once the glass draws the droplet itself. */}
       {state === 'idle' && (
-        <span aria-hidden="true" data-glass-fallback="" class="pointer-events-none absolute inset-y-2 w-px bg-current opacity-20" style={{ right: s.cap }} />
+        <span aria-hidden="true" data-glass-fallback="" class="pointer-events-none absolute inset-y-2 w-px bg-current opacity-20" style={{ right: `${s.cap}px` }} />
       )}
       <span aria-hidden="true" data-glass-drop="" class={`pointer-events-none absolute top-0 right-0 flex items-center justify-center transition-[translate] [&_svg]:shrink-0 ${ease} ${s.drop}`} style={{ ...BEND, translate: state === 'idle' ? undefined : `${-MERGED_SHIFT}px` }}>
         <span key={state} class="flex" {...swap}>
