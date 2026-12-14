@@ -49,7 +49,8 @@ function revealFocusedCard(event:FocusEvent) {
      <DemoStressTabs />
     </div>
     <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-     <GlassCard v-for="n in cards" :key="n" :data-scene-card="n" :render-glass="false" :shadow="false" :tint="1" class="stress-tile min-h-28 rounded-[20px] border border-border p-3">
+     <!-- Tiles depend only on their number, not ribbon visibility or motion. -->
+     <GlassCard v-for="n in cards" :key="n" v-memo="[n]" :data-scene-card="n" :render-glass="false" :shadow="false" :tint="1" class="stress-tile min-h-28 rounded-[20px] border border-border p-3">
       <p class="font-mono text-caption opacity-70">LAYER / {{String(n).padStart(2,'0')}}</p>
       <button type="button" class="mt-3 whitespace-nowrap rounded-full border border-border bg-background px-3 py-1.5 text-ui sm:px-4 font-medium focus-visible:outline-2 focus-visible:outline-[#3291ff] active:scale-95" @click="emit('layer',n)">Layer {{n}}</button>
      </GlassCard>
