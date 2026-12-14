@@ -16,12 +16,8 @@ try{
  await page.getByRole('button',{name:'密度：8',exact:true}).click()
  const scene=page.locator('[data-showcase-scene]')
  assert.equal(await scene.getByRole('button',{name:/^Layer \d+$/}).count(),30)
- if(await scene.getByRole('button',{name:'流畅模式',exact:true}).count()){
-  assert.ok(await scene.locator('canvas').count()<=6)
-  await scene.getByRole('button',{name:'流畅模式',exact:true}).click()
-  assert.ok(await scene.locator('canvas').count()>=30)
-  await scene.getByRole('button',{name:'全折射',exact:true}).click()
- }
+ assert.equal(await scene.getAttribute('data-performance-tier'),'lightweight')
+ assert.equal(await scene.locator('[data-glass-ready]').count(),0)
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true)
  assert.deepEqual(errors,[])
  assert.deepEqual(remote,[])

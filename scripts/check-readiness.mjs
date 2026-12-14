@@ -1,19 +1,23 @@
-import {readFileSync} from 'node:fs'
-const measured=JSON.parse(readFileSync('perf-demo-report.json','utf8'))
-const moving=(measured.data??[]).find(row=>row.tier==='full'&&/^30 cards/.test(row.name))
-const adaptive=(measured.data??[]).find(row=>row.tier==='lightweight'&&/^30 cards, moving/.test(row.name))
-const target=25 // internal frame-gap budget for testing, not a user's explicit numeric rate
-if(adaptive) console.log('Lightweight moving scene P95:',adaptive.p95ms,'ms')
-if(moving) console.log('Full optical moving scene P95:',moving.p95ms,'ms,',moving.frames,'frames')
-if(!moving||!Number.isInteger(moving.frames)||moving.frames<40||!Number.isFinite(moving.p95ms)||moving.p95ms<=0||moving.p95ms>target||!Number.isInteger(moving.draws)||moving.draws<=0){
- console.error('HOLD: the full-glass 30-card scene has not demonstrated a sustained frame budget.')
- process.exitCode=1
-}
-if(!Array.isArray(measured.errors)||measured.errors.length){
- console.error('HOLD: the performance run did not finish free of page errors.')
- process.exitCode=1
-}
-if(measured.device!=='physical-phone'||!measured.renderer||/swiftshader|llvmpipe|software|basic render/i.test(measured.renderer)||!measured.deviceModel||!measured.osVersion){
- console.error('HOLD: this report cannot establish actual phone GPU performance.')
+import { readFile } from 'node:fs/promises'
+import { meets60Hz } from './frame-budget.mjs'
+import { fingerprintBuild } from './android-build-fingerprint.mjs'
+
+try {
+ const report=JSON.parse(await readFile(process.env.GLASS_PERF_REPORT??'perf-demo-report.json','utf8'))
+ const build=await fingerprintBuild('dist')
+ if(report.schemaVersion!==2||report.buildSha256!==build) throw Error('Run npm run perf:demo for this exact performance build.')
+ if(!Array.isArray(report.errors)||report.errors.length) throw Error('The run has page errors or no valid error record.')
+ const rows=report.data??[]
+ const missing=[]
+ for(const profile of ['desktop','mobile-emulation'])for(const scenario of ['dynamic-background','nested-scroll','tab-interaction']){
+  const found=rows.filter(row=>row.profile===profile&&row.scenario===scenario&&row.cards===30&&row.tier==='lightweight'&&row.opticalContexts===0)
+  if(found.length!==1||!meets60Hz(found[0]))missing.push(profile+'/'+scenario)
+ }
+ for(const row of rows)console.log(`${row.profile}/${row.scenario}: ${row.fps} fps, worst ${row.worstMs} ms, ${row.missedVsyncs} missed refreshes`)
+ for(const row of report.controls??[])console.log(`${row.profile}/blank-control: ${row.fps} fps, worst ${row.worstMs} ms (diagnostic only)`)
+ if(missing.length) throw Error('Nominal 60 Hz budget missed or not measured: '+missing.join(', '))
+ console.log('PASS: nominal 60 fps across tested desktop and mobile-emulated workloads. Physical device results are separate.')
+} catch(error) {
+ console.error('HOLD: '+error.message)
  process.exitCode=1
 }

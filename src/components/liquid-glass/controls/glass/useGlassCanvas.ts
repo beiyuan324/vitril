@@ -1,10 +1,11 @@
 import { shallowRef, watch } from 'vue'
+import { usesPerformanceGlass } from '../../render-budget'
 import type { GlassViewHandle, GlassViewSpec, GlassViewStats } from './runtime'
 export function useGlassCanvas(spec: () => GlassViewSpec) {
   const canvasRef = shallowRef<HTMLCanvasElement | null>(null)
   let handle: GlassViewHandle | undefined
   watch(canvasRef, async (canvas, _, cleanup) => {
-    if (!canvas) return
+    if (!canvas || usesPerformanceGlass()) return
     let disposed = false
     cleanup(() => { disposed = true; handle?.dispose(); handle = undefined })
     try {

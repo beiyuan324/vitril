@@ -35,11 +35,11 @@ npm run perf
 
 This is a usable first Vue port, not a claim of 1:1 React API, pixel, or timing parity. The accordion uses the upstream pill and tile geometry and the search preserves original ranking, async results, completion and spring behavior. The public API still follows Vue conventions; date/time availability schemes, advanced toast presentation, and the experimental carousel and lab controls still have compatibility differences. The lab routes share a Vue tuning surface instead of porting every private lab control verbatim. The local build produces a Vue source registry under `/r/`; it does not publish to the upstream React registry. The documentation retains some upstream descriptions and marks the Vue code examples separately; use the Vue components and TypeScript declarations as the API source of truth.
 
-See `PERFORMANCE.md` and `perf-report.json` for the test setup and results. The cloud browser uses software rendering. No mobile hardware performance or universal frame rate is implied.
+See `PERFORMANCE.md` and `perf-report.json` for the test setup and results. The default performance profile uses translucent CSS and does not initialize WebGL. Desktop and mobile-emulated measurements are not physical-device results; no universal frame rate is implied.
 
 For an Android phone connected over USB, see [Android real-device testing](ANDROID-TEST.md). The hardware gate is separate from the desktop and emulation checks and validates the exact production output that was tested.
 
-Without an attached phone, run `npm run test:selfcheck` in the Linux test environment. It builds from source and verifies the production routes, component interaction, offline fallback and simulated touch. It generates its offline test page under the ignored `.visual/selfcheck/` directory, and does not replace the normal offline demo. Run `npm run perf:demo` separately for the software-rendering stress test.
+Without an attached phone, run `npm run test:selfcheck` in the Linux test environment. It builds from source and verifies the production routes, component interaction, offline fallback and simulated touch. It generates its offline test page under the ignored `.visual/selfcheck/` directory, and does not replace the normal offline demo. Run `npm run perf:demo` separately for the 60 Hz stress test.
 
 If the pinned React reference was also built, `npm run test:routes:reference` verifies they generate the same prerendered URLs. URL equivalence is separate from visual or behavioral parity.
 

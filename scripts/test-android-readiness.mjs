@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fingerprintBuild } from './android-build-fingerprint.mjs'
 import { evaluateAndroidReport } from './check-android-readiness.mjs'
+import { meets60Hz, summarizeCadence } from './frame-budget.mjs'
 
 const dir = await mkdtemp(join(tmpdir(), 'liquid-glass-hash-'))
 let sha
@@ -19,25 +20,26 @@ try {
  assert.notEqual(sha, first)
 } finally { await rm(dir, {recursive: true, force: true}) }
 
-const sample = { durationMs: 5000, frames: 292, p95ms: 17.1, over33ms: 4, draws: 650 }
+const sample = { durationMs: 6000, frames: 360, fps:60, minOneSecondFps:60, p95ms:16.7,
+ worstMs:16.7, missedVsyncs:0, opticalContexts:0, cards:30, tier:'lightweight' }
 // These are in-memory test fixtures, not hardware evidence or a deliverable report.
 const report = {
- schemaVersion: 1, buildSha256: sha, device: 'physical-phone', transport: 'usb',
+ schemaVersion: 2, buildSha256: sha, device: 'physical-phone', transport: 'usb',
  deviceModel: 'fixture model', osVersion: 'fixture Android', browser: 'fixture Chrome',
- renderer: 'fixture Adreno', viewport: { width: 390, height: 842, dpr: 3 },
+ renderingProfile: 'performance', viewport: { width: 390, height: 842, dpr: 3 },
  coldNavigation: { cacheDisabled: true, demoReadyMs: 365 },
  touch: { partialSlide: true, fullSlide: true, rangeDrag: true }, errors: [],
- data: [
-  { ...sample, tier: 'lightweight', name: '30 cards, moving backdrop, budgeted live rendering', draws: 0 },
-  { ...sample, tier: 'full', name: '30 cards, moving backdrop, full glass' }
- ]
+ data: ['dynamic-background','nested-scroll','tab-interaction'].map(scenario=>({...sample,scenario}))
 }
 assert.deepEqual(evaluateAndroidReport(report, sha), [])
 assert.match(evaluateAndroidReport(report, 'f'.repeat(64)).join(), /exact built site/)
-assert.match(evaluateAndroidReport({...report,renderer:'ANGLE SwiftShader'},sha).join(), /physical WebGL GPU/)
-assert.match(evaluateAndroidReport({...report,data:report.data.slice(0,1)},sha).join(), /exactly one/)
-assert.match(evaluateAndroidReport({...report,data:[report.data[0],{...report.data[1],draws:0}]},sha).join(), /draw evidence/)
-assert.match(evaluateAndroidReport({...report,data:[report.data[0],{...report.data[1],p95ms:300,frames:8}]},sha).join(), /exceed/)
+assert.match(evaluateAndroidReport({...report,device:'desktop/headless'},sha).join(), /physical Android/)
+assert.match(evaluateAndroidReport({...report,data:report.data.slice(0,2)},sha).join(), /missing result/)
+assert.match(evaluateAndroidReport({...report,data:[report.data[0],{...report.data[1],opticalContexts:1},report.data[2]]},sha).join(), /missing result/)
+assert.match(evaluateAndroidReport({...report,data:[report.data[0],{...report.data[1],p95ms:300,frames:8},report.data[2]]},sha).join(), /budget missed/)
 assert.match(evaluateAndroidReport({...report,touch:{...report.touch,fullSlide:false}},sha).join(), /must all pass/)
 assert.match(evaluateAndroidReport({...report,coldNavigation:{cacheDisabled:false}},sha).join(), /cold production demo load/)
-console.log('PASS: stable build fingerprint; stale, software, incomplete, slow and absent-touch evidence held')
+assert(meets60Hz(summarizeCadence(Array(360).fill(1000/59.94))), 'Nominal 59.94 Hz must pass')
+assert(!meets60Hz(summarizeCadence(Array(330).fill(1000/55))), '55 Hz cannot pass')
+assert(!meets60Hz(summarizeCadence([...Array(359).fill(1000/60),34])), 'One genuine skipped frame cannot pass')
+console.log('PASS: production fingerprint and strict Android 60 Hz evidence validation')

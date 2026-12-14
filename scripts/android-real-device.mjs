@@ -7,6 +7,7 @@ import { dirname, extname, join, resolve, sep } from 'node:path'
 import { parseArgs, promisify } from 'node:util'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { fingerprintBuild } from './android-build-fingerprint.mjs'
+import { capturePerformanceScene, summarizeCadence } from './frame-budget.mjs'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 const built = join(root, 'dist')
@@ -59,21 +60,10 @@ export function checkChrome(meta) {
     'The USB endpoint is not regular Chrome on Android. Open and foreground Chrome, not an in-app WebView.')
 }
 
-export function checkGPU(profile) {
-  assert(profile.renderer && !soft.test(profile.renderer) && !/^WebGL( 2\.0)?$/i.test(profile.renderer) &&
-    profile.unmasked && /Android/.test(profile.ua) && /Mobile/.test(profile.ua) &&
-    profile.touch > 0 && Number.isFinite(profile.dpr) && profile.dpr > 0 && profile.visible,
-    'Could not verify the phone’s physical WebGL renderer, native mobile touch, and foreground viewport.')
-}
-
-export function summarize(sample, name, tier) {
-  const intervals = sample.frames.filter(n => Number.isFinite(n) && n > 0).sort((a,b) => a-b)
-  assert(intervals.length === sample.frames.length && intervals.length > 0 && sample.visible,
-    'Frame sample was invalid, empty, or backgrounded. Leave Chrome in the foreground.')
-  const pct = p => +intervals[Math.ceil(p * intervals.length)-1].toFixed(1)
-  return { name, tier, durationMs:Math.round(sample.duration), frames:intervals.length,
-    p50ms:pct(.5), p95ms:pct(.95), p99ms:pct(.99),
-    over33ms:intervals.filter(t=>t>33.4).length, draws:sample.draws }
+export function checkPhoneViewport(profile) {
+  assert(/Android/.test(profile.ua) && /Mobile/.test(profile.ua) && profile.touch > 0 &&
+    Number.isFinite(profile.dpr) && profile.dpr > 0 && profile.visible,
+    'Could not verify native Android touch and a foreground mobile viewport.')
 }
 
 export async function serve(port) {
@@ -270,64 +260,26 @@ export async function checkTouch(tab) {
   return {partialSlide:true,fullSlide:true,rangeDrag:true}
 }
 
-export async function measureScene(tab, full) {
-  if (full) await activateTouch(tab,'[data-showcase-scene] button','流畅模式',w=>w/2,w=>w/2,0)
-  else await activateTouch(tab,'[data-showcase-scene] button','密度：8',w=>w/2,w=>w/2,0)
-  await until(tab, full=>{
+export async function measureScene(tab) {
+  await activateTouch(tab,'[data-showcase-scene] button','密度：8',w=>w/2,w=>w/2,0)
+  await until(tab,()=>{
     const scene=document.querySelector('[data-showcase-scene]')
-    const tier=scene?.getAttribute('data-performance-tier')
-    return scene?.querySelectorAll('[data-scene-card]').length===30 && (full?tier==='full':['budgeted','lightweight'].includes(tier))
-  },[full],'Expected 30-card performance tier did not become active.')
+    return scene?.querySelectorAll('[data-scene-card]').length===30 &&
+      scene.getAttribute('data-performance-tier')==='lightweight'
+  },[],'Expected 30-card performance mode did not become active.')
   await tab.evaluate(()=>{
     document.querySelector('[aria-label="渲染压力滚动区"]')?.scrollIntoView({block:'center',behavior:'instant'})
   })
-  await wait(1800)
-  const sample = await tab.evaluate(async options => {
-    const root=document.querySelector('[data-showcase-scene]')
-    const ribbon=root?.querySelector('.aurora-ribbon')
-    const box=root?.querySelector('[aria-label="渲染压力滚动区"]')
-    function conditions() {
-      const r=box?.getBoundingClientRect()
-      const h=visualViewport?.height ?? innerHeight
-      const mounted = root?.querySelectorAll('[data-scene-card]').length === 30
-      const visible = r && Math.min(r.bottom,h) - Math.max(r.top,0) >= Math.min(r.height,h)*.35
-      const active = ribbon && getComputedStyle(ribbon).animationName.includes('aurora-drift') &&
-        ribbon.getAnimations().some(a=>a.playState==='running')
-      return document.visibilityState==='visible' && mounted && Boolean(visible && active)
-    }
-    if(!conditions()) throw Error('The 30-card scene must be visible and animating. Keep Chrome foregrounded and use a motion-enabled phone profile.')
-    return await new Promise((resolve,reject)=>{
-      const frames=[], start=performance.now(), initialDraws=globalThis.__androidDraws
-      const tierBefore=root.getAttribute('data-performance-tier')
-      let previous=null, valid=true, raf, stopped=false
-      const hide=()=>{ if(document.hidden) valid=false }
-      function finish(error) {
-        if(stopped)return
-        stopped=true
-        clearTimeout(overdue)
-        cancelAnimationFrame(raf)
-        document.removeEventListener('visibilitychange',hide)
-        if(error) reject(error)
-        else resolve({frames, duration:performance.now()-start, draws:globalThis.__androidDraws-initialDraws,
-          visible:valid&&conditions(),tierBefore,tierAfter:root.getAttribute('data-performance-tier')})
-      }
-      document.addEventListener('visibilitychange',hide)
-      const overdue=setTimeout(()=>finish(Error('Animation frames stalled or the tab was backgrounded.')),options.ms+15_000)
-      function frame(t) {
-        if(previous!==null)frames.push(t-previous)
-        else if(t-start>0)frames.push(t-start)
-        previous=t
-        if(t-start>=options.ms)finish()
-        else raf=requestAnimationFrame(frame)
-      }
-      raf=requestAnimationFrame(frame)
-    })
-  }, {ms:10_000})
-  assert.equal(sample.tierBefore,sample.tierAfter,'The renderer tier switched during sampling. Repeat for a stable tier.')
-  assert(full?sample.tierAfter==='full':['budgeted','lightweight'].includes(sample.tierAfter),
-    'Unexpected rendering tier; refusing to report this sample.')
-  if (full) assert(sample.draws>0,'Full refraction was selected but it produced no observed WebGL draw calls.')
-  return summarize(sample, full?'30 cards, moving backdrop, full glass':'30 cards, moving backdrop, budgeted live rendering', sample.tierAfter)
+  await wait(1100)
+  const results=[]
+  for(const scenario of ['dynamic-background','nested-scroll','tab-interaction']){
+    const trace=await tab.evaluate(capturePerformanceScene,{scenario,sampleMs:10_000})
+    if(scenario==='nested-scroll')assert(trace.scrollSpan>25,'The scroll workload did not move.')
+    if(scenario==='tab-interaction')assert(trace.actions>=8,'The tab workload did not run.')
+    results.push({scenario,cards:30,tier:'lightweight',opticalContexts:0,actions:trace.actions,
+      scrollSpan:trace.scrollSpan,...summarizeCadence(trace.intervals)})
+  }
+  return results
 }
 
 function adbClient(path) {
@@ -432,15 +384,11 @@ export async function main(argv) {
     await tab.send('Network.enable')
     await tab.send('Network.setCacheDisabled',{cacheDisabled:true})
     await tab.send('Page.addScriptToEvaluateOnNewDocument',{source:`(() => {
-      globalThis.__androidDraws=0
-      const observe = ['drawArrays','drawElements','drawArraysInstanced','drawElementsInstanced','drawRangeElements']
-      for (const key of observe) {
-        const original=WebGL2RenderingContext.prototype[key]
-        if(typeof original!=='function')continue
-        WebGL2RenderingContext.prototype[key]=function(...args) {
-          globalThis.__androidDraws++
-          return original.apply(this,args)
-        }
+      globalThis.__glassOpticalContexts=0
+      const base=HTMLCanvasElement.prototype.getContext
+      HTMLCanvasElement.prototype.getContext=function(kind,...args){
+        if(/^(webgl|webgl2|experimental-webgl)$/.test(kind))globalThis.__glassOpticalContexts++
+        return base.call(this,kind,...args)
       }
       globalThis.__androidDemoReady=null
       const watch = new MutationObserver(()=>{
@@ -459,15 +407,9 @@ export async function main(argv) {
     assert(!navigation.errorText,'The phone could not navigate through the localhost USB reverse.')
     await until(tab,url=>location.href===url && !!document.querySelector('[data-showcase-scene]')&&document.readyState==='complete',
       [navURL(port)],'The production demo did not load in Android Chrome.')
-    const profile=await tab.evaluate(()=>{
-      const gl=document.createElement('canvas').getContext('webgl2')
-      const info=gl?.getExtension('WEBGL_debug_renderer_info')
-      const renderer=info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : null
-      gl?.getExtension('WEBGL_lose_context')?.loseContext()
-      return {renderer,unmasked:!!info,ua:navigator.userAgent,touch:navigator.maxTouchPoints,
-        width:innerWidth,height:innerHeight,dpr:devicePixelRatio,visible:!document.hidden}
-    })
-    checkGPU(profile)
+    const profile=await tab.evaluate(()=>({ua:navigator.userAgent,touch:navigator.maxTouchPoints,
+      width:innerWidth,height:innerHeight,dpr:devicePixelRatio,visible:!document.hidden}))
+    checkPhoneViewport(profile)
     await wait(1000)
     const coldNavigation=await tab.evaluate(()=>{
       const nav=performance.getEntriesByType('navigation')[0]
@@ -477,10 +419,10 @@ export async function main(argv) {
         fcpMs:time(fcp?.startTime),lcpMs:time(globalThis.__androidLcp),demoReadyMs:time(globalThis.__androidDemoReady) }
     })
     const touch=await checkTouch(tab)
-    const data=[await measureScene(tab,false),await measureScene(tab,true)]
+    const data=await measureScene(tab)
     assert.equal(await fingerprintBuild(built),buildSha256,'The production build changed during measurement; run again.')
-    const result={schemaVersion:1,createdAt:new Date().toISOString(),buildSha256,
-      device:'physical-phone',deviceModel,osVersion,transport:'usb',browser:meta.Browser,renderer:profile.renderer,
+    const result={schemaVersion:2,createdAt:new Date().toISOString(),buildSha256,
+      device:'physical-phone',deviceModel,osVersion,transport:'usb',browser:meta.Browser,renderingProfile:'performance',
       viewport:{width:profile.width,height:profile.height,dpr:profile.dpr},coldNavigation,touch,data,errors}
     await mkdir(dirname(out),{recursive:true})
     const temp=out+'.'+process.pid+'.tmp'

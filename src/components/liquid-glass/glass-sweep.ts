@@ -96,6 +96,7 @@
 
 import { drawDom } from './dom-snapshot'
 import { clamp, getGlassEngine, surfaceColorOf } from './engine'
+import { usesPerformanceGlass } from './render-budget'
 import { GATHER, leanPage, warmLean, type PageLean } from './glass-gather'
 import { COVER_ZONE, defaultStyle, duration, lightStyle, makeParticles, newFront, particleAt, rimLumps, waveFront, type Palette, type Rect, type RGB, type WaveStyle, type WaveType } from './glass-wave-model'
 import { WaveRenderer, type DotBuffer } from './glass-wave-renderer'
@@ -1571,7 +1572,7 @@ export function sweepFrom(control: Element, from: SweepFrom = SWEEP.from): Pick<
  * stops it. `pullPage` calls it, `SWEEP.warm` ms after it is called itself (0: never).
  */
 export function warmSweep(control?: Element, from: SweepFrom = SWEEP.from): () => void {
-  if (typeof window === 'undefined') return () => {}
+  if (typeof window === 'undefined' || usesPerformanceGlass()) return () => {}
   let timer = 0
   let idle = 0
   let stopped = false
@@ -1615,6 +1616,7 @@ export function warmSweep(control?: Element, from: SweepFrom = SWEEP.from): () =
  * has been there for `SWEEP.warm` ms (see `warmSweep`): a press before that makes it as it goes.
  */
 export function pullPage(slider: Element, from: SweepFrom = SWEEP.from): () => void {
+  if (usesPerformanceGlass()) return () => {}
   /** A finger or a key is down on the slide. */
   let down = false
   let watching = false

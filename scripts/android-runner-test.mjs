@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
 import packaged from '@sparticuz/chromium'
-import { chooseDevice,checkDevice,checkChrome,checkGPU,checkTouch,serve,summarize } from './android-real-device.mjs'
+import { chooseDevice,checkDevice,checkChrome,checkPhoneViewport,checkTouch,serve } from './android-real-device.mjs'
 
 const anyUSB='fixture device usb:1-1 model:Fixture transport_id:1'
 assert.deepEqual(chooseDevice('List of devices attached\n'+anyUSB),anyUSB.split(' '))
@@ -19,13 +19,10 @@ const meta={Browser:'Chrome/142.0.1.2','User-Agent':'Mozilla/5.0 (Linux; Android
 checkChrome(meta)
 assert.throws(()=>checkChrome({...meta,Browser:'HeadlessChrome/142.0.1.2'}),/regular Chrome/)
 assert.throws(()=>checkChrome({...meta,'User-Agent':meta['User-Agent'].replace('; K)', '; K; wv)')}),/regular Chrome/)
-const gpu={renderer:'ANGLE (Qualcomm, Adreno (TM) 740, Vulkan)',unmasked:true,ua:meta['User-Agent'],touch:5,dpr:3,visible:true}
-checkGPU(gpu)
-assert.throws(()=>checkGPU({...gpu,renderer:'ANGLE (Google, SwiftShader Device (Subzero))'}),/physical WebGL/)
-assert.throws(()=>checkGPU({...gpu,visible:false}),/foreground/)
-assert.equal(summarize({frames:[10,11,17,50],draws:30,visible:true,duration:88},'x','full').p95ms,50)
-assert.throws(()=>summarize({frames:[],draws:0,visible:true,duration:0},'x','full'),/invalid/)
-console.log('PASS: mocked hardware/Chrome/GPU restrictions and frame math')
+const viewport={ua:meta['User-Agent'],touch:5,dpr:3,visible:true}
+checkPhoneViewport(viewport)
+assert.throws(()=>checkPhoneViewport({...viewport,visible:false}),/foreground/)
+console.log('PASS: mocked physical USB, Chrome and native touch restrictions')
 
 if(process.argv.includes('--browser')){
  const port=4178

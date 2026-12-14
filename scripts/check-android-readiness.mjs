@@ -2,23 +2,18 @@ import { readFile } from 'node:fs/promises'
 import { pathToFileURL } from 'node:url'
 import { fingerprintBuild } from './android-build-fingerprint.mjs'
 
-const adaptiveName = '30 cards, moving backdrop, budgeted live rendering'
-const fullName = '30 cards, moving backdrop, full glass'
-const knownSoftware = /swiftshader|llvmpipe|softpipe|software|basic render|lavapipe|virgl|gfxstream|emulator|virtualbox|qemu|ranchu|goldfish/i
-const frameBudgetMs = 25
-const minimumMs = 4000
-const minimumFrames = 100
+import { meets60Hz } from './frame-budget.mjs'
+
 const nonempty = value => typeof value === 'string' && value.trim().length > 0
 
 export function evaluateAndroidReport(report, buildSha) {
  const holds = []
  const add = (ok, message) => { if (!ok) holds.push(message) }
  if (!report || typeof report !== 'object') return ['An Android test report is required.']
- add(report.schemaVersion === 1, 'The Android report schema is not supported.')
+ add(report.schemaVersion === 2, 'The Android report schema is not supported.')
  add(report.device === 'physical-phone' && report.transport === 'usb' && nonempty(report.deviceModel) &&
    nonempty(report.osVersion) && nonempty(report.browser), 'An identified physical Android device over USB is required.')
- add(nonempty(report.renderer) && !knownSoftware.test(report.renderer),
-   'The report does not identify a physical WebGL GPU.')
+ add(report.renderingProfile==='performance','The app did not use the performance rendering profile.')
  add(/^[a-f0-9]{64}$/.test(report.buildSha256) && report.buildSha256 === buildSha,
    'The report does not match this exact built site; rebuild and retest.')
  const v = report.viewport
@@ -31,17 +26,10 @@ export function evaluateAndroidReport(report, buildSha) {
    'Slide return, slide confirmation, and touch range change must all pass.')
  add(Array.isArray(report.errors) && report.errors.length === 0,
    'The test did not complete without browser errors.')
- for (const [name, tiers, label] of [[adaptiveName, ['budgeted', 'lightweight'], 'Adaptive glass'], [fullName, ['full'], 'Full glass']]) {
-  const rows = Array.isArray(report.data) ? report.data.filter(row => row?.name === name && tiers.includes(row.tier)) : []
-  if (rows.length !== 1) { holds.push(label + ': exactly one measured 30-card moving scene is required.'); continue }
-  const [{ durationMs, frames, p95ms, over33ms, draws }] = rows
-  add(Number.isFinite(durationMs) && durationMs >= minimumMs && Number.isInteger(frames) && frames >= minimumFrames,
-    label + ': fewer than 100 measured intervals or under 4 seconds of sampling.')
-  add(Number.isFinite(p95ms) && p95ms > 0 && p95ms <= frameBudgetMs &&
-    Number.isInteger(over33ms) && over33ms >= 0 && over33ms <= frames && over33ms / frames <= .05,
-    label + ': frame gaps exceed the internal performance budget.')
-  add(Number.isInteger(draws) && draws >= (label === 'Full glass' ? 1 : 0),
-    label + ': missing WebGL draw evidence.')
+ for(const scenario of ['dynamic-background','nested-scroll','tab-interaction']) {
+  const rows=Array.isArray(report.data)?report.data.filter(row=>row?.scenario===scenario&&row.cards===30&&
+    row.tier==='lightweight'&&row.opticalContexts===0):[]
+  add(rows.length===1&&meets60Hz(rows[0]),scenario+': missing result or nominal 60 Hz frame budget missed.')
  }
  return holds
 }

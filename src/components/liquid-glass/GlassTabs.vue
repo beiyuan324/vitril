@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, shallowRef, useAttrs } from 'vue'
 import GlassLens from './GlassLens'
+import { usesPerformanceGlass } from './render-budget'
 defineOptions({ inheritAttrs: false })
 const model = defineModel<string | null>({ default: null })
 const props = withDefaults(defineProps<{
@@ -12,6 +13,9 @@ const root = shallowRef<HTMLDivElement>()
 const sizes = {sm:'h-7 px-3 text-xs gap-1.5 [&_svg]:size-3.5',md:'h-8 px-3.5 text-[13px] gap-1.5 [&_svg]:size-4',lg:'h-10 px-4 text-sm gap-2 [&_svg]:size-4'}
 const stacked = {sm:'rounded-[18px]',md:'rounded-[20px]',lg:'rounded-[24px]'}
 const vertical = computed(() => props.orientation === 'vertical')
+const optical = computed(() => props.renderGlass && !usesPerformanceGlass())
+let gesture: { id:number; x:number; y:number; active:boolean } | null = null
+let silenceClick = false
 const current = computed(() => props.options.find((one) => one.value === model.value && !one.disabled)?.value ?? props.options.find((one) => !one.disabled)?.value)
 function key(e:KeyboardEvent) {
   const prev = vertical.value ? 'ArrowUp' : 'ArrowLeft'
@@ -27,16 +31,50 @@ function key(e:KeyboardEvent) {
   model.value = enabled[index].value
   void nextTick(() => root.value?.querySelector<HTMLElement>('[role=radio][tabindex="0"]')?.focus())
 }
+function down(e:PointerEvent) {
+  if (optical.value || gesture || e.button !== 0 || !e.isPrimary) return
+  silenceClick = false
+  const start = (e.target as Element)?.closest<HTMLButtonElement>('button[role=radio]')
+  if (start && !start.disabled) gesture = {id:e.pointerId,x:e.clientX,y:e.clientY,active:false}
+}
+function move(e:PointerEvent) {
+  if (!gesture || gesture.id !== e.pointerId || gesture.active) return
+  const dx=Math.abs(e.clientX-gesture.x),dy=Math.abs(e.clientY-gesture.y)
+  const [along,across]=vertical.value?[dy,dx]:[dx,dy]
+  if(across>8&&across>along) { gesture=null; return }
+  if(along>8&&along>across){
+    gesture.active=true
+    root.value?.setPointerCapture(e.pointerId)
+  }
+}
+function end(e:PointerEvent) {
+  if (!gesture || gesture.id !== e.pointerId) return
+  const active=gesture.active
+  gesture=null
+  if(!active||e.type!=='pointerup')return
+  silenceClick=true
+  const option=document.elementFromPoint(e.clientX,e.clientY)?.closest<HTMLButtonElement>('button[role=radio]')
+  if(!option||option.disabled||!root.value?.contains(option)||!option.dataset.value)return
+  model.value=option.dataset.value
+  option.focus({preventScroll:true})
+}
+function clickOption(e:MouseEvent,value:string){
+  if(e.detail&&silenceClick){silenceClick=false;return}
+  model.value=value
+}
+function leave(){ if(!gesture?.active)gesture=null }
 </script>
 <template>
   <div v-bind="$attrs" ref="root" role="radiogroup" :aria-orientation="orientation" data-glass-host
     :class="['relative isolate inline-flex gap-1 bg-black/[0.05] p-1 dark:bg-white/[0.08]',vertical ? 'flex-col items-stretch' : 'items-center',
-      !/(^|\s)!?rounded-/.test(String(attrs.class ?? '')) && (vertical ? stacked[size] : 'rounded-full')]" @keydown="key">
-    <GlassLens v-if="renderGlass" :value="model" :orientation="orientation" />
+      !optical && (vertical ? 'touch-pan-x' : 'touch-pan-y'),
+      !/(^|\s)!?rounded-/.test(String(attrs.class ?? '')) && (vertical ? stacked[size] : 'rounded-full')]"
+    @keydown="key" @pointerdown="down" @pointermove="move" @pointerup="end" @pointercancel="end" @pointerleave="leave" @lostpointercapture="end">
+    <GlassLens v-if="optical" :value="model" :orientation="orientation" />
     <button v-for="o in options" :key="o.value" :data-value="o.value" role="radio" type="button"
       :aria-checked="o.value === model" :aria-label="o['aria-label']" :disabled="o.disabled" :tabindex="o.value === current ? 0 : -1"
       :class="['relative inline-flex cursor-pointer items-center justify-center rounded-full font-semibold whitespace-nowrap transition-colors duration-200 outline-none [[data-glass-moving]_&]:transition-none select-none focus-visible:ring-2 focus-visible:ring-[#3291FF] [&_svg]:shrink-0', sizes[size],
-        o.value === model ? 'text-neutral-900 dark:text-white [[data-glass-traveling]_&]:text-neutral-500 dark:[[data-glass-traveling]_&]:text-neutral-400' : 'text-neutral-500 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-white']" @click="model=o.value">
+        o.value === model ? 'text-neutral-900 dark:text-white [[data-glass-traveling]_&]:text-neutral-500 dark:[[data-glass-traveling]_&]:text-neutral-400' : 'text-neutral-500 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-white']" @click="clickOption($event,o.value)">
       <span v-if="o.value === model" aria-hidden="true" data-glass-highlight :class="['absolute inset-0 rounded-full [[data-glass-moving]_&]:opacity-0',highlightClassName]" />
       <span class="relative z-20"><slot name="option" :option="o">{{o.label}}</slot></span>
     </button>

@@ -293,8 +293,15 @@ ${TEMPO_CSS}
 /* No grey flash on a tap: the glass answers the press itself. */
 [data-glass-host],[data-glass-anchor]{-webkit-tap-highlight-color:transparent}
 [data-glass-host][data-glass-ready]{background:transparent!important;border-color:transparent!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+/* Keep the translucent tint and contrast, without re-filtering everything moving behind it. */
+:root:not([data-glass-profile=optical]) [data-glass-host]{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+@keyframes glass-fast-in{from{opacity:0;transform:translateY(3px)}}
+:root:not([data-glass-profile=optical]) [data-glass-in],:root:not([data-glass-profile=optical]) [data-glass-letter]{
+  animation-name:glass-fast-in;animation-delay:0s
+}
 @keyframes glass-marquee{to{transform:translateX(-50%)}}
 [data-glass-marquee]{animation:glass-marquee var(--glass-marquee-duration,5s) linear infinite}
+:root:not([data-glass-profile=optical]) [data-glass-marquee]{animation:none}
 /* Swapped labels and icons rise from a soft blur; a check draws itself in. */
 @keyframes glass-in{from{opacity:0;filter:blur(3px);transform:translateY(4px)}}
 [data-glass-in]{animation:glass-in var(--glass-swap-time,.38s) var(--glass-swap-ease,cubic-bezier(.2,.8,.2,1)) both}

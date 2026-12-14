@@ -34,6 +34,7 @@ import { computed, defineComponent, onMounted, onScopeDispose, shallowRef, watch
 import { drawAround, drawDom } from './dom-snapshot'
 import { GlassStyles } from './glass-layer'
 import { SPRINGS, clamp, getGlassEngine, lerp, mixRgb, smooth, stepSpring, surfaceColorOf, type GlassView, type Rgb, type Spring } from './engine'
+import { usesPerformanceGlass } from './render-budget'
 
 export type GlassSlideState = 'idle' | 'pending' | 'success'
 export type GlassSlideSize = 'sm' | 'md' | 'lg' | 'xl'
@@ -233,7 +234,7 @@ export const GlassSlideToConfirm = defineComponent({
         props.onConfirmError?.(err)
       }
     }
-    const shimmerOn = computed(() => props.shimmer && !failure.value && !props.disabled)
+    const shimmerOn = computed(() => !usesPerformanceGlass() && props.shimmer && !failure.value && !props.disabled)
     const live = computed(() => ({ run, threshold: props.threshold, hint: props.hint,
       disabled: props.disabled, state: phase.value, fill: props.fill, mirror: props.mirror, shimmers: shimmerOn.value }))
     watch([phase, shimmerOn], () => controller.value?.wake(), { flush: 'post' })

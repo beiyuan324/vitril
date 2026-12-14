@@ -16,7 +16,7 @@
 // COPY THIS FILE VERBATIM. Do not rewrite or "simplify" the shader: the look comes
 // from the exact constants below. MIT — https://github.com/bilalgursen/liquid-glass
 
-import { rendererPixelLimit } from './render-budget'
+import { rendererPixelLimit, usesPerformanceGlass } from './render-budget'
 
 export type Rgb = [number, number, number]
 export type Rgba = [number, number, number, number]
@@ -3609,7 +3609,7 @@ let engine: GlassEngine | null | undefined
 
 /** The shared engine (created on first use, client only). `null` = no WebGL2: use the CSS look. */
 export function getGlassEngine(): GlassEngine | null {
-  if (typeof window === 'undefined') return null
+  if (typeof window === 'undefined' || usesPerformanceGlass()) return null
   if (engine === undefined) engine = createEngine()
   return engine
 }

@@ -25,7 +25,7 @@ const link='inline-flex items-center justify-center gap-1 rounded-full px-3 py-2
 const small='grid size-9 shrink-0 place-items-center rounded-lg text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-[#3291ff]'
 </script>
 <template>
- <header :class="['sticky top-0 z-40 h-16','border-b border-rail',home?'':'bg-background/90 backdrop-blur-md']">
+ <header :class="['sticky top-0 z-40 h-16','border-b border-rail',home?'':'bg-background']">
   <div class="relative mx-auto flex h-full w-[calc(100%-2rem)] max-w-[1320px] sm:w-[calc(100%-3rem)] items-center justify-between gap-2 border-x border-rail px-3 sm:px-5">
    <Rivets :at="['bl','br']"/>
    <div class="relative flex h-11 shrink-0 items-center">
