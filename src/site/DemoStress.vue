@@ -1,11 +1,10 @@
 <script setup lang="ts">
 import { computed, onMounted, onScopeDispose, shallowRef } from 'vue'
-import { GlassButton, GlassCard, GlassTabs } from '../components/liquid-glass'
+import { GlassButton, GlassCard } from '../components/liquid-glass'
+import DemoStressTabs from './DemoStressTabs.vue'
 
 defineProps<{motion:boolean}>()
 const emit=defineEmits<{layer:[number]}>()
-const tabs=[{value:'day',label:'Day'},{value:'week',label:'Week'},{value:'month',label:'Month'}]
-const range=shallowRef('week')
 const dense=shallowRef(false)
 const animatedRegion=shallowRef<HTMLElement>()
 const visible=shallowRef(false)
@@ -32,7 +31,7 @@ onScopeDispose(()=>observer?.disconnect())
    </div>
    <div role="region" tabindex="0" class="stress-scroller relative max-h-[28rem] overflow-auto rounded-[20px] border border-border bg-[#f0f3fa] p-3 overscroll-contain focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#3291ff] dark:bg-[#222632]" aria-label="渲染压力滚动区">
     <div data-stress-tabs-bar class="sticky top-0 z-10 mb-3 rounded-[20px] border border-border bg-background p-3">
-     <GlassTabs v-model="range" :render-glass="false" aria-label="Scene range" :options="tabs" />
+     <DemoStressTabs />
     </div>
     <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
      <GlassCard v-for="n in cards" :key="n" :data-scene-card="n" :render-glass="false" :shadow="false" :tint="1" class="stress-tile min-h-28 rounded-[20px] border border-border p-3">
