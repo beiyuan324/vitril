@@ -21,6 +21,22 @@ For the current performance-first branch, all six workloads had P95 frame gaps a
 
 ## Latest exact-build cloud runs
 
+### 0b33301: HOLD
+
+Git `0b33301` produced build SHA-256 `2837df0b5bb4619b03bdb141551dcfdbf233fc20db54e93e811d55a38f223f69`. Code self-check, 58 reference routes and the layout matrix passed. Neither full run passed, so the ten-hour acceptance review cannot start.
+
+| Revision | Passed (run 1, run 2) | Windows with ≥35 ms gap | Windows below 55 fps in worst second | Lowest second | Longest gap |
+| --- | --- | ---: | ---: | ---: | ---: |
+| `93de86f` | 2/6, 1/6 | 9/12 | 3/12 | 51.99 fps | 100.0 ms |
+| `8d1b346` | 1/6, 2/6 | 9/12 | 8/12 | 47.22 fps | 100.1 ms |
+| `0b33301` | 3/6, 1/6 | 8/12 | 5/12 | 36.00 fps | 283.3 ms |
+
+In six stock Chromium 158 runs, every failed workload had a ≥35 ms gap (26/36). Only two averaged below 55 fps; all P95s were ≤16.8 ms. Blank controls also saw long gaps (7/12), not a waiver. These are **window counts**: the reports count individual intervals at ≥25 ms (`missedVsyncs`: 109/12,708 app intervals), not at ≥35 ms.
+
+Prioritize mobile-emulated nested scrolling: 5/6 long-gap windows, 4/6 below the one-second floor, 1,483 px travel every time. Desktop background also had 5/6 long-gap windows. The largest spike occurred during mobile tab selection (283.3 ms, 40 fps worst second), while the lowest second was mobile background (36 fps, 183.4 ms). The summaries do not identify the cause of each stall.
+
+To repeat, use [Reproduce](#reproduce) at each revision, running both performance commands twice without rebuilding. Set `GLASS_PERF_REPORT` to a distinct filename for each run and use that same filename for its readiness check. Compare only reports matching that revision’s build fingerprint.
+
 ### Runner comparison on 8d1b346
 
 The two stock reports on build `770d002175c70856e03e420f9e6d5aa973fea0f5f22bcdbaf0f17ac46eb0e817` passed 1/6 and 2/6 workloads. **HOLD**. The following separate desktop diagnostic measures the runner, not acceptance.
