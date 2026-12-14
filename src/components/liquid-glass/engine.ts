@@ -963,6 +963,13 @@ void main() {
 }
 `
 
+const frostKernel = Array.from({ length: 32 }, (_, i) => {
+  const f = i + 0.5
+  const r = Math.sqrt(f / 32) * 2.5
+  const a = f * 2.39996323
+  return `vec3(${(r * Math.cos(a)).toFixed(10)}, ${(r * Math.sin(a)).toFixed(10)}, ${Math.exp(-0.5 * r * r).toFixed(10)})`
+}).join(',\n  ')
+
 const FRAGMENT = `#version 300 es
 precision highp float;
 uniform vec2 uSize, uCenter, uHalf, uLightDir, uRoom;
@@ -1051,22 +1058,24 @@ vec3 around(vec2 d, float spread) {
 // Frosted glass: the backdrop under a gaussian blur of deviation sigma (design units),
 // gathered from 32 taps on a golden-angle spiral out to 2.5 deviations. Each tap reads a
 // mip about as wide as the gap between taps, so the frost stays smooth while the backdrop moves.
+// Offsets and normalized-distance weights don't depend on a fragment or the blur radius.
+const vec3 frostTaps[32] = vec3[32](
+  ${frostKernel}
+);
 vec3 frosted(vec2 p, float sigma) {
   float lod = max(log2(sigma * 0.8 * uUnit) - 0.5, 0.0);
   vec3 sum = vec3(0.0);
   float total = 0.0;
   for (int i = 0; i < 32; i++) {
-    float f = float(i) + 0.5;
-    float r = sqrt(f / 32.0) * 2.5 * sigma;
-    float a = f * 2.39996323;
-    float w = exp(-0.5 * r * r / (sigma * sigma));
-    sum += backdrop(toUv(p + r * vec2(cos(a), sin(a))), lod) * w;
-    total += w;
+    vec3 tap = frostTaps[i];
+    sum += backdrop(toUv(p + sigma * tap.xy), lod) * tap.z;
+    total += tap.z;
   }
   return sum / total;
 }
 // The sharp bend: the backdrop at p pushed by bend, its colours split slightly.
 vec3 bent(vec2 p, vec2 bend, float split, float lod) {
+  if (split == 0.0) return backdrop(toUv(p + bend), lod);
   return vec3(
     backdrop(toUv(p + bend * (1.0 + split)), lod).r,
     backdrop(toUv(p + bend), lod).g,
@@ -1153,8 +1162,8 @@ float field(vec2 p) {
 // The reference darkens linear colour; on sRGB values the same factor is k^(1/2.2).
 float dim(float k) { return pow(clamp(k, 0.0, 1.0), 1.0 / 2.2); }
 vec3 dim(vec3 k) { return pow(clamp(k, 0.0, 1.0), vec3(1.0 / 2.2)); }
-float height(vec2 p, float bevel) {
-  float t = pow(clamp(-shape(p) / bevel, 0.0, 1.0), 1.0 / 1.4);
+float heightAt(float d, float bevel) {
+  float t = pow(clamp(-d / bevel, 0.0, 1.0), 1.0 / 1.4);
   return sqrt(1.0 - (1.0 - t) * (1.0 - t));
 }
 // Radial bend (the SVG card's): towards the centre, strongest at the rim, fading over the
@@ -1171,19 +1180,23 @@ vec2 radialBend(vec2 q, float d) {
 // Frost after the bend: every tap is bent on its own, and taps outside the glass are left
 // out (the SVG filter saw nothing beyond the card), so the rim keeps its colour.
 vec3 frostedRadial(vec2 q, float dq, float sigma) {
+  // A plain rounded box has a unit-Lipschitz signed distance. This far in, no tap can
+  // reach the radial bend or the mask edge; the plain frost reads the exact same taps.
+  float band = min(uHalf.x, uHalf.y) * uEdgeBand / 0.35;
+  if (uNearCount == 0.0 && uDrop.y <= 0.0 && uDropCount == 0.0 && uBlobShape.y <= 0.0 &&
+      dq + 2.5 * sigma < -band) return frosted(uCenter + q, sigma);
   float lod = max(log2(sigma * 0.8 * uUnit) - 0.5, 0.0);
   vec3 sum = vec3(0.0);
   float total = 0.0;
   for (int i = 0; i < 32; i++) {
-    float f = float(i) + 0.5;
-    float r = sqrt(f / 32.0) * 2.5 * sigma;
-    float a = f * 2.39996323;
-    vec2 t = q + r * vec2(cos(a), sin(a));
+    vec3 tap = frostTaps[i];
+    vec2 t = q + sigma * tap.xy;
     // One shape per tap: it masks the tap and bends it.
     float dt = shape(t);
-    float w = exp(-0.5 * r * r / (sigma * sigma)) * step(dt, 0.0);
-    sum += backdrop(toUv(uCenter + t + radialBend(t, dt)), lod) * w;
-    total += w;
+    if (dt <= 0.0) {
+      sum += backdrop(toUv(uCenter + t + radialBend(t, dt)), lod) * tap.z;
+      total += tap.z;
+    }
   }
   return total > 1e-4 ? sum / total : backdrop(toUv(uCenter + q + radialBend(q, dq)), lod);
 }
@@ -1319,11 +1332,14 @@ void main() {
   float vFade = smoothstep(-0.1, 0.9, ny) * 0.92 + 0.08;
   // (uShadowFlush: the shadow is whole from the edge on, with no lighter band between it and the glass.)
   float outside = mix(smoothstep(-4.0 * scale, 14.0 * scale, dist), 1.0, uShadowFlush);
-  float near = 1.0 - smoothstep(-6.0 * scale, shadowSoft, caster(local - vec2(0.0, shadowOffset)));
-  float far = 1.0 - smoothstep(-10.0 * scale, shadowSoft * 1.5, caster(local - vec2(0.0, shadowOffset * 1.6)));
   // (uRoom: what the canvas keeps at its sides and top for the glass alone. The shadow ends before it.)
   float border = min(min(px.x - uRoom.x, px.y - uRoom.y), min(uSize.x - px.x - uRoom.x, uSize.y - px.y));
-  float sh = clamp((near + far) * shadowAmount * vFade * outside, 0.0, 0.85) * smoothstep(0.0, 14.0, border);
+  float sh = 0.0;
+  if (shadowAmount > 0.0) {
+    float near = 1.0 - smoothstep(-6.0 * scale, shadowSoft, caster(local - vec2(0.0, shadowOffset)));
+    float far = 1.0 - smoothstep(-10.0 * scale, shadowSoft * 1.5, caster(local - vec2(0.0, shadowOffset * 1.6)));
+    sh = clamp((near + far) * shadowAmount * vFade * outside, 0.0, 0.85) * smoothstep(0.0, 14.0, border);
+  }
   // One glass over the other, the upper one's shadow falls across the line between the two, onto
   // the lower one's side, and the shared place (ny) there says "above my middle: no shadow": the
   // shadow would stop at the line. So stacked glasses each cast their own shadow whole, on both
@@ -1413,12 +1429,13 @@ void main() {
 
   // Surface normal from the bevel height field.
   float e = 1.25 * scale;
-  float h = height(local, bevel);
-  vec2 grad = vec2(height(local + vec2(e, 0.0), bevel) - h, height(local + vec2(0.0, e), bevel) - h) / e;
+  vec2 nextDistance = vec2(shape(local + vec2(e, 0.0)), shape(local + vec2(0.0, e)));
+  float h = heightAt(dist, bevel);
+  vec2 grad = (vec2(heightAt(nextDistance.x, bevel), heightAt(nextDistance.y, bevel)) - h) / e;
   vec3 normal = normalize(vec3(-grad * 42.0 * scale, 1.0));
   float depth = clamp(1.0 - h, 0.0, 1.0);
   float edge = 1.0 - smoothstep(0.0, bevel * edgeBand, -dist);
-  vec2 dir = normalize(vec2(shape(local + vec2(e, 0.0)) - dist, shape(local + vec2(0.0, e)) - dist) + 1e-6);
+  vec2 dir = normalize(nextDistance - dist + 1e-6);
 
   vec3 glass;
   if (uTextured > 0.5 && uBezel.x > 0.0) {
@@ -1657,10 +1674,12 @@ void main() {
   // is near, evenly from the middle to the rim, a melted blob included (the halo is above),
   // unless the light is kept to the body (uGlowBlob: how much of it the blob takes).
   // Melted, the light of a press on a neighbour runs on into this side of the bridge.
-  float glassL = max(dot(glass, vec3(0.2126, 0.7152, 0.0722)), 1e-4);
   float glowHere = glowAt * mix(uGlowBlob, 1.0, lit);
   if (uNearCount > 0.0) glowHere = glowHere * ownLight + glowNear;
-  glass *= pow(glassL, 1.0 / (1.0 + glowHere)) / glassL;
+  if (glowHere != 0.0) {
+    float glassL = max(dot(glass, vec3(0.2126, 0.7152, 0.0722)), 1e-4);
+    glass *= pow(glassL, 1.0 / (1.0 + glowHere)) / glassL;
+  }
 
   // Pointer light (LIGHT): white laid over the glass, strongest where the press landed and falling
   // off evenly to nothing at its radius. (uLight: its centre, its radius, how white.)
@@ -1698,6 +1717,7 @@ function createEngine(): GlassEngine | null {
   const gl = glCanvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false })
   if (!gl) return null
   const maxDpr = rendererPixelLimit(gl)
+  const software = maxDpr < 1
   const compile = (type: number, src: string) => {
     const s = gl.createShader(type)
     if (!s) return null
@@ -3039,7 +3059,14 @@ function createEngine(): GlassEngine | null {
     // The frost's own pass (FROST_PASS): on large, softly frosted glass the frost is drawn first,
     // into a smaller picture that the glass then reads.
     const sigma = r && !blob?.material ? Math.max(0, r.blur ?? 0) * Math.min(1, Math.max(0.05, k.frostEdge ?? 1)) * dpr : 0
-    const texel = sigma >= FROST_PASS.sigma && 4 * m.hx * m.hy * dpr * dpr >= FROST_PASS.area ? Math.min(FROST_PASS.most, Math.floor(sigma / FROST_PASS.texel)) : 0
+    const area = 4 * m.hx * m.hy * dpr * dpr
+    // Medium lenses already exceed a software rasterizer's tap budget. Reuse the same
+    // frost pass one step earlier there; the final shader still computes the rim at
+    // its normal resolution, and the hardware path keeps its upstream thresholds.
+    const reuseMediumFrost = software && sigma >= 2.2 && area >= 12_000
+    const texel = reuseMediumFrost
+      ? Math.min(FROST_PASS.most, Math.max(2, Math.floor(sigma / FROST_PASS.texel)))
+      : sigma >= FROST_PASS.sigma && area >= FROST_PASS.area ? Math.min(FROST_PASS.most, Math.floor(sigma / FROST_PASS.texel)) : 0
     const fw = texel >= 2 ? Math.ceil(devW / texel) + 1 : 0
     const fh = texel >= 2 ? Math.ceil(devH / texel) + 1 : 0
     if (texel >= 2 && frostRoom(fw, fh)) {
