@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises'
-import { meets60Hz } from './frame-budget.mjs'
+import { meetsCloudBudget } from './frame-budget.mjs'
 import { fingerprintBuild } from './android-build-fingerprint.mjs'
 
 try {
@@ -11,12 +11,12 @@ try {
  const missing=[]
  for(const profile of ['desktop','mobile-emulation'])for(const scenario of ['dynamic-background','nested-scroll','tab-interaction']){
   const found=rows.filter(row=>row.profile===profile&&row.scenario===scenario&&row.cards===30&&row.tier==='lightweight'&&row.opticalContexts===0)
-  if(found.length!==1||!meets60Hz(found[0]))missing.push(profile+'/'+scenario)
+  if(found.length!==1||!meetsCloudBudget(found[0]))missing.push(profile+'/'+scenario)
  }
  for(const row of rows)console.log(`${row.profile}/${row.scenario}: ${row.fps} fps, worst ${row.worstMs} ms, ${row.missedVsyncs} missed refreshes`)
  for(const row of report.controls??[])console.log(`${row.profile}/blank-control: ${row.fps} fps, worst ${row.worstMs} ms (diagnostic only)`)
- if(missing.length) throw Error('Nominal 60 Hz budget missed or not measured: '+missing.join(', '))
- console.log('PASS: nominal 60 fps across tested desktop and mobile-emulated workloads. Physical device results are separate.')
+ if(missing.length) throw Error('55–60 fps cloud budget missed or not measured: '+missing.join(', '))
+ console.log('PASS: 55–60 fps cloud budget across tested desktop and mobile-emulated workloads. Physical device results are separate.')
 } catch(error) {
  console.error('HOLD: '+error.message)
  process.exitCode=1

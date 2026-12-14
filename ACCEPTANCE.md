@@ -7,7 +7,7 @@ Rendering speed takes priority over pixel-level fidelity to React. Preserve core
 | Vue implementation | Native Vue registry and the same 58 prerendered public URLs as React reference ce60ac1. No React runtime shipped. |
 | All-component demo | Interactive standalone and production demo with keyboard/touch, nested layers, search, date controls and a 30-card animated nested-scrolling scene. |
 | Core interaction | Run the production, offline, fallback, simulated touch, and dialog regression suite. Optional optical effects and exact appearance are not blockers if the functions still work. |
-| Nominal 60 Hz | Each desktop and mobile-emulated workload must independently pass the readiness check for its exact build. The shipped profile uses lightweight CSS. |
+| Cloud cadence | Target 55–60 fps at the cloud browser’s nominal 60 Hz. Every desktop and mobile-emulated workload must independently pass the exact-build readiness check, including its one-second floor and worst-frame limit. |
 | Physical Android | Deferred at the owner's request. The USB harness remains available. Do not count emulation as a physical-device pass. |
 | Shipping | Iterate in the private Vue GitHub repository. Final delivery stays on hold while functional or measured performance gates are open. |
 

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
 import packaged from '@sparticuz/chromium'
 import { spawn } from 'node:child_process'
-import { writeFile } from 'node:fs/promises'
+import { readFile, writeFile } from 'node:fs/promises'
 import { fingerprintBuild } from './android-build-fingerprint.mjs'
 import { summarizeCadence, sampleMs, capturePerformanceScene } from './frame-budget.mjs'
 
@@ -14,6 +14,17 @@ const profiles=[
 ]
 const cases=['dynamic-background','nested-scroll','tab-interaction']
 const sleep=ms=>new Promise(r=>setTimeout(r,ms))
+async function cpuTimes(){
+ try {
+  const fields=(await readFile('/proc/stat','utf8')).split('\n',1)[0].trim().split(/\s+/).slice(1,9).map(Number)
+  if(fields.length===8 && fields.every(Number.isFinite))return {total:fields.reduce((a,b)=>a+b,0),steal:fields[7]}
+ } catch { /* unavailable on non-Linux hosts */ }
+}
+async function stealPercent(before){
+ if(!before)return
+ const after=await cpuTimes(), delta=(after?.total??0)-before.total
+ if(delta>0)return Math.round((after.steal-before.steal)*10000/delta)/100
+}
 let browser
 try{
  let ready=false
@@ -22,10 +33,12 @@ try{
  const buildSha256=await fingerprintBuild('dist')
  browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH??await packaged.executablePath(),args:packaged.args})
  const errors=[], data=[], controls=[]
+ const diagnostics=process.env.GLASS_PERF_DIAGNOSTICS==='1'
  for(const {name,...profile} of profiles){
   const page=await browser.newPage({...profile,reducedMotion:'no-preference'})
   try{
    await page.goto('about:blank')
+   const blankCpu=diagnostics?await cpuTimes():undefined
    const platformIntervals=await page.evaluate(ms=>new Promise((resolve,reject)=>{
     const out=[]
     let start,last,raf
@@ -39,7 +52,7 @@ try{
     }
     raf=requestAnimationFrame(run)
    }),sampleMs)
-   controls.push({profile:name,scenario:'blank-control',...summarizeCadence(platformIntervals)})
+   controls.push({profile:name,scenario:'blank-control',...summarizeCadence(platformIntervals),cpuStealPct:await stealPercent(blankCpu)})
    await page.addInitScript(()=>{
     const base=HTMLCanvasElement.prototype.getContext
     window.__glassOpticalContexts=0
@@ -59,11 +72,12 @@ try{
    await page.evaluate(()=>document.fonts.ready.then(()=>null))
    await page.waitForTimeout(1100)
    for(const scenario of cases){
-    const trace=await page.evaluate(capturePerformanceScene,{scenario,sampleMs})
+    const startCpu=diagnostics?await cpuTimes():undefined
+    const trace=await page.evaluate(capturePerformanceScene,{scenario,sampleMs,diagnostics})
     if(scenario==='nested-scroll')assert(trace.scrollSpan>25,'The scroll workload did not move.')
     if(scenario==='tab-interaction')assert(trace.actions>=8,'The tab workload did not run.')
     data.push({profile:name,scenario,cards:30,tier:'lightweight',opticalContexts:0,actions:trace.actions,scrollSpan:trace.scrollSpan,
-     ...summarizeCadence(trace.intervals)})
+     ...summarizeCadence(trace.intervals),longFrames:trace.longFramesDuringSample,cpuStealPct:await stealPercent(startCpu)})
    }
   }finally{await page.close()}
  }

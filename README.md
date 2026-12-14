@@ -39,7 +39,7 @@ See `PERFORMANCE.md` and `perf-report.json` for the test setup and results. The 
 
 For an Android phone connected over USB, see [Android real-device testing](ANDROID-TEST.md). The hardware gate is separate from the desktop and emulation checks and validates the exact production output that was tested.
 
-Without an attached phone, run `npm run test:selfcheck` in the Linux test environment. It builds from source and verifies the production routes, component interaction, offline fallback and simulated touch. It generates its offline test page under the ignored `.visual/selfcheck/` directory, and does not replace the normal offline demo. Run `npm run perf:demo` separately for the 60 Hz stress test.
+Without an attached phone, run `npm run test:selfcheck` in the Linux test environment. It builds from source and verifies the production routes, component interaction, offline fallback and simulated touch. It generates its offline test page under the ignored `.visual/selfcheck/` directory, and does not replace the normal offline demo. Run `npm run perf:demo` and `npm run check:readiness` separately for the 55–60 fps cloud stress test.
 
 If the pinned React reference was also built, `npm run test:routes:reference` verifies they generate the same prerendered URLs. URL equivalence is separate from visual or behavioral parity.
 

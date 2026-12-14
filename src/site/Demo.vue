@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, onScopeDispose, shallowRef, watch } from 'vue'
+import { computed, nextTick, onMounted, onScopeDispose, shallowRef } from 'vue'
 import {
  GlassActionButton, GlassAccordion, GlassBadge, GlassButton, GlassButtonGroup, GlassButtonGroupItem, GlassButtonGroupSeparator, GlassButtonGroupText,
  GlassCard, GlassCarousel, GlassCounter, GlassDateReel, GlassDialog, GlassDropdownMenu, GlassInput, GlassMenu, GlassPopover,
  GlassSearch, GlassSelect, GlassSlideToConfirm, GlassTabs, GlassToaster, Checkbox, RangeSlider, Switch, createToaster, sweepFrom, sweepPage,
 } from '../components/liquid-glass'
+import DemoStress from './DemoStress.vue'
 import type { GlassMenuEntry } from '../components/liquid-glass/GlassMenu.vue'
 import { setGlassTempo } from '../components/liquid-glass/engine'
 const nav=[['core','基础组件'],['forms','表单和手势'],['layers','浮层和内容'],['stress','渲染压力场景']]
@@ -12,9 +13,7 @@ const section=shallowRef('core')
 const saved=shallowRef(false), brightness=shallowRef(46), online=shallowRef(true), alerts=shallowRef(true)
 const view=shallowRef('week'), role=shallowRef<string|null>('editor'), title=shallowRef('Liquid Glass'), invalid=shallowRef(false)
 const date=shallowRef('2026-12-14T09:30'), slide=shallowRef(0), accordion=shallowRef<string>()
-const message=shallowRef('就绪'), dark=shallowRef(false), motion=shallowRef(true), dense=shallowRef(false), quick=shallowRef(false)
-const scene=shallowRef<HTMLElement>(), sceneVisible=shallowRef(false)
-let sceneObserver:IntersectionObserver|undefined
+const message=shallowRef('就绪'), dark=shallowRef(false), motion=shallowRef(true), quick=shallowRef(false)
 
 const changing=shallowRef(false), sweepControl=shallowRef<HTMLElement>(), opened=shallowRef(false)
 const toaster=createToaster()
@@ -27,7 +26,7 @@ const examples=[
  {value:'access',label:'访问权限',description:'也可以用上、下、关闭按钮切换面板。'},
 ]
 const slides=[
- {id:'s',title:'Spectrum',description:'移动背景与同屏 WebGL 组件。',color:'radial-gradient(at 80% 10%,#fcb470,#7026a9 50%,#221a52)'},
+ {id:'s',title:'Spectrum',description:'移动背景与同屏半透明组件。',color:'radial-gradient(at 80% 10%,#fcb470,#7026a9 50%,#221a52)'},
  {id:'m',title:'Mist',description:'拖动滑片，或用带玻璃高亮的选择器定位。',color:'radial-gradient(at 20% 20%,#6bd8b4,#0c6691 52%,#111946)'},
  {id:'n',title:'Night',description:'滚动、键盘、缩放和淡入淡出可一起测试。',color:'radial-gradient(at 90% 30%,#8a7dfa,#4b3894 49%,#181328)'},
 ]
@@ -62,17 +61,12 @@ async function doSweep(){
  if(!control||!sweepPage({ ...sweepFrom(control,'center'), colors:changing.value?['#1e5584','#11828a','#2aada3','#f9d395']:['#49378a','#9756a8','#e96c85','#f7b778'],work:latency(450),change}))await change()
 }
 function validate(){invalid.value=!title.value.trim();say(invalid.value?'Validation failed':'Form valid')}
-const gapCards=computed(()=>Array.from({length:dense.value?30:8},(_,i)=>i+1))
 onMounted(()=>{
  dark.value=document.documentElement.dataset.theme==='dark'
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
  motion.value=!reduced
- if(scene.value){
-   sceneObserver=new IntersectionObserver(([entry])=>sceneVisible.value=entry.isIntersecting)
-   sceneObserver.observe(scene.value)
- }
 })
-onScopeDispose(()=>{sceneObserver?.disconnect();toaster.clear();setGlassTempo('default')})
+onScopeDispose(()=>{toaster.clear();setGlassTempo('default')})
 </script>
 <template>
  <main lang="zh-Hans" class="mx-auto max-w-[1220px] border-x border-border">
@@ -174,27 +168,7 @@ onScopeDispose(()=>{sceneObserver?.disconnect();toaster.clear();setGlassTempo('d
      </GlassCard>
     </div>
    </section>
-   <section id="stress" class="scroll-mt-20">
-    <h2 class="demo-kicker">04 / 渲染压力场景</h2>
-    <div class="relative overflow-hidden rounded-[26px] border border-border p-4 sm:p-6" ref="scene" data-showcase-scene data-performance-tier="lightweight">
-     <div class="aurora-ribbon pointer-events-none absolute left-0 top-0 h-48 w-[65%]" :class="motion && sceneVisible && 'aurora-run'" aria-hidden="true" />
-     <div class="relative mb-5 flex flex-wrap items-center justify-between gap-3">
-       <div><h3 class="font-display text-2xl">动态背景 × 嵌套滚动 × 高密度</h3><p class="mt-1 text-sm text-muted-foreground">保留半透明层、层次和手势反馈，不逐帧重算折射，优先让滚动和交互流畅。</p></div>
-       <div class="flex flex-wrap gap-2">
-       <GlassButton :render-glass="false" :aria-pressed="dense" @click="dense=!dense">密度：{{dense?'30':'8'}}</GlassButton>
-       </div>
-     </div>
-     <div class="stress-scroller relative max-h-[28rem] overflow-auto rounded-[20px] border border-border bg-[#f0f3fa] p-3 overscroll-contain dark:bg-[#222632]" aria-label="渲染压力滚动区">
-       <div class="sticky top-0 z-10 mb-3"><GlassCard :render-glass="false" :shadow="false" class="rounded-[20px] p-3"><GlassTabs v-model="view" :render-glass="false" aria-label="Scene range" :options="tabs" /></GlassCard></div>
-       <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-         <GlassCard v-for="n in gapCards" :key="n" :data-scene-card="n" :render-glass="false" :shadow="false" :tint=".72" class="stress-tile min-h-28 rounded-[20px] p-3 ring-1 ring-black/5 dark:ring-white/15">
-           <p class="font-mono text-caption opacity-70">LAYER / {{String(n).padStart(2,'0')}}</p>
-           <button type="button" class="mt-3 rounded-full border border-border bg-background px-4 py-1.5 text-ui font-medium focus-visible:outline-2 focus-visible:outline-[#3291ff] active:scale-95" @click="say('Layer '+n)">Layer {{n}}</button>
-         </GlassCard>
-       </div>
-     </div>
-    </div>
-   </section>
+   <DemoStress :motion="motion" @layer="n=>say('Layer '+n)" />
    <footer class="border-t border-border pt-5 text-sm text-muted-foreground">上次操作：<output aria-live="polite">{{message}}</output></footer>
   </div>
   <GlassToaster portal-to="#liquid-glass-overlays" :toaster="toaster" />
@@ -212,10 +186,4 @@ onScopeDispose(()=>{sceneObserver?.disconnect();toaster.clear();setGlassTempo('d
  radial-gradient(ellipse at 83% 22%,#e2a3fa 0,transparent 52%),
  radial-gradient(ellipse at 65% 74%,#f3ad87 0,transparent 55%)}
 .aurora-alt{filter:hue-rotate(115deg)}
-.aurora-ribbon{background:radial-gradient(ellipse,#a5def4 0%,transparent 70%);opacity:.45}
-.stress-scroller{contain:layout paint}
-.stress-tile{contain:layout paint}
-.aurora-run{animation:aurora-drift 9s ease-in-out infinite alternate;will-change:transform}
-@keyframes aurora-drift{to{transform:translate3d(9%,-7%,0) rotate(8deg) scale(1.07)}}
-@media(prefers-reduced-motion:reduce){.aurora-run{animation:none}}
 </style>

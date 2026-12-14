@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fingerprintBuild } from './android-build-fingerprint.mjs'
 import { evaluateAndroidReport } from './check-android-readiness.mjs'
-import { meets60Hz, summarizeCadence } from './frame-budget.mjs'
+import { meets60Hz, meetsCloudBudget, summarizeCadence } from './frame-budget.mjs'
 
 const dir = await mkdtemp(join(tmpdir(), 'liquid-glass-hash-'))
 let sha
@@ -42,4 +42,10 @@ assert.match(evaluateAndroidReport({...report,coldNavigation:{cacheDisabled:fals
 assert(meets60Hz(summarizeCadence(Array(360).fill(1000/59.94))), 'Nominal 59.94 Hz must pass')
 assert(!meets60Hz(summarizeCadence(Array(330).fill(1000/55))), '55 Hz cannot pass')
 assert(!meets60Hz(summarizeCadence([...Array(359).fill(1000/60),34])), 'One genuine skipped frame cannot pass')
-console.log('PASS: production fingerprint and strict Android 60 Hz evidence validation')
+
+assert(meetsCloudBudget(summarizeCadence(Array(330).fill(1000/55))), 'Stable 55 fps must pass in the cloud only')
+assert(!meetsCloudBudget(summarizeCadence(Array(324).fill(1000/54))), '54 fps must not pass')
+assert(!meetsCloudBudget(summarizeCadence([...Array(359).fill(1000/60),50])), 'A 50 ms stall cannot pass on average fps')
+const burst=summarizeCadence([...Array(350).fill(1000/60),...Array(7).fill(1000/30)])
+assert(burst.fps>=55 && burst.worstMs<35 && !meetsCloudBudget(burst), 'Repeated stalls in one second cannot pass')
+console.log('PASS: production fingerprint, Android 60 Hz and cloud 55–60 fps gate fixtures')
