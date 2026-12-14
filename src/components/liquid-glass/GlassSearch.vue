@@ -14,7 +14,7 @@ const props = withDefaults(defineProps<{
 const emit = defineEmits<{queryChange:[query:string];layerChange:[layer:string|null]}>()
 const query = shallowRef(''), layerValue = shallowRef<string|null>(props.defaultLayer ?? null)
 const hovered = shallowRef(false), focused = shallowRef(false), rested = shallowRef(false), melting = shallowRef(false)
-const pending = shallowRef<string|null>(null), active = shallowRef(0), waiting = shallowRef(0)
+const pending = shallowRef<string|null>(null), highlighted = shallowRef<string|null>(null), waiting = shallowRef(0)
 const remote = shallowRef<Record<string,SearchItem[]>>({})
 const host = shallowRef<HTMLDivElement>(), clip = shallowRef<HTMLDivElement>(), body = shallowRef<HTMLDivElement>()
 const field = shallowRef<HTMLInputElement>(), textRoom = shallowRef<HTMLDivElement>(), sizer = shallowRef<HTMLSpanElement>()
@@ -58,6 +58,13 @@ const results = computed(()=>{
  return {rows:found.sort((a,b)=>b.score-a.score).slice(0,Math.max(1,props.limit)),answered}
 })
 const rows=computed(()=>results.value.rows)
+// Remote matches can be inserted ahead of a result the user already chose
+// with an arrow or pointer. Track that intent by key, not by rank.
+const active=computed(()=>{
+ const current=rows.value
+ const i=highlighted.value===null?-1:current.findIndex(r=>r.key===highlighted.value&&!r.item.disabled)
+ return i>=0?i:current.findIndex(r=>!r.item.disabled)
+})
 const chips=computed(()=>selected.value ? [] : props.layers.filter(l=>results.value.answered.has(l)))
 const open=computed(()=>focused.value && looking.value && (rows.value.length>0 || !loading.value))
 const showResults=shallowRef(false)
@@ -86,7 +93,7 @@ watch(apart,(out,was,clean)=>{
  clean(()=>clearTimeout(id))
 },{flush:'sync'})
 watch([query,targets,looking],([typed,current,searching],_,cleanup)=>{
- active.value=0
+ highlighted.value=null
  // Aborting a request does not remove already resolved rows. Never let
  // Enter select a previous query's answer while the new one is pending.
  remote.value={}
@@ -100,7 +107,14 @@ watch([query,targets,looking],([typed,current,searching],_,cleanup)=>{
   .finally(()=>{if(!ctrl.signal.aborted)waiting.value--})
 },{immediate:true})
 watch(query,q=>emit('queryChange',q))
-watch(rows,current=>{if(!current[active.value]||current[active.value].item.disabled)active.value=Math.max(0,current.findIndex(r=>!r.item.disabled))})
+function reveal(){
+ if(open.value&&active.value>=0)document.getElementById(listId+'-'+active.value)?.scrollIntoView({block:'nearest'})
+}
+watch(rows,(current,previous)=>{
+ if(highlighted.value===null)return
+ if(current[active.value]?.key!==highlighted.value)highlighted.value=null
+ else if(previous[active.value]?.key!==highlighted.value)reveal()
+},{flush:'post'})
 watch([host,body,textRoom,sizer],([h,b,r,s],_,cleanup)=>{
  if(!h)return
  const measure=()=>{
@@ -114,7 +128,7 @@ watch([host,body,textRoom,sizer],([h,b,r,s],_,cleanup)=>{
  cleanup(()=>observer.disconnect())
 },{flush:'post'})
 function pick(value:string|null){
- layerValue.value=value;active.value=0;emit('layerChange',value)
+ layerValue.value=value;highlighted.value=null;emit('layerChange',value)
  field.value?.focus({preventScroll:true})
 }
 async function choose(i:number){
@@ -144,13 +158,14 @@ function key(e:KeyboardEvent){
  e.preventDefault()
  const n=rows.value.length
  const step=e.key==='ArrowUp'||e.key==='End'?-1:1
- if(e.key==='Home')active.value=-1
- if(e.key==='End')active.value=0
+ let i=e.key==='Home'?-1:e.key==='End'?0:active.value
  for(let attempts=0;attempts<n;attempts++){
-  active.value=(active.value+step+n)%n
-  if(!rows.value[active.value]?.item.disabled)break
+  i=(i+step+n)%n
+  if(rows.value[i].item.disabled)continue
+  highlighted.value=rows.value[i].key
+  void nextTick(reveal)
+  break
  }
- void nextTick(()=>document.getElementById(listId+'-'+active.value)?.scrollIntoView({block:'nearest'}))
 }
 function focusGlass(e:PointerEvent){
  if(e.target instanceof Element && e.target.closest('button,input,[role=option]'))return
@@ -214,7 +229,7 @@ onScopeDispose(()=>stopMotion?.())
      <button v-if="selected" type="button" :aria-pressed="true" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-full bg-current/10 px-2.5 text-[13px]" @click="pick(null)"><slot name="icon" :layer="selected" />{{selected.label}}</button>
      <div ref="textRoom" class="relative h-full min-w-0 flex-1">
       <input ref="field" v-model="query" role="combobox" :aria-label="label" :aria-expanded="open" :aria-controls="listId"
-       :aria-activedescendant="open&&rows.length?listId+'-'+active:undefined" aria-autocomplete="both" :placeholder="placeholder"
+       :aria-activedescendant="open&&active>=0?listId+'-'+active:undefined" aria-autocomplete="both" :placeholder="placeholder"
        :aria-busy="Boolean(pending)||loading" autocomplete="off" autocorrect="off" :spellcheck="false" enterkeyhint="search"
        class="relative h-full w-full bg-transparent font-medium outline-none placeholder:text-transparent" @keydown="key"/>
       <span v-if="placeholder" aria-hidden="true" :class="['pointer-events-none absolute inset-0 flex items-center overflow-hidden whitespace-pre text-current/50',flow&&!query&&'liquid-search-flow-mask']">
@@ -244,7 +259,7 @@ onScopeDispose(()=>stopMotion?.())
      <div :id="listId" role="listbox" tabindex="-1" class="max-h-[min(20rem,60vh)] overflow-y-auto overscroll-contain p-1.5">
       <div v-for="(row,i) in shown.rows" :id="listId+'-'+i" :key="row.key" role="option" :aria-selected="i===active" :aria-disabled="row.item.disabled||undefined"
        data-glass-item :data-highlighted="i===active?'':undefined" :data-disabled="row.item.disabled?'':undefined" :data-pending="pending===row.key?'':undefined"
-       :class="rowClass" @pointermove="active=i" @mousedown.prevent @click="choose(i)">
+       :class="rowClass" @pointermove="!row.item.disabled && (highlighted=row.key)" @mousedown.prevent @click="choose(i)">
        <span aria-hidden="true" class="grid size-7 shrink-0 place-items-center"><slot name="icon" :layer="row.layer" :item="row.item" /></span>
        <span class="min-w-0 flex-1"><span class="block truncate text-[15px] leading-5 font-medium">{{row.item.label}}</span>
         <span v-if="row.item.description" class="block truncate text-xs leading-4 opacity-60">{{row.item.description}}</span></span>
