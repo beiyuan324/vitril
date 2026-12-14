@@ -39,6 +39,10 @@ See `PERFORMANCE.md` and `perf-report.json` for the test setup and results. The 
 
 For an Android phone connected over USB, see [Android real-device testing](ANDROID-TEST.md). The hardware gate is separate from the desktop and emulation checks and validates the exact production output that was tested.
 
+Without an attached phone, run `npm run test:selfcheck` in the Linux test environment. It builds from source and verifies the production routes, component interaction, offline fallback and simulated touch. It generates its offline test page under the ignored `.visual/selfcheck/` directory, and does not replace the normal offline demo. Run `npm run perf:demo` separately for the software-rendering stress test.
+
+If the pinned React reference was also built, `npm run test:routes:reference` verifies they generate the same prerendered URLs. URL equivalence is separate from visual or behavioral parity.
+
 ### Vue source registry
 
 After `npm run build`, run `npm run preview -- --host 127.0.0.1`. In a Vue 3 app with Tailwind CSS 4, a `src/` layout, and the Vue JSX plugin configured, point shadcn-vue at `http://127.0.0.1:4173/r/liquid-glass.json` (whole library) or a specific component entry. These files are generated locally and are not linked to a public deployment.

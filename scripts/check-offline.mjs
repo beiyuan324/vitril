@@ -1,3 +1,5 @@
+import {pathToFileURL} from 'node:url'
+import {offlineOutput} from './offline-output.mjs'
 import { chromium } from 'playwright'
 import bundled from '@sparticuz/chromium'
 import assert from 'node:assert/strict'
@@ -8,7 +10,7 @@ try{
  page.on('request',r=>{if(/^https?:/.test(r.url()))remote.push(r.url())})
  page.on('pageerror',e=>errors.push(e.message))
  await page.context().setOffline(true)
- await page.goto(new URL('../../Liquid-Glass-Vue-Demo.html',import.meta.url).href,{waitUntil:'domcontentloaded'})
+ await page.goto(pathToFileURL(offlineOutput).href,{waitUntil:'domcontentloaded'})
  await page.getByRole('heading',{name:'液态玻璃实验台'}).waitFor({timeout:12000})
  await page.getByRole('heading',{name:/渲染压力场景/}).waitFor()
  await page.getByRole('button',{name:'密度：8',exact:true}).click()

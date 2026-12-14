@@ -14,6 +14,8 @@ Delivery is gated by the owner's instruction: do not send an intermediate demo, 
 
 For Android hardware, follow [the USB test runbook](ANDROID-TEST.md) and require `npm run check:android` to pass for the same production build. The Android gate is a separate result from the cloud stress check and does not replace feature or visual parity checks.
 
+Until a phone is available, `npm run test:selfcheck` is the repeatable code-only check. It does not require USB and does not generate a hardware report. Continue to record software performance and parity holds separately.
+
 ## Reproduction
 
 ```sh

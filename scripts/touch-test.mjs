@@ -1,3 +1,5 @@
+import {pathToFileURL} from 'node:url'
+import {offlineOutput} from './offline-output.mjs'
 import assert from 'node:assert/strict'
 import {chromium} from 'playwright'
 import packaged from '@sparticuz/chromium'
@@ -8,7 +10,7 @@ try{
  const cdp=await context.newCDPSession(page)
  const errs=[]
  page.on('pageerror',e=>errs.push(e.message))
- await page.goto(new URL('../../Liquid-Glass-Vue-Demo.html',import.meta.url).href,{waitUntil:'domcontentloaded'})
+ await page.goto(pathToFileURL(offlineOutput).href,{waitUntil:'domcontentloaded'})
  async function touch(locator,from,to,steps=16){
   await locator.scrollIntoViewIfNeeded()
   const b=await locator.boundingBox()

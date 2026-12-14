@@ -1,3 +1,4 @@
+import {offlineOutput} from './offline-output.mjs'
 import { readFileSync,writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 const dir=resolve('dist-offline')
@@ -10,6 +11,5 @@ html=html.replace(/<script type="module"[^>]*src="([^"]+)"[^>]*><\/script>/g,(_,
 html=html.replace(/<link rel="stylesheet"[^>]*href="([^"]+)"[^>]*>/g,(_,src)=>'<style>'+readFileSync(resolve(dir,src),'utf8').replace(/<\/style/gi,'<\\/style')+'</style>')
 const notices=readFileSync('THIRD_PARTY_NOTICES.txt','utf8')
 html=html.replace('</body>',()=>'<script type="text/plain" id="third-party-notices">'+notices.replace(/<\/script/gi,'<\\/script')+'</script></body>')
-const dest=resolve('../Liquid-Glass-Vue-Demo.html')
-writeFileSync(dest,html)
+writeFileSync(offlineOutput,html)
 console.log(`Offline demo generated (${Buffer.byteLength(html)} bytes).`)

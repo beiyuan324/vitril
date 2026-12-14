@@ -31,7 +31,9 @@
     "test:android:dry": "node scripts/android-real-device.mjs --dry-run",
     "check:android": "node scripts/check-android-readiness.mjs",
     "test:android:gate": "node scripts/test-android-readiness.mjs",
-    "test:android:runner": "node scripts/android-runner-test.mjs"
+    "test:android:runner": "node scripts/android-runner-test.mjs",
+    "test:selfcheck": "node scripts/selfcheck.mjs",
+    "test:routes:reference": "node scripts/check-reference-routes.mjs"
   },
   "dependencies": {
     "@fontsource-variable/geist": "^5.3.1",

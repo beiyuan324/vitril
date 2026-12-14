@@ -1,3 +1,5 @@
+import {pathToFileURL} from 'node:url'
+import {offlineOutput} from './offline-output.mjs'
 import assert from 'node:assert/strict'
 import {chromium} from 'playwright'
 import packaged from '@sparticuz/chromium'
@@ -7,7 +9,7 @@ try{
  const errors=[]
  page.on('pageerror',e=>errors.push(e.message))
  await page.context().setOffline(true)
- await page.goto(new URL('../../Liquid-Glass-Vue-Demo.html',import.meta.url).href,{waitUntil:'domcontentloaded'})
+ await page.goto(pathToFileURL(offlineOutput).href,{waitUntil:'domcontentloaded'})
  assert.equal(await page.evaluate(()=>Boolean(document.createElement('canvas').getContext('webgl2'))),false)
  await page.getByRole('heading',{name:'液态玻璃实验台'}).waitFor()
  const search=page.getByRole('combobox',{name:'联想搜索'})
