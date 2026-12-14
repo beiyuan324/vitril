@@ -40,7 +40,7 @@ const usage = `import { GlassButton, GlassTabs } from '@/components/liquid-glass
   { value: 'week', label: 'Week' },
   { value: 'month', label: 'Month' },
 ]" />
-<GlassButton material="tinted" class="bg-sky-500 text-white">
+<GlassButton material="tinted" class="bg-sky-700 text-white">
   Save
 </GlassButton>`
 const copied = shallowRef(false)
@@ -57,7 +57,7 @@ async function copyInstall() {
           <h1 class="font-display text-[46px] leading-[1] tracking-[-0.015em] text-balance text-foreground sm:text-[clamp(46px,7.2vw,104px)] sm:whitespace-nowrap">
             <span class="enter -m-6 block p-6" :style="first(.4)">{{ t.hero.lines.join(' ') }}</span>
           </h1>
-          <p class="enter mt-6 max-w-[40ch] text-lead leading-relaxed text-balance text-muted-foreground sm:text-[19px]" :style="first(.6,'12px')">{{ locale === 'tr' ? "WebGL2 ile çizilen Vue bileşenleri." : 'Vue components drawn in WebGL2.' }}</p>
+          <p class="enter mt-6 max-w-[40ch] text-lead leading-relaxed text-balance text-muted-foreground sm:text-[19px]" :style="first(.6,'12px')">{{ t.hero.subtitle }}</p>
           <div ref="root" class="enter mt-12 flex w-full justify-center" :style="first(.75,'12px')">
             <div data-sweep-keep class="-mx-20 -mt-12 -mb-28 box-content w-full max-w-sm rounded-[80px] px-20 pt-12 pb-28">
               <GlassSlideToConfirm size="xl" :label="t.hero.slide" :fill="false" :pending-label="t.hero.opening" :success-label="t.hero.opening" :on-confirm="openDocs" />
