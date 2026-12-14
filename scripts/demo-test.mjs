@@ -95,6 +95,24 @@ try{
  })
  assert.ok((await stickyBar.boundingBox()).height>0,'Tabs remain visible at the top while the cards scroll')
  await scrollBox.evaluate(box=>box.scrollTop=0)
+ // Put a previously visible button directly behind the sticky tabs. Tabbing
+ // back from the next button must reveal it instead of leaving focus obscured.
+ const firstLayer=stress.getByRole('button',{name:'Layer 1',exact:true})
+ const secondLayer=stress.getByRole('button',{name:'Layer 2',exact:true})
+ await secondLayer.focus()
+ await scrollBox.evaluate(box=>{
+  const first=box.querySelector('[data-scene-card="1"] button')
+  box.scrollTop+=first.getBoundingClientRect().top-box.getBoundingClientRect().top-12
+ })
+ await p.keyboard.press('Shift+Tab')
+ assert.equal(await firstLayer.evaluate(button=>document.activeElement===button),true)
+ await p.waitForFunction(()=>{
+  const bar=document.querySelector('[data-stress-tabs-bar]')
+  const active=document.activeElement
+  if(!active?.closest('[data-scene-card="1"]'))return false
+  return active.getBoundingClientRect().top>=bar.getBoundingClientRect().bottom+2
+ },null,{timeout:3000})
+ await scrollBox.evaluate(box=>box.scrollTop=0)
  await scrollBox.hover()
  await p.mouse.wheel(0,300)
  await p.waitForFunction(()=>document.querySelector('[aria-label="渲染压力滚动区"]').scrollTop>0)
