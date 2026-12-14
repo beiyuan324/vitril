@@ -266,7 +266,8 @@ export const GlassCounter = defineComponent({
   props: { value: { type: Number, required: true }, follow: Boolean,
     locales: [String, Array] as PropType<Intl.LocalesArgument>, format: Object as PropType<Intl.NumberFormatOptions> },
   setup(props) {
-    const text = computed(() => new Intl.NumberFormat(props.locales, props.format).format(props.value))
+    const formatter = computed(() => new Intl.NumberFormat(props.locales, props.format))
+    const text = computed(() => formatter.value.format(props.value))
     const reel = shallowRef<HTMLSpanElement | null>(null)
     const first = text.value
     const s: { text: string; value: number; cols: Column[] | null; raf: number } = { text: first, value: props.value, cols: null, raf: 0 }
@@ -288,8 +289,20 @@ export const GlassCounter = defineComponent({
       return
     }
     cancelAnimationFrame(s.raf)
-    const before = s.cols
-    const cols = buildColumns(el, text)
+    const previous = Array.from(s.text)
+    const next = Array.from(text)
+    const reuse = !!s.cols && previous.length === next.length &&
+      next.every((ch, i) => isDigit(ch) ? isDigit(previous[i]) : ch === previous[i])
+    // The same number of drums and the same separators can keep their DOM.
+    // Snapshot motion before retargeting the existing column objects.
+    const before = reuse ? s.cols!.map(c => ({ ...c })) : s.cols
+    const cols = reuse ? s.cols! : buildColumns(el, text)
+    if (reuse) next.filter(isDigit).forEach((ch, i) => {
+      const c = cols[i]
+      c.digit = +ch
+      c.landAt = undefined
+      c.landFrom = undefined
+    })
     const dir = follow && value < s.value ? -1 : 1
     const oldDigits = s.text.replace(/\D/g, '')
     s.cols = cols
@@ -323,8 +336,9 @@ export const GlassCounter = defineComponent({
       }
       c.start = c.carried ? now : now + i * REEL.stagger
       c.done = !c.carried && c.from === c.digit // nothing to do
-      if (c.done) rest(c, c.digit)
-      else if (c.carried) step(c, now + 0.01, o)
+      if (c.done) {
+        if (!reuse || !was?.done || was.digit !== c.digit) rest(c, c.digit)
+      } else if (c.carried) step(c, now + 0.01, o)
       else rest(c, c.from)
     })
     const tick = () => {
