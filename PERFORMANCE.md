@@ -34,6 +34,16 @@ Build SHA-256 `ef5a15de40bd678e227aa07f7f56d9979919a09a8fc6acfe6082fb81fe0dceaf`
 | Desktop / blank | 58.84 / 57.84 | 56.00 / 50.99 | 83.3 / 116.6 |
 | Mobile emulation / blank | 59.67 / 59.67 | 57.99 / 58.03 | 50 / 50 |
 
+## 30-card lifecycle probe on 5320b2e
+
+Run `node scripts/stress-lifecycle-test.mjs` after building. It exercises both viewports, keeping the selected tab and first eight tiles through 32 combined motion/density switches. It checks that the moving ribbon and its compositor hint stop offscreen and under a live reduced-motion preference, restart when eligible, and retire on route change. It is a functional regression, not a cadence test.
+
+Separate exploratory measurements on the baseline build above:
+
+- At each viewport, 64 motion switches, 64 density switches, 64 tab selections and 32 viewport transitions ended with 30 tiles, 666 document elements and 302 CDP-counted event listeners. No page errors. The offscreen scene had zero running animations, and the page scheduled no additional frame callbacks over 2.5 seconds. A 4.2-second slide-hint timer remained active but checked visibility before doing animation work.
+- In a separate desktop run, 45 round trips from the demo to Sponsors and back restored the dense scene each time. After forced garbage collection at trips 5, 15, 25, 35 and 45, CDP counted 1,588 nodes and 289 listeners at every checkpoint. Used heap was 6,776,556 / 7,780,148 / 7,854,412 / 7,955,188 / 7,990,848 bytes. V8 instruction streams and trusted byte arrays grew by 808,384 and 169,760 bytes respectively between snapshots 5 and 45. No increasing DOM or listener count was reproduced; this does not exclude JS retention.
+- In a separate CSS comparison, five variations of outer/ribbon clipping and ribbon size were each sampled twice alongside the original in reverse order on the second pass (24 × 2.3-second windows across both profiles). None consistently lowered matched Chromium process CPU time in both profiles. The original appearance was retained. These short exploratory windows do not replace the six-second reference reports.
+
 ## Earlier controlled cloud run
 
 On an earlier performance-first build, all six workloads had P95 frame gaps around 16.8 ms, but sustained rates were 58.34–59.84 fps and some gaps reached 116.6 ms. That build did **not** pass, and its longest gaps would also miss the cloud reference. The blank desktop control measured 60 fps; the blank mobile-emulation control measured 59.67 fps with an isolated 50 ms interval. Provisioning jitter is therefore measurable as well as application cost; it is not subtracted from the reported result.
