@@ -39,7 +39,7 @@ function revealFocusedCard(event:FocusEvent) {
   <div class="relative overflow-hidden rounded-[26px] border border-border p-4 sm:p-6" data-showcase-scene data-performance-tier="lightweight">
    <div class="relative isolate mb-5 flex flex-wrap items-center justify-between gap-3">
     <div ref="animatedRegion" class="aurora-clip pointer-events-none absolute inset-0 -z-10 overflow-hidden" aria-hidden="true">
-     <div class="aurora-ribbon absolute inset-y-0 left-0 w-[min(55%,22rem)]" :class="motion && visible && 'aurora-run'"/>
+     <div class="aurora-ribbon absolute inset-y-0 left-0 w-[min(55%,17rem)]" :class="motion && visible && 'aurora-run'"/>
     </div>
     <div><h3 class="font-display text-2xl">动态背景 × 嵌套滚动 × 高密度</h3><p class="mt-1 text-sm text-muted-foreground">保留半透明层、层次和手势反馈，不逐帧重算折射，优先让滚动和交互流畅。</p></div>
     <GlassButton :render-glass="false" :aria-pressed="dense" @click="dense=!dense">密度：{{dense?'30':'8'}}</GlassButton>
@@ -63,8 +63,9 @@ function revealFocusedCard(event:FocusEvent) {
 
 <style scoped>
 .aurora-clip,.stress-scroller,.stress-tile{contain:layout paint}
-.aurora-ribbon{background:radial-gradient(ellipse,#a5def4 0%,transparent 70%);opacity:.45}
-.aurora-run{animation:aurora-drift 9s ease-in-out infinite alternate}
+/* Keep the moving glow behind the heading, not the entire wrapped toolbar. */
+.aurora-ribbon{max-height:4rem;background:radial-gradient(ellipse,rgb(165 222 244 / .45),transparent 70%)}
+.aurora-run{animation:aurora-drift 9s ease-in-out infinite alternate;will-change:transform}
 @keyframes aurora-drift{to{transform:translateX(60%)}}
-@media(prefers-reduced-motion:reduce){.aurora-run{animation:none}}
+@media(prefers-reduced-motion:reduce){.aurora-run{animation:none;will-change:auto}}
 </style>
