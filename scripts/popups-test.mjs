@@ -92,6 +92,19 @@ async function checkDemo(browser, origin, width, height, colorScheme){
   await focus(picker)
   await page.keyboard.press('Escape')
   await focus(dialog)
+
+  // A live notification stack must not take focus from a closing menu.
+  // A subsequent, explicit visit must still come back to its trigger.
+  await button('显示三条通知').press('Enter')
+  await button('Show all 3 notifications').waitFor()
+  await dropdown.press('Enter')
+  await menu.and(page.locator(':focus-within')).waitFor()
+  await page.keyboard.press('Escape')
+  await focus(dropdown)
+  await page.keyboard.press('F6')
+  await focus(page.locator('[data-glass-toast]:not([inert])').first())
+  await page.keyboard.press('F6')
+  await focus(dropdown)
   assert.deepEqual(errors,[])
  }finally{await page.close()}
 }
@@ -120,14 +133,25 @@ try{
  assert.ok(await toolbar.locator('canvas').count()>=1)
  await menu.getByRole('menuitem',{name:/Duplicate/}).click()
  await page.getByRole('status').getByText('Duplicate',{exact:true}).waitFor()
- await more.press('Enter')
- await menu.waitFor()
- await page.keyboard.press('Escape')
- await menu.waitFor({state:'hidden'})
- assert.equal(await page.evaluate(()=>document.activeElement?.getAttribute('aria-label')),'More')
+ // Reka returns focus in a later task to avoid stealing it from a newly
+ // opened layer. Menu removal alone does not signal focus restoration.
+ const returned=async()=>{
+  await page.locator('[role=menu]').waitFor({state:'detached',timeout:1000})
+  await more.and(page.locator(':focus')).waitFor({timeout:1000})
+  assert.equal(await more.getAttribute('aria-expanded'),'false')
+  assert.equal(await more.evaluate(el=>el===document.activeElement && !el.closest('[inert],[aria-hidden=true]')),true)
+ }
+ await returned()
+ // Locator.press() would focus the trigger itself and mask a broken return.
+ for(let i=0;i<2;i++){
+  await page.keyboard.press('Enter')
+  await menu.and(page.locator(':focus-within')).waitFor({timeout:3000})
+  await page.keyboard.press('Escape')
+  await returned()
+ }
  assert.deepEqual(errors,[])
- console.log('PASS: group-anchored menu keyboard opening, item action and Escape focus return')
+ console.log('PASS: group-anchored menu returns focus after selection and repeated keyboard Escape')
  await page.close()
  for(const profile of [[320,748,'light'],[393,852,'dark'],[660,320,'dark']])await checkDemo(browser,url,...profile)
- console.log('PASS: touch and keyboard, overlay contrast, collision handling and nested Escape at three phone sizes')
+ console.log('PASS: touch and keyboard, overlay contrast, collision handling, nested Escape and toast coexistence at three phone sizes')
 }finally{await browser?.close();server.kill()}
