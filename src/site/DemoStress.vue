@@ -44,8 +44,9 @@ function revealFocusedCard(event:FocusEvent) {
     <div><h3 class="font-display text-2xl">动态背景 × 嵌套滚动 × 高密度</h3><p class="mt-1 text-sm text-muted-foreground">保留半透明层、层次和手势反馈，不逐帧重算折射，优先让滚动和交互流畅。</p></div>
     <GlassButton :render-glass="false" :aria-pressed="dense" @click="dense=!dense">密度：{{dense?'30':'8'}}</GlassButton>
    </div>
-   <div role="region" tabindex="0" class="stress-scroller relative max-h-[28rem] overflow-auto rounded-[20px] border border-border bg-[#f0f3fa] p-3 overscroll-contain focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#3291ff] dark:bg-[#222632]" aria-label="渲染压力滚动区" @focusin="revealFocusedCard">
-    <div ref="stickyTabs" data-stress-tabs-bar class="sticky top-0 z-10 mb-3 rounded-[20px] border border-border bg-background p-3">
+   <div role="region" tabindex="0" class="stress-scroller relative max-h-[28rem] overflow-auto rounded-[20px] border border-border bg-[#f0f3fa] px-3 pb-3 overscroll-contain focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#3291ff] dark:bg-[#222632]" aria-label="渲染压力滚动区" @focusin="revealFocusedCard">
+    <!-- Let the top gap scroll away so cards cannot peek above the pinned tabs. -->
+    <div ref="stickyTabs" data-stress-tabs-bar class="sticky top-0 z-10 my-3 rounded-[20px] border border-border bg-background p-3">
      <DemoStressTabs />
     </div>
     <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
