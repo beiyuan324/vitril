@@ -189,7 +189,7 @@ const markPath = (k: number) => {
   return `M${p[0]} ${p[1]}L${p[2]} ${p[3]}L${p[4]} ${p[5]}`
 }
 const Spinner = () => (
-  <svg {...svg} stroke-width="2.5" data-glass-spin="">
+  <svg {...svg} stroke-width="2.5">
     <path d="M21 12a9 9 0 1 1-6.22-8.56" />
   </svg>
 )
@@ -327,6 +327,10 @@ export const GlassSlideToConfirm = defineComponent({
     const popY: Spring = { x: 0, v: 0 }
     let greeted = live.value.state === 'success'
     let marks = ''
+    // Opacity alone leaves the infinite SVG animation ticking while idle. Keep
+    // the mark mounted for its crossfade, but spin only during its visible part.
+    const spinnerIcon = spinner.querySelector('svg')
+    const syncSpinner = () => spinnerIcon?.toggleAttribute('data-glass-spin', view.visible && Number(spinner.style.opacity) > 0)
     // The label's shimmer: its band runs while the label shows (not once the track has drawn in,
     // nor out of view, nor with reduced motion).
     let faded = false
@@ -562,6 +566,7 @@ export const GlassSlideToConfirm = defineComponent({
         disc.style.opacity = u > 0 && !lensOn ? String(+(1 - u).toFixed(3)) : ''
         mark.style.opacity = String(+((1 - s) * (1 - v)).toFixed(3))
         spinner.style.opacity = String(s)
+        syncSpinner()
         check.style.opacity = String(+((1 - s) * v).toFixed(3))
         if (ink && checkPath) {
           const d = markPath(k)
@@ -936,6 +941,7 @@ export const GlassSlideToConfirm = defineComponent({
     root.addEventListener('blur', letGo)
     const io = new IntersectionObserver(([entry]) => {
       view.visible = entry.isIntersecting
+      syncSpinner()
       // The thumb is glass at rest too: white, then the fill's colour once confirmed.
       if (view.visible) {
         startLens()
