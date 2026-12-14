@@ -2,7 +2,7 @@
 import { computed, shallowRef } from 'vue'
 import { useRoute } from 'vue-router'
 import { DialogClose, DialogContent, DialogOverlay, DialogPortal, DialogRoot, DialogTitle, DialogTrigger,
- NavigationMenuContent, NavigationMenuItem, NavigationMenuLink, NavigationMenuList, NavigationMenuRoot, NavigationMenuTrigger, NavigationMenuViewport } from 'reka-ui'
+ NavigationMenuContent, NavigationMenuItem, NavigationMenuLink, NavigationMenuList, NavigationMenuRoot, NavigationMenuTrigger } from 'reka-ui'
 import { turnTheme,useTheme,warmTheme } from './theme'
 import { LOCALE_KEY, REPO_URL } from './i18n'
 import Rivets from './Rivets.vue'
@@ -17,7 +17,6 @@ const t=computed(()=>UI[locale.value])
 const docs=()=>locale.value==='tr'?'/tr/docs':'/docs'
 const path=(p='')=>(locale.value==='tr'?'/tr':'')+(p||'/')
 const start=computed(()=>navigation.filter(x=>x.group==='start'))
-const panel=shallowRef<string|undefined>()
 const drawer=shallowRef(false)
 function rememberLocale(){try{localStorage.setItem(LOCALE_KEY,locale.value==='tr'?'en':'tr')}catch{}}
 function theme(e:MouseEvent){if(e.currentTarget instanceof Element)turnTheme(scheme.value==='light'?'dark':'light',e.currentTarget)}
@@ -25,18 +24,21 @@ const link='inline-flex items-center justify-center gap-1 rounded-full px-3 py-2
 const small='grid size-9 shrink-0 place-items-center rounded-lg text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-[#3291ff]'
 </script>
 <template>
- <header :class="['sticky top-0 z-40 h-16','border-b border-rail',home?'':'bg-background']">
+ <!-- The demo has its own sticky chapter bar. Let it replace this header
+      rather than cover its links with a second top:0 stacking context. -->
+ <header :class="[route.name==='demo'?'relative':'sticky top-0','z-40 h-16 border-b border-rail',home?'':'bg-background']">
   <div class="relative mx-auto flex h-full w-[calc(100%-2rem)] max-w-[1320px] sm:w-[calc(100%-3rem)] items-center justify-between gap-2 border-x border-rail px-3 sm:px-5">
    <Rivets :at="['bl','br']"/>
    <div class="relative flex h-11 shrink-0 items-center">
     <RouterLink :to="path()" aria-label="Liquid Glass UI"><svg viewBox="0 -3 505 350" fill="currentColor" aria-hidden="true" class="h-10 w-auto"><path v-for="d in LOGO_NAME" :key="d" :d="d"/><path v-for="d in LOGO_MARK" :key="d" :d="d" fill-rule="evenodd" clip-rule="evenodd"/></svg></RouterLink>
     <RouterLink :to="path('/changelog')" class="absolute bottom-0 left-[1.875rem] whitespace-nowrap text-[.625rem] text-faint hover:text-foreground">v{{VERSION}} Beta</RouterLink>
    </div>
-   <NavigationMenuRoot v-model="panel" class="absolute left-1/2 hidden -translate-x-1/2 items-center rounded-full border border-border bg-background/70 px-1 py-0.5 shadow-sm lg:flex" aria-label="Main navigation">
+   <NavigationMenuRoot class="absolute left-1/2 hidden -translate-x-1/2 items-center rounded-full border border-border bg-background/70 px-1 py-0.5 shadow-sm lg:flex" aria-label="Main navigation">
     <NavigationMenuList class="flex items-center gap-1">
      <NavigationMenuItem value="docs">
       <NavigationMenuTrigger :class="link">{{t.nav.docs}} <span aria-hidden="true" class="opacity-50">⌄</span></NavigationMenuTrigger>
-      <NavigationMenuContent class="rounded-2xl border border-border bg-background p-2">
+      <!-- One panel needs no shared viewport or its global scroll/resize observers. -->
+      <NavigationMenuContent class="absolute top-full left-1/2 mt-0.5 -translate-x-1/2 overflow-hidden rounded-2xl border border-border bg-background p-2 shadow-xl">
        <div class="w-[min(520px,calc(100vw-2rem))]">
         <ul class="flex flex-col gap-0.5">
          <li v-for="item in start" :key="item.slug"><NavigationMenuLink as-child>
@@ -52,7 +54,6 @@ const small='grid size-9 shrink-0 place-items-center rounded-lg text-muted-foreg
      <NavigationMenuItem><NavigationMenuLink as-child><RouterLink :to="docs()+'/ai'" :class="link">For AI</RouterLink></NavigationMenuLink></NavigationMenuItem>
      <NavigationMenuItem><NavigationMenuLink as-child><RouterLink :to="path('/sponsors')" :class="link">{{t.sponsors.title}}</RouterLink></NavigationMenuLink></NavigationMenuItem>
     </NavigationMenuList>
-    <div class="absolute top-full left-1/2 -translate-x-1/2"><NavigationMenuViewport class="origin-top overflow-hidden rounded-2xl shadow-xl"/></div>
    </NavigationMenuRoot>
    <div class="flex shrink-0 items-center gap-1">
     <RouterLink to="/demo" :class="['hidden sm:inline-flex',link]">Demo</RouterLink>

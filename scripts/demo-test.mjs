@@ -208,6 +208,21 @@ try{
  // interfere with positioning the focus-obscuration fixture.
  const keyboard=await browser.newPage({viewport:{width:1280,height:850},reducedMotion:'no-preference'})
  await keyboard.goto(origin+'/demo',{waitUntil:'domcontentloaded'})
+ await keyboard.locator('#app[data-vue-ready="true"]').waitFor()
+ const siteNav=keyboard.getByRole('navigation',{name:'Main navigation'})
+ const docs=siteNav.getByRole('button',{name:'Docs',exact:true})
+ const intro=siteNav.getByRole('link',{name:'Introduction',exact:true})
+ await docs.press('Enter')
+ await intro.waitFor()
+ await keyboard.keyboard.press('ArrowDown')
+ await intro.and(keyboard.locator(':focus')).waitFor()
+ await keyboard.keyboard.press('Escape')
+ await intro.waitFor({state:'hidden'})
+ await docs.and(keyboard.locator(':focus')).waitFor()
+ await docs.hover()
+ await intro.hover()
+ await keyboard.mouse.move(0,0)
+ await intro.waitFor({state:'hidden'})
  const keyboardScene=keyboard.locator('[data-showcase-scene]')
  await keyboardScene.getByRole('button',{name:'密度：8',exact:true}).click()
  const keyboardPane=keyboardScene.getByRole('region',{name:'渲染压力滚动区'})
@@ -240,6 +255,21 @@ try{
  const chapterNav=linked.getByRole('navigation',{name:'演示章节',exact:true})
  const expectChapter=id=>chapterNav.locator(`a[href="#${id}"][aria-current="location"]`).waitFor({timeout:5000})
  await expectChapter('layers')
+ // A sticky site header can cover the sticky chapter bar despite all four
+ // links still passing a DOM visibility check. Hit-test before Playwright
+ // has a chance to scroll the link back to its original position.
+ for(const width of [320,1280,393]){
+  await linked.setViewportSize({width,height:852})
+  await linked.locator('#layers').evaluate(el=>el.scrollIntoView({block:'start',behavior:'instant'}))
+  const hit=await chapterNav.evaluate(async nav=>{
+   await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)))
+   return [...nav.querySelectorAll('a')].filter(link=>{
+    const r=link.getBoundingClientRect()
+    return link.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2))
+   }).length
+  })
+  assert.equal(hit,4,'All chapter links must remain tappable at '+width+' px when the page is scrolled')
+ }
  await chapterNav.getByRole('link',{name:'表单和手势',exact:true}).click()
  await linked.waitForURL('**/demo#forms')
  await expectChapter('forms')
