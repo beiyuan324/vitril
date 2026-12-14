@@ -21,6 +21,35 @@ For the current performance-first branch, all six workloads had P95 frame gaps a
 
 ## Latest exact-build cloud runs
 
+### Runner comparison on 8d1b346
+
+The two stock reports on build `770d002175c70856e03e420f9e6d5aa973fea0f5f22bcdbaf0f17ac46eb0e817` passed 1/6 and 2/6 workloads. **HOLD**. The following separate desktop diagnostic measures the runner, not acceptance.
+
+On Linux, Playwright 1.66.0 launched the same Chromium 158.0.8127.0 binary six times in order A, B, B, A, C, C. An earlier pair was interrupted by a cloud reconnect and is excluded in full. Each fresh browser measured a blank page, then the stock animated background and native nested scroll for six seconds each at 1280×800. All scroll samples traversed 636 px with 30 cards, the live ribbon, and no app WebGL contexts. CDP verified separate browser and renderer processes in **all** modes, with ANGLE SwiftShader software rendering rather than a physical GPU.
+
+- **A**: stock packaged arguments. GPU work in the browser process; GPU compositing and rasterization enabled.
+- **B**: Playwright defaults, no additional arguments. Separate GPU process; compositing and rasterization both `disabled_software` in Chrome's GPU feature report. This changes multiple flags, not just process placement.
+- **C**: stock arguments minus only `--in-process-gpu`. Separate GPU process; compositing and rasterization still enabled.
+
+| Mode | Blank worst ms | Background worst ms | Scroll worst ms | Background CPU s | Scroll CPU s | Scroll guest busy |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| A | 83.4 / 83.2 | 83.3 / 16.8 | 16.8 / 99.9 | 2.92 / 5.16 | 18.33 / 23.76 | 29.04 / 28.37% |
+| B | 83.3 / 50.0 | 50.0 / 116.6 | 16.8 / 33.3 | 1.23 / 1.42 | 1.78 / 2.67 | 3.31 / 3.96% |
+| C | 133.3 / 83.3 | 16.8 / 83.3 | 100.0 / 83.4 | 3.50 / 8.20 | 24.14 / 25.78 | 27.29 / 27.29% |
+
+Each cell lists both trials, never a chosen best run. CPU seconds sum the per-process CDP `SystemInfo.getProcessInfo` cumulative CPU deltas across threads and matched process IDs, not elapsed wall time. Guest busy is from aggregate Linux counters as explained below, not the CDP counter. CPU samples were taken at window boundaries, with no tracing or periodic polling.
+
+Moving GPU work out of the browser process did **not** remove the heavy cost: C's GPU process alone used 23.65 / 25.32 CPU seconds per scroll while its renderer used 0.48 / 0.46. In A the browser process used 17.94 / 23.34 seconds and its renderer used 0.39 / 0.42. The much lower total for B is consistent with a different software compositing path, not proof of a single flag's effect. B still showed a 116.6 ms background stall, and even the empty controls stalled. This small runner comparison neither establishes a frame guarantee nor justifies changing the official runtime. Target compositing work, not only page JavaScript, when testing further changes.
+
+Reproduce with a production build and the pinned Linux dependencies, one pair at a time:
+
+    sha=$(node --input-type=module -e "import {fingerprintBuild} from './scripts/android-build-fingerprint.mjs'; console.log(await fingerprintBuild('dist'))")
+    for pair in AB BA CC; do
+      flock /tmp/lg-vue-browser-serial.lock node scripts/diagnose-renderer.mjs "$pair" "$sha" || break
+    done
+
+Use only complete pairs with the same build and binary fingerprints. The script writes frame intervals, CPU snapshots and observed process configuration to separate `.visual/browser-*` directories. It does not write a readiness report or change release criteria.
+
 ### Resource attribution on 93de86f
 
 Both stock 6-scenario suites on Chromium 158 (build `9c8ddf7f84a2b979a82e413b3ebc943d47c7a859300cba75858c834ccee70d56`) remained **HOLD**, with 2/6 and 1/6 passing. Each had a 100 ms maximum; the second run also had 83.3 ms gaps on both blank controls. These results are unadjusted.
