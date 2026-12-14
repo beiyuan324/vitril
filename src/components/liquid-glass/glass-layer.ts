@@ -43,6 +43,7 @@
 import { computed, defineComponent, h, onMounted, onScopeDispose, shallowRef, watch, type PropType } from 'vue'
 
 import { drawAround, drawDom } from './dom-snapshot'
+import { usesPerformanceGlass } from './render-budget'
 import {
   BUD,
   DESIGN_HEIGHT,
@@ -393,6 +394,11 @@ export const GlassLayer = defineComponent({
     pull: { type: Boolean, default: true }, restHeight: Number, optics: Object as PropType<GlassOptics>,
   },
   setup(props) {
+    onMounted(installGlassStyles)
+    // The profile is selected before mounting. A CSS host needs the shared
+    // styles, but no optical canvas, 2D context or per-layer watchers.
+    if (usesPerformanceGlass()) return () => null
+
     const canvasRef = shallowRef<HTMLCanvasElement | null>(null)
     const tuneRef = computed(() => ({ tint: props.tint, blur: props.blur, optics: props.optics, restHeight: props.restHeight }))
     const pokeRef = shallowRef<(() => void) | null>(null)
@@ -401,7 +407,6 @@ export const GlassLayer = defineComponent({
     const roomX = computed(() => Math.max(0, typeof props.slack === 'number' ? props.slack : (props.slack?.x ?? 0)))
     const roomY = computed(() => Math.max(0, typeof props.slack === 'number' ? props.slack : (props.slack?.y ?? 0)))
     const fixed = computed(() => typeof props.slack === 'object' && !!props.slack?.fixedWidth)
-    onMounted(installGlassStyles)
     watch([() => props.droplet, tuneRef], () => pokeRef.value?.(), { flush: 'post' })
     watch(() => props.droplet, (to, from) => {
       if (from !== to && from !== 'none' && to !== 'none') nodRef.value?.()
