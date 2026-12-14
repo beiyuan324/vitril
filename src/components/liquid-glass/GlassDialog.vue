@@ -45,15 +45,19 @@ function key(e:KeyboardEvent){
       <div v-if="inline && !modal && open && dim>0" aria-hidden="true" data-glass-skip data-state="open" class="glass-vue-overlay pointer-events-none absolute inset-0 z-40" :style="{background:'rgb(0 0 0 / '+Math.min(1,dim)+')'}" />
       <component :is="parts.content" as-child @keydown="key" @open-auto-focus="emit('openAutoFocus',$event)" @close-auto-focus="emit('closeAutoFocus',$event)">
         <GlassCard data-glass-skip :tint="tint ?? popupTint()" :blur="blur" :optics="glass"
-         :class="['glass-vue-dialog group/glass inset-0 z-50 m-auto flex h-fit max-h-[calc(100dvh-2rem)] flex-col gap-4 rounded-[38px] px-[22px] pt-[23px] pb-3.5 text-[15px] outline-none',inline?'absolute':'fixed',alert?'w-[min(20rem,calc(100%-2rem))]':'w-[min(28rem,calc(100%-2rem))]']">
+         :class="['glass-vue-dialog group/glass inset-0 z-50 m-auto flex h-fit max-h-[calc(100dvh-2rem)] flex-col rounded-[38px] px-[22px] text-[15px] outline-none',inline?'absolute':'fixed',alert?'w-[min(20rem,calc(100%-2rem))]':'w-[min(28rem,calc(100%-2rem))]']">
           <span aria-hidden="true" class="pointer-events-none absolute inset-0 -z-[3] rounded-[inherit] shadow-[0_28px_70px_rgb(0_0_0/0.16)]" />
-          <slot name="icon" />
-          <component :is="parts.title" class="text-xl font-semibold tracking-tight">{{title}}</component>
-          <component :is="parts.desc" :class="description ? 'text-sm leading-relaxed opacity-70' : 'sr-only'">{{description || title}}</component>
-          <slot />
-          <div v-if="$slots.footer || $slots.close" :class="['flex gap-2.5',stack?'flex-col':'flex-wrap justify-end']">
-            <slot name="footer" :close="() => open=false" />
-            <component v-if="$slots.close" :is="parts.close" class="inline-flex h-12 cursor-pointer items-center justify-center rounded-full bg-current/10 px-5 text-[15px] font-semibold hover:bg-current/15"><slot name="close" /></component>
+          <!-- Scroll the contents, not the surface: its shadow and optical layer
+               must stay fixed. The horizontal gutter leaves room for focus rings. -->
+          <div class="-mx-3 flex min-h-0 scroll-py-2 flex-col gap-4 overflow-y-auto overscroll-contain rounded-[inherit] px-3 pt-[23px] pb-3.5 [&>*]:shrink-0">
+            <slot name="icon" />
+            <component :is="parts.title" class="text-xl font-semibold tracking-tight">{{title}}</component>
+            <component :is="parts.desc" :class="description ? 'text-sm leading-relaxed opacity-70' : 'sr-only'">{{description || title}}</component>
+            <slot />
+            <div v-if="$slots.footer || $slots.close" :class="['flex gap-2.5',stack?'flex-col':'flex-wrap justify-end']">
+              <slot name="footer" :close="() => open=false" />
+              <component v-if="$slots.close" :is="parts.close" class="inline-flex h-12 cursor-pointer items-center justify-center rounded-full bg-current/10 px-5 text-[15px] font-semibold hover:bg-current/15"><slot name="close" /></component>
+            </div>
           </div>
         </GlassCard>
       </component>

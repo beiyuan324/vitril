@@ -109,6 +109,70 @@ async function checkDemo(browser, origin, width, height, colorScheme){
  }finally{await page.close()}
 }
 
+// With a low viewport (landscape or space left above a keyboard), merely
+// focusing the correct action is not enough: it must fit on the modal surface.
+async function checkShortDialog(browser,origin,width,height){
+ const page=await browser.newPage({viewport:{width,height},isMobile:true,hasTouch:true,reducedMotion:'reduce'})
+ const errors=[]
+ page.on('pageerror',e=>errors.push(e.message))
+ page.setDefaultTimeout(5000)
+ try{
+  await page.goto(origin+'/demo')
+  await page.locator('#app[data-vue-ready="true"]').waitFor()
+  await page.evaluate(()=>document.fonts.ready.then(()=>null))
+  const trigger=page.getByRole('button',{name:'打开对话框'})
+  const dialog=page.getByRole('dialog',{name:'复杂弹层'})
+  const picker=dialog.getByRole('combobox',{name:'对话框内角色'})
+  const focus=el=>el.and(page.locator(':focus')).waitFor()
+  const action=name=>dialog.getByRole('button',{name,exact:true})
+  const location=async el=>{
+   const point=await el.evaluate(e=>{
+    const card=e.closest('[role=dialog]').getBoundingClientRect()
+    const r=e.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2
+    return {x,y,inside:r.top>=card.top-1&&r.bottom<=card.bottom+1,hit:e.contains(document.elementFromPoint(x,y))}
+   })
+   assert.ok(point.inside&&point.hit,width+'×'+height+' clipped dialog action: '+JSON.stringify(point))
+   return point
+  }
+  await trigger.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}))
+  await trigger.tap()
+  await focus(picker)
+  const scroll=await page.evaluate(()=>scrollY)
+  await page.keyboard.press('Enter')
+  await page.getByRole('listbox').waitFor()
+  await page.keyboard.press('Escape')
+  await focus(picker)
+  for(const name of ['保存','取消']){
+   await page.keyboard.press('Tab')
+   await focus(action(name))
+   await location(action(name))
+  }
+  assert.equal(await page.evaluate(()=>scrollY),scroll)
+  await page.keyboard.press('Enter')
+  await dialog.waitFor({state:'detached'})
+  await focus(trigger)
+  await trigger.tap()
+  await focus(picker)
+  // Check touch scrolling separately; locator.tap() would auto-scroll.
+  const cdp=await page.context().newCDPSession(page)
+  const touch=(type,y)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x:width/2,y}]})
+  await touch('touchStart',height-60)
+  for(let y=height-72;y>=30;y-=12)await touch('touchMove',y)
+  await touch('touchEnd')
+  await page.waitForFunction(()=>{
+   const panel=document.querySelector('[role=dialog]')
+   return panel&&[...panel.querySelectorAll('button')].every(e=>e.getBoundingClientRect().bottom<=panel.getBoundingClientRect().bottom+1)
+  })
+  const {x,y}=await location(action('保存'))
+  assert.equal(await page.evaluate(()=>scrollY),scroll)
+  await page.touchscreen.tap(x,y)
+  await dialog.waitFor({state:'detached'})
+  await focus(trigger)
+  assert.equal(await page.locator('footer output').textContent(),'Dialog confirmed')
+  assert.deepEqual(errors,[])
+ }finally{await page.close()}
+}
+
 const url='http://127.0.0.1:4193'
 const server=spawn(process.execPath,['node_modules/vite/bin/vite.js','preview','--host','127.0.0.1','--port','4193','--strictPort'],{stdio:'inherit'})
 let browser
@@ -154,4 +218,6 @@ try{
  await page.close()
  for(const profile of [[320,748,'light'],[393,852,'dark'],[660,320,'dark']])await checkDemo(browser,url,...profile)
  console.log('PASS: touch and keyboard, overlay contrast, collision handling, nested Escape and toast coexistence at three phone sizes')
+ for(const size of [[640,220],[320,240]])await checkShortDialog(browser,url,...size)
+ console.log('PASS: short dialogs retain reachable actions, nested keyboard focus and touch scrolling')
 }finally{await browser?.close();server.kill()}
