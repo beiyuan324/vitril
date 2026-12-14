@@ -72,6 +72,26 @@ try {
   await active(true)
   assert.equal(await region.getByRole('radio', { name: 'Month' }).getAttribute('aria-checked'), 'true')
   assert.equal(await region.locator('[data-scene-card]').count(), 30)
+  if (mobile) {
+   // At short heights we can scroll the glow away while the wrapped
+   // toolbar still intersects the screen. Observe the glow, not the row.
+   await page.setViewportSize({ width: viewport.width, height: 500 })
+   const center = () => ribbon.evaluate(glow => window.scrollBy({
+    top: glow.getBoundingClientRect().top - innerHeight / 3, behavior: 'instant',
+   }))
+   await center()
+   await active(true)
+   const clipped = await ribbon.evaluate(glow => {
+    window.scrollBy({ top: Math.ceil(glow.getBoundingClientRect().bottom + 8), behavior: 'instant' })
+    const toolbar = glow.closest('.aurora-clip').parentElement
+    return glow.getBoundingClientRect().bottom < 0 && toolbar.getBoundingClientRect().bottom > 0
+   })
+   assert.equal(clipped, true, 'Only the lower part of the toolbar should still be in view')
+   await active(false)
+   await page.setViewportSize(viewport)
+   await center()
+   await active(true)
+  }
   const old = await ribbon.elementHandle()
   await page.locator('footer a[href="/sponsors"]').evaluate(link => link.click())
   await ribbon.waitFor({ state: 'detached' })

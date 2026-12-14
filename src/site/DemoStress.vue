@@ -89,8 +89,10 @@ function revealFocusedCard(event:FocusEvent) {
  .stress-frame:has(> .stress-scroller:focus-visible){outline:2px solid #3291ff;outline-offset:-2px}
  .stress-scroller:focus-visible{outline:none}
 }
-/* Keep the moving glow behind the heading, not the entire wrapped toolbar. */
-.aurora-ribbon{max-height:4rem;background:radial-gradient(ellipse,rgb(165 222 244 / .45),transparent 70%)}
+/* Observe only the glow's height. The wrapped toolbar can still be visible
+   after the glow has scrolled entirely offscreen. */
+.aurora-clip{max-height:4rem}
+.aurora-ribbon{background:radial-gradient(ellipse,rgb(165 222 244 / .45),transparent 70%)}
 .aurora-run{animation:aurora-drift 9s ease-in-out infinite alternate;will-change:transform}
 @keyframes aurora-drift{to{transform:translateX(60%)}}
 @media(prefers-reduced-motion:reduce){.aurora-run{animation:none;will-change:auto}}
