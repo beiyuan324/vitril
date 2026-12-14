@@ -28,6 +28,7 @@
     "test:carousel": "node scripts/carousel-test.mjs",
     "docs:exports": "node scripts/export-docs.mjs",
     "check:readiness": "node scripts/check-readiness.mjs",
+    "test:cloud:report": "node scripts/test-cloud-readiness.mjs",
     "test:upstream": "node scripts/upstream-parity.mjs",
     "test:android": "node scripts/android-real-device.mjs",
     "test:android:preflight": "node scripts/android-real-device.mjs --preflight",

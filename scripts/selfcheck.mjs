@@ -7,7 +7,7 @@ if (!npm) throw Error('Run this check with npm run test:selfcheck.')
 const steps = [
  ['typecheck'], ['build'], ['test:static'], ['test'],
  ['build:demo'], ['test:offline'], ['test:touch'], ['test:fallback'], ['test:carousel'],
- ['test:android:gate'], ['test:android:dry'], ['test:android:runner','--','--browser'],
+ ['test:cloud:report'], ['test:android:gate'], ['test:android:dry'], ['test:android:runner','--','--browser'],
 ]
 const output = resolve('.visual/selfcheck/offline.html')
 mkdirSync(resolve('.visual/selfcheck'), {recursive:true})
