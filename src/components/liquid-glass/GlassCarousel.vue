@@ -32,6 +32,22 @@ onMounted(()=>{
 const keys=computed(()=>props.slides.map((x,i)=>({value:String(i),label:String(i+1),'aria-label':x.title})))
 const selection=computed({get:()=>String(model.value),set:(v)=>{if(v!==null)go(Number(v))}})
 const vertical=computed(()=>props.orientation==='vertical')
+const controls=shallowRef<HTMLDivElement>()
+// Capture local ownership before a patch removes the focused card or disables
+// the button that just reached an endpoint. Leave valid or redirected focus alone.
+watch([model,()=>props.slides.length,()=>props.slides[model.value]?.id,()=>props.loop],async()=>{
+ const el=viewport.value,row=controls.value
+ if(!el||!row)return
+ const doc=el.ownerDocument, before=doc.activeElement
+ if(!before||before===el)return
+ const fromControls=row.contains(before)
+ if(!fromControls&&!el.contains(before))return
+ await nextTick()
+ if(!el.isConnected||(before.isConnected&&!before.matches(':disabled')))return
+ if(doc.activeElement!==doc.body&&doc.activeElement!==before)return
+ const stop=fromControls?row.querySelector<HTMLElement>('[role="radio"][tabindex="0"]'):null
+ ;(stop??el).focus({preventScroll:true})
+})
 let scrollTimer:ReturnType<typeof setTimeout>|undefined, heldUntil=0
 // A drag or native pan can move the viewport before a controlled parent
 // accepts the change. A veto must restore the committed page, not emit it
@@ -206,7 +222,7 @@ onScopeDispose(()=>{stopTouch();clearTimeout(scrollTimer);observer?.disconnect()
       <slot :slide="item" :index="i"><h3 class="font-display text-3xl">{{item.title}}</h3><p class="mt-2 max-w-[40ch] text-sm text-white/80">{{item.description}}</p></slot>
     </article>
   </div>
-  <div class="mt-4 flex flex-wrap items-center justify-center gap-2">
+  <div ref="controls" class="mt-4 flex flex-wrap items-center justify-center gap-2">
     <GlassButton size="sm" aria-label="Previous slide" :disabled="slides.length<2||!loop&&model===0" @click="go(model-1)">←</GlassButton>
     <GlassTabs v-model="selection" :options="keys" size="sm" aria-label="Slides" />
     <GlassButton size="sm" aria-label="Next slide" :disabled="slides.length<2||!loop&&model===slides.length-1" @click="go(model+1)">→</GlassButton>
