@@ -1,8 +1,10 @@
 // The focus trap suppresses scrolling on open and wrap. Reveal the example's
 // chosen action, without moving focus or losing the rename field's selection.
 function show(action:Element|null){
- if(action instanceof HTMLElement&&action===document.activeElement&&action.matches(':focus-visible'))
-  action.scrollIntoView({block:'nearest',inline:'nearest'})
+ if(!(action instanceof HTMLElement)||action!==document.activeElement||!action.matches(':focus-visible'))return
+ // Nearest does nothing if a magnified input spans both visible edges.
+ const wide=action instanceof HTMLInputElement&&window.visualViewport&&action.offsetWidth>window.visualViewport.width
+ action.scrollIntoView({block:'nearest',inline:wide?'start':'nearest'})
 }
 function move(event:FocusEvent){
  const action=event.target

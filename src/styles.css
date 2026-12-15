@@ -208,6 +208,12 @@
   }
 }
 
+/* At pinch zoom leave a gap below the trigger when the browser reveals it.
+   Returning focus can then restore the exact page position on Escape. */
+@media (max-height: 16rem) {
+  main button[aria-haspopup="dialog"] { scroll-margin-bottom: 1rem; }
+}
+
 /* At 2x zoom on a short landscape screen, the fixed header allowance can
    leave less room than a single button. Let the header scroll away instead. */
 @media (max-height: 10rem) {

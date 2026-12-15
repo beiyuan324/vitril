@@ -115,11 +115,38 @@ try{
   if(scale===1){
    // Exercise Chromium's actual visual viewport zoom without changing the layout.
    const cdp=await page.context().newCDPSession(page)
+   await page.evaluate(()=>scrollTo(0,0))
+   await cdp.send('Emulation.setPageScaleFactor',{pageScaleFactor:2})
+   const board=page.getByRole('button',{name:'Spring launch',exact:true}).first()
+   await board.press('Enter')
+   const field=page.getByRole('textbox',{name:'Board name'})
+   await field.and(page.locator(':focus-visible')).waitFor()
+   // This field is wider than the visual viewport. Keep its text origin
+   // reachable and the initial selection intact rather than shrinking it.
+   await page.waitForFunction(()=>{
+    const el=document.activeElement,v=visualViewport
+    if(!(el instanceof HTMLInputElement))return false
+    const r=el.getBoundingClientRect()
+    return r.left>=v.offsetLeft-1&&r.left<v.offsetLeft+v.width/2&&el.selectionStart===0&&el.selectionEnd===el.value.length
+   })
+   const y=await page.evaluate(()=>scrollY)
+   await page.keyboard.press('Tab')
+   await page.keyboard.press('Tab')
+   await visible(page.getByRole('dialog').getByRole('button',{name:'Save',exact:true}),'pinch rename save')
+   await page.keyboard.press('Escape')
+   await field.waitFor({state:'hidden'})
+   await visible(board,'pinch rename return')
+   assert.equal(await page.evaluate(()=>scrollY),y,'rename dialog scrolled the page')
+   await cdp.send('Emulation.resetPageScaleFactor')
    await page.goto(origin+'/demo',{waitUntil:'networkidle'})
    await cdp.send('Emulation.setPageScaleFactor',{pageScaleFactor:2})
    assert.deepEqual(await page.evaluate(()=>[innerWidth,innerHeight,visualViewport.width,visualViewport.height,visualViewport.scale]),[568,240,284,120,2])
    const open=page.getByRole('button',{name:'打开对话框'})
-   await open.press('Enter')
+   await open.press('Shift+Tab')
+   await page.keyboard.press('Tab')
+   await visible(open,'pinch trigger')
+   const start=await page.evaluate(()=>scrollY)
+   await page.keyboard.press('Enter')
    const modal=page.getByRole('dialog',{name:'复杂弹层'})
    await visible(modal.getByRole('combobox',{name:'对话框内角色'}),'pinch select')
    for(const name of ['保存','取消']){
@@ -129,6 +156,7 @@ try{
    await page.keyboard.press('Escape')
    await modal.waitFor({state:'hidden'})
    await visible(open,'pinch return')
+   assert.equal(await page.evaluate(()=>scrollY),start,'pinch dialog scrolled the page')
   }
   await page.close()
  }
