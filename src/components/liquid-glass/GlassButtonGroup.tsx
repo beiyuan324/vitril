@@ -83,6 +83,9 @@ export const GlassButtonGroupItem=defineComponent({
   return ()=>{
    const Frame=group?ToolbarButton:'button',size=group?.size.value??'md',reading=!!props.reveal&&!props.asChild
    const css=['inline-flex shrink-0 cursor-pointer items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-[#3291FF] disabled:pointer-events-none disabled:opacity-40 aria-disabled:pointer-events-none aria-disabled:opacity-40 [&_svg]:shrink-0',
+     // Shadows disappear in forced colors. Keep the system ring inside the
+     // focused item so it cannot obscure the separator or its neighbor.
+     'forced-colors:focus-visible:[outline:2px_solid_Highlight] forced-colors:focus-visible:-outline-offset-2! forced-colors:aria-disabled:opacity-100 forced-colors:aria-disabled:text-[GrayText] forced-colors:disabled:opacity-100 forced-colors:disabled:text-[GrayText]',
      items[size],reading&&'transition-[padding] duration-[320ms] ease-[cubic-bezier(0.4,0,0.6,1)] motion-reduce:transition-none',attrs.class]
    // A disabled toolbar action must remain discoverable with the arrows,
    // but neither its own handler nor a delegated link/menu may activate.
@@ -112,7 +115,7 @@ export const GlassButtonGroupSeparator=defineComponent({
  name:'GlassButtonGroupSeparator',
  setup(){const group=inject(Context,null);return ()=>{
   const v=group?.vertical.value??false
-  const css=['shrink-0 bg-current opacity-20',v?'mx-2.5 my-0.5 h-px':'mx-0.5 w-px '+rules[group?.size.value??'md']]
+  const css=['shrink-0 bg-current opacity-20 forced-colors:opacity-100 forced-colors:border-[CanvasText]',v?'mx-2.5 my-0.5 h-px forced-colors:border-t':'mx-0.5 w-px forced-colors:border-s '+rules[group?.size.value??'md']]
   return group?<ToolbarSeparator class={css}/>:<span role="separator" aria-orientation={v?'horizontal':'vertical'} class={css}/>
  }}
 })
