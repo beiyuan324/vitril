@@ -302,6 +302,11 @@ onScopeDispose(()=>{
   transform:none!important;
  }
 }
+/* Keep a wrapped chapter bar within the 5rem reserved for keyboard
+   scrolling. Tighten the gaps, not the text or the link line height. */
+@media(width < 13rem){
+ main>nav{padding:.25rem .5rem;gap:.25rem .5rem}
+}
 @media(max-height:10rem){
  main>nav{position:relative}
  main>div>section[id]{scroll-margin-top:0}
