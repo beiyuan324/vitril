@@ -3,7 +3,7 @@ import { computed, shallowRef, useId, watch } from 'vue'
 import { drawTrack, scaleOptics } from './glass/draw'
 import { PRESS, pressedLens, saturate, sliderOptics, stepSpring, type Spring } from './glass/physics'
 import { useGlassCanvas } from './glass/useGlassCanvas'
-import type { Theme } from './shared'
+import { useFieldsetDisabled, type Theme } from './shared'
 
 export type SwitchProps = {
   checked?: boolean
@@ -16,6 +16,8 @@ export type SwitchProps = {
   size?: 'sm' | 'md' | 'lg'
   labelSide?: 'left' | 'right'
   disabled?: boolean
+  readOnly?: boolean
+  readonly?: boolean
   /** Submits with the form around it under this name while on. */
   name?: string
   /** Pressed lens size relative to the resting knob. */
@@ -39,6 +41,11 @@ const props = withDefaults(defineProps<Omit<SwitchProps,'checked'|'onChange'>>()
 })
 const model = defineModel<boolean>({ default: false })
 const id = useId()
+const button = shallowRef<HTMLButtonElement>()
+const grouped = useFieldsetDisabled(button)
+const disabled = computed(() => props.disabled || grouped.value)
+const readOnly = computed(() => props.readOnly || props.readonly)
+const locked = computed(() => disabled.value || readOnly.value)
 const setOn = (value: boolean) => { model.value = value }
   const unit = computed(() => heights[props.size] / TRACK.h)
   const w = computed(() => TRACK.w * unit.value)
@@ -103,60 +110,77 @@ const setOn = (value: boolean) => { model.value = value }
     },
   }))
 
-  const localX = (e: PointerEvent) => e.clientX - (e.currentTarget as HTMLButtonElement).getBoundingClientRect().left
+  // Drag deltas and flick velocity use viewport coordinates, not a fresh
+  // layout measurement for every point in the pointer trail.
   const onPointerDown = (e: PointerEvent) => {
-    if (props.disabled || e.button !== 0 || drag.value) return
+    if (locked.value || e.button !== 0 || drag.value) return
+    pointerToggled.value = false
     try { (e.currentTarget as HTMLButtonElement).setPointerCapture(e.pointerId) } catch {}
     sim.value.pressed = true
     invalidate()
-    drag.value = { id: e.pointerId, startX: localX(e), startPos: model.value ? 1 : 0, moved: false, trail: [{ x: localX(e), t: e.timeStamp }] }
+    drag.value = { id: e.pointerId, startX: e.clientX, startPos: model.value ? 1 : 0, moved: false, trail: [{ x: e.clientX, t: e.timeStamp }] }
   }
   const onPointerMove = (e: PointerEvent) => {
     const d = drag.value
-    if (!d || e.pointerId !== d.id) return
-    d.trail.push({ x: localX(e), t: e.timeStamp })
+    if (!d || e.pointerId !== d.id || locked.value) return
+    d.trail.push({ x: e.clientX, t: e.timeStamp })
     while (d.trail.length > 2 && e.timeStamp - d.trail[0].t > FLICK.window) d.trail.shift()
-    const dx = localX(e) - d.startX
+    const dx = e.clientX - d.startX
     if (!d.moved && Math.abs(dx) < 3) return
     d.moved = true
     sim.value.dragPos = saturate(d.startPos + dx / (travel * unit.value))
     invalidate()
   }
+  function stopDrag() {
+    const d = drag.value
+    if (!d) return
+    drag.value = null
+    sim.value.pressed = false
+    sim.value.dragPos = null
+    // A browser click may still follow pointerup, even if the control was
+    // disabled and then re-enabled while the same finger was down.
+    pointerToggled.value = true
+    if (button.value?.hasPointerCapture(d.id)) button.value.releasePointerCapture(d.id)
+    invalidate()
+  }
   const onPointerUp = (e: PointerEvent) => {
     const d = drag.value
-    if (d && e.pointerId !== d.id) return
-    drag.value = null
-    const s = sim.value
-    s.pressed = false
-    invalidate()
-    if (!d) return
-    // Taken by the browser (a scroll, a system gesture): nothing is toggled.
-    if (e.type === 'pointercancel') {
-      s.dragPos = null
-      return
+    if (!d || e.pointerId !== d.id) return
+    if (e.type === 'pointerup' && !locked.value) {
+      const first = d.trail[0]
+      const span = e.timeStamp - first.t
+      const speed = span > 0 && span <= FLICK.window * 2 ? (e.clientX - first.x) / span : 0
+      const next = !d.moved ? !model.value : Math.abs(speed) >= FLICK.speed ? speed > 0 : (sim.value.dragPos ?? 0) > 0.5
+      setOn(next)
     }
-    const first = d.trail[0]
-    const span = e.timeStamp - first.t
-    const speed = span > 0 && span <= FLICK.window * 2 ? (localX(e) - first.x) / span : 0
-    const next = !d.moved ? !model.value : Math.abs(speed) >= FLICK.speed ? speed > 0 : (s.dragPos ?? 0) > 0.5
-    s.dragPos = null
-    pointerToggled.value = true
-    setOn(next)
+    stopDrag()
   }
 
-
+// Space activates a native button on keyup. A lock between keydown and
+// keyup cancels this press even if the button is already enabled again.
+let cancelledSpace = false
+function space(event: KeyboardEvent) {
+  if (event.type === 'keydown' && !event.repeat) cancelledSpace = locked.value
+  if (cancelledSpace) event.preventDefault()
+}
+watch(locked, blocked => {
+  if (blocked) {
+    cancelledSpace = true
+    stopDrag()
+  }
+})
 watch([model, () => props.theme, () => props.color, unit], () => invalidate(), { flush: 'post' })
 function toggle(event: MouseEvent) {
   if (pointerToggled.value && event.detail !== 0) { pointerToggled.value = false; return }
   pointerToggled.value = false
-  setOn(!model.value)
+  if (!locked.value) setOn(!model.value)
 }
 </script>
 <template>
   <component :is="label ? 'div' : 'span'" :data-theme="theme" :class="['inline-flex items-center gap-3',labelSide==='left' && 'flex-row-reverse']">
-    <button :id="id" type="button" role="switch" :aria-checked="model" :aria-label="label || undefined" :aria-describedby="description ? id+'-description' : undefined" :disabled="disabled"
+    <button ref="button" :id="id" type="button" role="switch" :aria-readonly="readOnly || undefined" :aria-checked="model" :aria-label="label || undefined" :aria-describedby="description ? id+'-description' : undefined" :disabled="disabled"
       class="relative shrink-0 cursor-pointer touch-none rounded-full disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3291FF]"
-      :style="{ width: w+'px', height:h+'px' }" @click="toggle" @pointerdown="onPointerDown" @pointermove="onPointerMove" @pointerup="onPointerUp" @pointercancel="onPointerUp">
+      :style="{ width: w+'px', height:h+'px' }" @click="toggle" @keydown.space="space" @keyup.space="space" @pointerdown="onPointerDown" @pointermove="onPointerMove" @pointerup="onPointerUp" @pointercancel="onPointerUp" @lostpointercapture="onPointerUp">
       <span aria-hidden="true" class="absolute inset-0 rounded-full transition-colors" :style="{background:model ? (color || '#3291FF') : 'var(--muted)'}" />
       <span aria-hidden="true" class="absolute rounded-full bg-white shadow-sm transition-[left]" :style="{width:KNOB.w*unit+'px',height:KNOB.h*unit+'px',top:PAD*unit+'px',left:(PAD+(model ? travel : 0))*unit+'px'}" />
       <canvas v-if="optical" ref="canvasRef" aria-hidden="true" class="pointer-events-none absolute"

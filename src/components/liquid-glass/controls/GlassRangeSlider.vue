@@ -5,7 +5,7 @@ import { drawTrack, scaleOptics } from './glass/draw'
 import { PRESS, pressedLens, sliderOptics, stepSpring, saturate, type Spring } from './glass/physics'
 import { useGlassCanvas } from './glass/useGlassCanvas'
 import { Icon, type IconName } from './Icon'
-import type { Theme } from './shared'
+import { useFieldsetDisabled, type Theme } from './shared'
 
 export type RangeSliderProps = {
   value?: number
@@ -13,6 +13,9 @@ export type RangeSliderProps = {
   min?: number
   max?: number
   step?: number
+  disabled?: boolean
+  readOnly?: boolean
+  readonly?: boolean
   label?: string
   /** Submits the value with the form around it under this name. */
   name?: string
@@ -53,12 +56,24 @@ const props = withDefaults(defineProps<Omit<RangeSliderProps,'value'|'onChange'>
  dispersion:.12,rimIntensity:.55,magnification:0,motionStretch:3,motionSmoothing:30,pressSpeed:16,pressBounce:.4,
 })
 const model = defineModel<number>({default:50})
-const setCurrent = (value:number) => {model.value = +value.toFixed(10)}
+const clamp = (value:number) => Math.max(props.min,Math.min(props.max,Number.isFinite(value) ? value : props.min))
+const current = computed(() => clamp(model.value))
+const stepSize = computed(() => props.step > 0 && Number.isFinite(props.step) ? props.step : 1)
+const setCurrent = (value:number) => {model.value = clamp(+value.toFixed(10))}
+function syncBounds() {
+  if (model.value !== current.value) model.value = current.value
+}
+watch([model, () => props.min, () => props.max], syncBounds, { flush:'post' })
 const labelId = useId()
 const areaRef = shallowRef<HTMLDivElement | null>(null)
+const grouped = useFieldsetDisabled(areaRef)
+const disabled = computed(() => props.disabled || grouped.value)
+const readOnly = computed(() => props.readOnly || props.readonly)
+const locked = computed(() => disabled.value || readOnly.value)
 const areaW = shallowRef(1)
 let observer: ResizeObserver | undefined
 onMounted(() => {
+  syncBounds()
   if (!areaRef.value) return
   observer = new ResizeObserver(() => { areaW.value = areaRef.value?.offsetWidth || 1 })
   observer.observe(areaRef.value)
@@ -68,7 +83,7 @@ onScopeDispose(() => observer?.disconnect())
 const unit = computed(() => trackHeights[props.size] / TRACK)
 const length = computed(() => Math.max(areaW.value/unit.value,1))
 const areaH = computed(() => REST.h*unit.value+8)
-const fraction = computed(() => props.max > props.min ? saturate((model.value-props.min)/(props.max-props.min)) : 0)
+const fraction = computed(() => props.max > props.min ? saturate((current.value-props.min)/(props.max-props.min)) : 0)
 const sim = shallowRef({value:{x:fraction.value,v:0} as Spring,press:{x:0,v:0} as Spring,stretch:0,pressed:false})
 const drag = shallowRef<{id:number;startX:number;startFraction:number;before:number;moved:boolean}|null>(null)
 const scale = computed(() => Math.min(1,Math.max(MIN_LENS,props.lensScale)) || 1)
@@ -133,75 +148,103 @@ const held = computed(() => scale.value===1 ? LENS : {w:LENS.w*scale.value,h:LEN
   }))
 
   const setFraction = (f: number) => {
-    const raw = props.min + saturate(f) * (props.max - props.min)
-    setCurrent(Math.min(props.max, Math.max(props.min, props.min + Math.round((raw - props.min) / props.step) * props.step)))
+    const raw = saturate(f) * (props.max - props.min)
+    const tick = stepSize.value
+    setCurrent(f >= 1 ? props.max : props.min + Math.round(raw / tick) * tick)
   }
   const localX = (e: PointerEvent) => e.clientX - (e.currentTarget as HTMLDivElement).getBoundingClientRect().left
 
+  function onThumb(px: number) {
+    if (optical) {
+      const {lens,x} = glassCenter()
+      return Math.abs(px / unit.value - x) <= lens.hx + 8
+    }
+    // The CSS thumb follows the model directly. The optical spring doesn't
+    // tick in this profile, so its position still reflects the first frame.
+    const radius = REST.w * unit.value / 2
+    const x = Math.max(radius,Math.min(areaW.value - radius,fraction.value * areaW.value))
+    return Math.abs(px - x) <= radius + 8 * unit.value
+  }
   const onPointerDown = (e: PointerEvent) => {
-    if (e.button !== 0 || drag.value) return
-    try { (e.currentTarget as HTMLDivElement).setPointerCapture(e.pointerId) } catch {}
-    (e.currentTarget as HTMLDivElement).focus({preventScroll:true})
+    if (disabled.value || e.button !== 0 || drag.value) return
+    const el = e.currentTarget as HTMLDivElement
+    el.focus({preventScroll:true})
+    if (locked.value) return
+    try { el.setPointerCapture(e.pointerId) } catch {}
     sim.value.pressed = true
     invalidate()
     const x = localX(e)
-    const { lens, x: gx } = glassCenter()
+    const before = current.value
     let start = fraction.value
-    // Clicked the track rather than the glass: jump there, then drag relative to it.
-    if (Math.abs(x / unit.value - gx) > lens.hx + 8) {
+    if (!onThumb(x)) {
       start = x / areaW.value
       setFraction(start)
     }
-    drag.value = { id: e.pointerId, startX: x, startFraction: start, before: model.value, moved: false }
+    drag.value = { id: e.pointerId, startX: e.clientX, startFraction: start, before, moved: false }
     e.preventDefault()
   }
   const onPointerMove = (e: PointerEvent) => {
     const d = drag.value
-    if (!d || e.pointerId !== d.id) return
-    const dx = localX(e) - d.startX
+    if (!d || e.pointerId !== d.id || locked.value) return
+    const dx = e.clientX - d.startX
     if (Math.abs(dx) > 3) d.moved = true
     setFraction(d.startFraction + dx / areaW.value)
   }
-  const onPointerUp = (e: PointerEvent) => {
+  function stopDrag() {
     const d = drag.value
-    if (d && e.pointerId !== d.id) return
-    // A touch the page took for a scroll leaves the value as it found it.
-    if (d && e.type === 'pointercancel' && !d.moved) setCurrent(d.before)
+    if (!d) return
     drag.value = null
     sim.value.pressed = false
+    if (areaRef.value?.hasPointerCapture(d.id)) areaRef.value.releasePointerCapture(d.id)
     invalidate()
   }
+  const onPointerUp = (e: PointerEvent) => {
+    const d = drag.value
+    if (!d || e.pointerId !== d.id) return
+    // A touch the page took for a scroll leaves the value as it found it.
+    if (e.type === 'pointercancel' && !d.moved && !locked.value) setCurrent(d.before)
+    stopDrag()
+  }
 
-
-watch([model, areaW, unit, optics, () => props.theme, () => props.color], () => invalidate(), {flush:'post'})
+watch([locked,disabled], () => {
+  if (locked.value) stopDrag()
+  if (disabled.value) areaRef.value?.blur()
+})
+watch([fraction, areaW, unit, optics, () => props.theme, () => props.color], () => invalidate(), {flush:'post'})
 function onKey(e:KeyboardEvent) {
-  let value = model.value
-  const step = props.step || 1
+  if (locked.value || e.defaultPrevented || e.isComposing || e.metaKey || e.ctrlKey || e.altKey) return
+  const step = stepSize.value
+  const page = Math.max(1,Math.round((props.max - props.min) / (10 * step)))
+  let delta = 0
   switch (e.key) {
-    case 'ArrowRight': case 'ArrowUp': value+=step; break
-    case 'ArrowLeft': case 'ArrowDown': value-=step; break
-    case 'PageUp': value+=(props.max-props.min)/10; break
-    case 'PageDown': value-=(props.max-props.min)/10; break
-    case 'Home': value=props.min; break
-    case 'End': value=props.max; break
-    default:return
+    case 'ArrowRight': case 'ArrowUp': delta = 1; break
+    case 'ArrowLeft': case 'ArrowDown': delta = -1; break
+    case 'PageUp': delta = page; break
+    case 'PageDown': delta = -page; break
+    case 'Home': case 'End': break
+    default: return
   }
   e.preventDefault()
-  setFraction((value-props.min)/Math.max(Number.EPSILON,props.max-props.min))
+  if (!delta) return setCurrent(e.key === 'Home' ? props.min : props.max)
+  // The maximum can be between whole steps. Moving back from it should
+  // visit the nearest tick, not skip over it; avoid decimal drift at ticks.
+  const tick = +((current.value - props.min) / step).toFixed(10)
+  const from = delta > 0 ? Math.floor(tick) : Math.ceil(tick)
+  setCurrent(props.min + (from + delta) * step)
 }
 </script>
 <template>
   <div :data-theme="theme" class="flex w-full max-w-md flex-col gap-2">
     <div v-if="label || showValue" class="flex items-center justify-between px-1 text-[13px] font-medium">
       <span :id="labelId" class="text-neutral-900 dark:text-white">{{label}}</span>
-      <GlassCounter v-if="showValue" :value="Math.round(model)" follow class="text-neutral-500" />
+      <GlassCounter v-if="showValue" :value="Math.round(current)" follow class="text-neutral-500" />
     </div>
     <div class="flex items-center gap-4 text-neutral-500">
       <Icon v-if="startIcon !== 'none'" :name="startIcon" :size="Math.max(14,trackHeights[size]+4)" class="relative z-10" />
-      <div ref="areaRef" role="slider" tabindex="0" :aria-labelledby="label ? labelId : undefined" :aria-label="label ? undefined : 'Range'"
-        :aria-valuenow="model" :aria-valuemin="min" :aria-valuemax="max"
-        class="relative flex-1 cursor-grab touch-pan-y rounded-full select-none active:cursor-grabbing focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#3291FF]"
-        :style="{height:areaH+'px'}" @keydown="onKey" @pointerdown="onPointerDown" @pointermove="onPointerMove" @pointerup="onPointerUp" @pointercancel="onPointerUp">
+      <div ref="areaRef" role="slider" :tabindex="disabled ? -1 : 0" :aria-disabled="disabled || undefined" :aria-readonly="readOnly || undefined" :aria-labelledby="label ? labelId : undefined" :aria-label="label ? undefined : 'Range'"
+        :aria-valuenow="current" :aria-valuemin="min" :aria-valuemax="max"
+        class="relative flex-1 cursor-grab touch-pan-y rounded-full select-none active:cursor-grabbing aria-disabled:cursor-not-allowed aria-disabled:opacity-40 aria-readonly:cursor-default focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#3291FF]"
+        :style="{height:areaH+'px'}" @keydown="onKey" @pointerdown="onPointerDown" @pointermove="onPointerMove" @pointerup="onPointerUp" @pointercancel="onPointerUp" @lostpointercapture="onPointerUp">
         <span aria-hidden="true" class="absolute left-0 right-0 top-1/2 -translate-y-1/2 rounded-full bg-muted" :style="{height:trackHeights[size]+'px'}">
           <span class="block h-full rounded-full" :style="{width: fraction*100+'%',background:color || '#3291FF'}" />
         </span>
@@ -211,6 +254,6 @@ function onKey(e:KeyboardEvent) {
       </div>
       <Icon v-if="endIcon !== 'none'" :name="endIcon" :size="Math.max(14,trackHeights[size]+4)" class="relative z-10" />
     </div>
-    <input v-if="name" type="hidden" :name="name" :value="model" />
+    <input v-if="name" type="hidden" :name="name" :value="current" :disabled="disabled" />
   </div>
 </template>

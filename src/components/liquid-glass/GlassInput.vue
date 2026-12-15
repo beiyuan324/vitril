@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { computed, shallowRef, useAttrs, useId, watch } from 'vue'
 import { GlassLayer, type GlassMaterial, type GlassOptics } from './glass-layer'
+import { useFieldsetDisabled } from './controls/shared'
 defineOptions({inheritAttrs:false})
 const attrs=useAttrs()
 const model=defineModel<string>({default:''})
-const props=withDefaults(defineProps<{size?:'sm'|'md'|'lg';clearable?:boolean;clearLabel?:string;shake?:boolean;material?:GlassMaterial;tint?:number;blur?:number;optics?:GlassOptics;disabled?:boolean;readOnly?:boolean;invalid?:boolean;error?:string;hideAfter?:number;inputClass?:string}>(),
+const props=withDefaults(defineProps<{size?:'sm'|'md'|'lg';clearable?:boolean;clearLabel?:string;shake?:boolean;material?:GlassMaterial;tint?:number;blur?:number;optics?:GlassOptics;disabled?:boolean;readOnly?:boolean;readonly?:boolean;invalid?:boolean;error?:string;hideAfter?:number;inputClass?:string}>(),
   {size:'md',clearable:true,clearLabel:'Clear',shake:true,material:'clear',tint:.74,blur:3.5,hideAfter:2000})
 const host=shallowRef<HTMLDivElement>(), input=shallowRef<HTMLInputElement>(), errorShown=shallowRef(false)
 const errorId=useId()
@@ -14,8 +15,19 @@ function describedBy(){return [attrs['aria-describedby'],describeError.value && 
 const sizes={sm:{h:32,pad:12,txt:'text-[16px] sm:text-[13px]',ico:'[&_svg]:size-3.5'},md:{h:40,pad:16,txt:'text-[16px] sm:text-sm',ico:'[&_svg]:size-4'},lg:{h:48,pad:18,txt:'text-[16px]',ico:'[&_svg]:size-[18px]'}}
 const styleSize=computed(()=>sizes[props.size])
 const optics=computed<GlassOptics>(()=>({outlineColor:'#000000',outlineAlpha:.13,outlineWidth:.85,inner:.25,reflection:.25,caustic:.25,rim:.75,mirror:.25,saturation:2,shadow:1.74,shadowSoftness:4.17,shadowOffset:1.82,shadowFlush:true,...props.optics}))
-const out=computed(()=>props.clearable && !!model.value && !props.disabled && !props.readOnly)
-function clear(){model.value='';input.value?.focus()}
+const grouped=useFieldsetDisabled(input)
+const locked=computed(()=>props.readOnly || props.readonly)
+const out=computed(()=>props.clearable && !!model.value && !props.disabled && !locked.value && !grouped.value)
+// A release can still synthesize a click after a quick disable/re-enable.
+// Reject only that pointer sequence; keyboard and AT activation use detail 0.
+let interrupted=false
+watch(out,shown=>{if(!shown)interrupted=true})
+function armClear(){interrupted=false}
+function clear(event:MouseEvent){
+  if(!out.value || interrupted && event.detail!==0)return
+  model.value=''
+  input.value?.focus()
+}
 let running:Animation | undefined, timer:ReturnType<typeof setTimeout> | undefined
 function showInvalid(){
   if(props.shake && !matchMedia('(prefers-reduced-motion: reduce)').matches && (!running || running.playState!=='running' || Number(running.currentTime)>60)){
@@ -40,13 +52,13 @@ function forwarded(){const {class:_,style:__, ...rest}=attrs;return rest}
       !/(^|\s)!?(w-|max-w-full)/.test(String(attrs.class ?? '')) && 'w-72 max-w-full',material==='clear' && fallback,attrs.class]">
     <GlassLayer :material="material" :tint="tint" :blur="blur" :swell="false" :droplet="clearable ? (out ? 'apart' : 'merged') : 'none'" :optics="optics" />
     <span v-if="$slots.start" class="flex shrink-0 items-center whitespace-nowrap opacity-60 select-none"><slot name="start" /></span>
-    <input v-bind="forwarded()" ref="input" v-model="model" :aria-invalid="invalid || undefined" :aria-describedby="describedBy()" :disabled="disabled" :readonly="readOnly"
+    <input v-bind="forwarded()" ref="input" v-model="model" :aria-invalid="invalid || undefined" :aria-describedby="describedBy()" :disabled="disabled" :readonly="locked"
       :class="['h-full min-w-0 flex-1 bg-transparent font-medium outline-none placeholder:font-normal placeholder:text-current/50 disabled:cursor-not-allowed',inputClass]" @invalid="showInvalid" />
     <span v-if="$slots.end" class="flex shrink-0 items-center whitespace-nowrap opacity-60 select-none"><slot name="end" /></span>
     <template v-if="clearable">
       <span aria-hidden="true" :class="['-ml-2 shrink-0 transition-[width] duration-300',ease]" :style="{width:(out ? styleSize.h*1.25-styleSize.pad/2 : 0)+'px'}" />
-      <button type="button" data-glass-drop :aria-label="clearLabel" :aria-hidden="!out || undefined" :tabindex="out ? 0 : -1" :style="{width:styleSize.h+'px',height:styleSize.h+'px'}"
-        :class="['absolute top-1/2 -translate-y-1/2 grid cursor-pointer place-items-center rounded-full outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3291FF]',material==='clear'?'-right-px':'right-0',!out&&'pointer-events-none']" @click="clear">
+      <button type="button" data-glass-drop :disabled="!out" :aria-label="clearLabel" :aria-hidden="!out || undefined" :tabindex="out ? 0 : -1" :style="{width:styleSize.h+'px',height:styleSize.h+'px'}"
+        :class="['absolute top-1/2 -translate-y-1/2 grid cursor-pointer place-items-center rounded-full outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3291FF]',material==='clear'?'-right-px':'right-0',!out&&'pointer-events-none']" @pointerdown="armClear" @click="clear">
         <span aria-hidden="true" :class="['grid place-items-center transition-[opacity,scale,filter]',ease,out?'scale-100 opacity-70 blur-none delay-150 duration-300':'scale-[.4] opacity-0 blur-[6px] duration-150 motion-reduce:scale-100 motion-reduce:blur-none']">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round"><path d="M7 7l10 10M17 7 7 17"/></svg>
         </span>

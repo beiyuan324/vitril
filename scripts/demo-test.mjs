@@ -92,6 +92,28 @@ try{
  await p.locator('#core .t-reel + .sr-only').getByText('100',{exact:true}).waitFor({state:'attached'})
  assert.equal(await counter.locator('.t-reel-col').count(),3,'The counter must reflow when a digit is added')
  assert.equal(await counter.locator('.t-reel-digit[style*="opacity: 1"]').allTextContents().then(d=>d.join('')),'100')
+ // The CSS thumb is inset at the ends. Picking it up must not jump back
+ // toward the middle, even after the keyboard has moved it from its start.
+ await range.scrollIntoViewIfNeeded()
+ for(const [key,expected] of [['Home','0'],['End','100']]){
+  await range.press(key)
+  const thumb=await range.locator(':scope > span').nth(1).boundingBox()
+  await p.mouse.click(thumb.x+thumb.width/2,thumb.y+thumb.height/2)
+  assert.equal(await range.getAttribute('aria-valuenow'),expected,key+' must not jump on thumb press')
+ }
+ const track=await range.boundingBox()
+ const moveTo=f=>p.mouse.move(track.x+track.width*f,track.y+track.height/2)
+ await range.evaluate(el=>el.addEventListener('pointerdown',e=>el.dataset.dragId=String(e.pointerId),{once:true,capture:true}))
+ await moveTo(.46);await p.mouse.down()
+ assert.equal(await range.getAttribute('aria-valuenow'),'46','A click on the initial position must not hit a stale thumb')
+ await moveTo(.6)
+ await range.evaluate(el=>el.releasePointerCapture(Number(el.dataset.dragId)))
+ await p.mouse.move(track.x+track.width*.6,track.y+track.height+20)
+ await p.mouse.up()
+ const settled=await range.getAttribute('aria-valuenow')
+ await moveTo(.85)
+ assert.equal(await range.getAttribute('aria-valuenow'),settled,'Hover after lost capture must not drag a slider')
+ await range.press('End')
  await p.getByRole('slider',{name:'滑动确认发送'}).press('End')
  await p.getByRole('complementary',{name:'Notifications'}).getByText('Message sent',{exact:true}).waitFor()
  const input=p.getByRole('textbox',{name:'项目标题'})
