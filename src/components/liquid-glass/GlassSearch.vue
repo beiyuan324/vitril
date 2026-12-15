@@ -131,11 +131,19 @@ function pick(value:string|null){
  layerValue.value=value;highlighted.value=null;emit('layerChange',value)
  field.value?.focus({preventScroll:true})
 }
+// A successful action may clear its own input, never a later edit (even
+// when the user has dismissed and retyped the very same query).
+let version=0
+watch([query,layerValue],()=>{version++},{flush:'sync'})
 async function choose(i:number){
  const row=rows.value[i]
  if(!row || row.item.disabled || pending.value)return
+ const submitted=version
  pending.value=row.key
- try {await props.onAction?.(row.item,row.layer);query.value=''}
+ try {
+  await props.onAction?.(row.item,row.layer)
+  if(submitted===version)query.value=''
+ }
  catch { /* Keep the failed query so it can be retried. */ }
  finally {pending.value=null}
 }

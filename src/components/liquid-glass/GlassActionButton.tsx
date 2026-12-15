@@ -171,12 +171,21 @@ export const GlassActionButton = defineComponent({
       const work = Promise.resolve().then(props.onAction)
       const land = () => { if(current()) {phase.value='success'; pulses.value++} }
       const fail = (error:unknown) => {
-        if(current()) {phase.value='idle'; didFail.value=true}
+        if(!current())return
+        phase.value='idle'
+        didFail.value=true
         props.onActionError?.(error)
       }
       const turn = props.sweep===true ? {} : props.sweep || null
       if(!turn) { void work.then(land, fail); return }
-      const change = async () => { land(); const result = await turn.change?.(); await nextTick(); return result }
+      const change = async () => {
+        // Resets and unmounts invalidate the page turn as well as the label.
+        if(!current())return
+        land()
+        const result = await turn.change?.()
+        await nextTick()
+        return result
+      }
       const from = sweepFrom(host, turn.from)
       if(props.material==='clear') from.under=null
       if(sweepPage({...from,colors:turn.colors,tune:turn.tune,work,change})) void work.catch(fail)

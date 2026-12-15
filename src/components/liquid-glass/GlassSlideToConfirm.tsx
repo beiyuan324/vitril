@@ -954,10 +954,24 @@ export const GlassSlideToConfirm = defineComponent({
       },
     }
 
+    // A gesture can outlive the control being enabled. Cancel the capture or
+    // held key now, so even a quick re-enable cannot resume the old gesture.
+    const stopDisabled = watch(() => props.disabled, disabled => {
+      if (!disabled || input === 'none') return
+      if (input !== 'drag') { letGo(); return }
+      const id = finger
+      finger = -1
+      input = 'none'
+      trail = []
+      root.style.cursor = ''
+      if (root.hasPointerCapture(id)) root.releasePointerCapture(id)
+      wake()
+    }, { flush: 'sync' })
     root.addEventListener('pointerdown', onDown)
     root.addEventListener('pointermove', onMove)
     root.addEventListener('pointerup', onUp)
     root.addEventListener('pointercancel', onUp)
+    root.addEventListener('lostpointercapture', onUp)
     root.addEventListener('keydown', onKeyDown)
     root.addEventListener('keyup', onKeyUp)
     root.addEventListener('blur', letGo)
@@ -1005,6 +1019,8 @@ export const GlassSlideToConfirm = defineComponent({
       root.removeEventListener('pointermove', onMove)
       root.removeEventListener('pointerup', onUp)
       root.removeEventListener('pointercancel', onUp)
+      root.removeEventListener('lostpointercapture', onUp)
+      stopDisabled()
       root.removeEventListener('keydown', onKeyDown)
       root.removeEventListener('keyup', onKeyUp)
       root.removeEventListener('blur', letGo)
