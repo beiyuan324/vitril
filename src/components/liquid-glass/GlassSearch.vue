@@ -205,8 +205,12 @@ function resize(){
  const quick=tempo.value==='quick'
  const mass=quick?1:opening?7:4, stiffness=quick?(opening?545:841):(opening?586:307), damping=quick?(opening?47:58):132
  const spring={omega:Math.sqrt(stiffness/mass),zeta:damping/(2*Math.sqrt(stiffness*mass))}
+ // Let slow CSS frames advance the analytic spring further without
+ // jumping straight to its destination after a stalled or hidden tab.
+ // Quick and optical motion retain their tighter step limit.
+ const maxStep=performanceGlass&&!quick?1/15:1/30
  const advance=(dt:number)=>{
-  const moving=stepSpring(height,goal,spring,Math.min(1/30,dt))
+  const moving=stepSpring(height,goal,spring,Math.min(maxStep,dt))
   if(!moving){land();return false}
   inside.style.height=el.style.height
   el.style.height=Math.max(40.8,height.x).toFixed(2)+'px'
