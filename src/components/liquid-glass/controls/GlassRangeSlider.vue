@@ -72,12 +72,20 @@ const readOnly = computed(() => props.readOnly || props.readonly)
 const locked = computed(() => disabled.value || readOnly.value)
 const areaW = shallowRef(1)
 let observer: ResizeObserver | undefined
+// A CSS rail and thumb use percentages. Only the active pointer needs
+// a pixel width; the optical canvas needs one for its full lifetime.
+function trackWidth(el: HTMLDivElement) {
+  observer ??= new ResizeObserver(([entry]) => {
+    // The first delivery normally repeats the width read at pointerdown.
+    if (!optical && Math.round(entry.borderBoxSize?.[0]?.inlineSize ?? 0) === areaW.value) return
+    areaW.value = el.offsetWidth || 1
+  })
+  observer.observe(el)
+  areaW.value = el.offsetWidth || 1
+}
 onMounted(() => {
   syncBounds()
-  if (!areaRef.value) return
-  observer = new ResizeObserver(() => { areaW.value = areaRef.value?.offsetWidth || 1 })
-  observer.observe(areaRef.value)
-  areaW.value = areaRef.value.offsetWidth || 1
+  if (optical && areaRef.value) trackWidth(areaRef.value)
 })
 onScopeDispose(() => observer?.disconnect())
 const unit = computed(() => trackHeights[props.size] / TRACK)
@@ -170,6 +178,7 @@ const held = computed(() => scale.value===1 ? LENS : {w:LENS.w*scale.value,h:LEN
     const el = e.currentTarget as HTMLDivElement
     el.focus({preventScroll:true})
     if (locked.value) return
+    if (!optical) trackWidth(el)
     try { el.setPointerCapture(e.pointerId) } catch {}
     sim.value.pressed = true
     invalidate()
@@ -194,6 +203,7 @@ const held = computed(() => scale.value===1 ? LENS : {w:LENS.w*scale.value,h:LEN
     const d = drag.value
     if (!d) return
     drag.value = null
+    if (!optical) observer?.disconnect()
     sim.value.pressed = false
     if (areaRef.value?.hasPointerCapture(d.id)) areaRef.value.releasePointerCapture(d.id)
     invalidate()
