@@ -64,6 +64,13 @@
       "code": "import { GlassActionButton } from '@/components/liquid-glass'\n\n<GlassActionButton\n  material=\"tinted\"\n  className=\"bg-neutral-900 text-white\"\n  pendingLabel=\"Deploying\"\n  successLabel=\"Deployed\"\n  onAction={deploy} // return the promise\n>\n  Deploy\n</GlassActionButton>"
     },
     {
+      "type": "note",
+      "text": {
+        "en": "With type=\"submit\", onAction can run even when browser validation blocks submission. A pending or successful action does not prevent another native submit. Validate and prevent duplicate requests in the form’s submit handler.",
+        "tr": "type=\"submit\" kullanıldığında tarayıcı geçersiz bir formun gönderilmesini engellese bile onAction çalışabilir. İşlemin sürmesi veya başarıyla tamamlanması formun tekrar gönderilmesini engellemez. Formun submit işleyicisinde doğrulama yapın ve yinelenen istekleri önleyin."
+      }
+    },
+    {
       "type": "h",
       "text": {
         "en": "The flow",

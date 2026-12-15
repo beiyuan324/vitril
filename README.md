@@ -39,6 +39,8 @@ When several Vue apps share a document, set a different `app.config.idPrefix` fo
 
 A native form reset restores `GlassInput` from the browser's default value. For custom controls such as `GlassSelect`, `Checkbox` and `Switch`, `name` contributes to `FormData`; restore their `v-model` values in your form's `@reset` handler.
 
+`GlassActionButton` defaults to `type="button"`. With `type="submit"`, `onAction` can run even if native validation blocks submission. Pending and success states do not prevent another native submit. Validate and prevent duplicate requests in the form’s `@submit` handler.
+
 See `PERFORMANCE.md` and `perf-report.json` for the test setup and results. The default performance profile uses translucent CSS and does not initialize WebGL. Desktop and mobile-emulated measurements are not physical-device results; no universal frame rate is implied.
 
 For an Android phone connected over USB, see [Android real-device testing](ANDROID-TEST.md). The hardware gate is separate from the desktop and emulation checks and validates the exact production output that was tested.

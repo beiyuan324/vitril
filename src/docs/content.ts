@@ -797,6 +797,13 @@ and do not modify the files in components/liquid-glass/.`,
   Deploy
 </GlassActionButton>`,
       },
+      {
+        type: 'note',
+        text: t(
+          'With type="submit", onAction can run even when browser validation blocks submission. A pending or successful action does not prevent another native submit. Validate and prevent duplicate requests in the form’s submit handler.',
+          'type="submit" kullanıldığında tarayıcı geçersiz bir formun gönderilmesini engellese bile onAction çalışabilir. İşlemin sürmesi veya başarıyla tamamlanması formun tekrar gönderilmesini engellemez. Formun submit işleyicisinde doğrulama yapın ve yinelenen istekleri önleyin.',
+        ),
+      },
       h('The flow', 'Akış'),
       {
         type: 'list',
