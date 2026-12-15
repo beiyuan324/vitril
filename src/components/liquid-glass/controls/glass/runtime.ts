@@ -55,7 +55,6 @@ type View = {
   devH: number
   dpr: number
   dirty: boolean
-  visible: boolean
   surface: string
   /** Last lens centre in design units, for aiming the cursor light. */
   lensX: number
@@ -460,13 +459,34 @@ async function createRuntime() {
   }
 
   const views = new Set<View>()
+  const visible = new Set<View>()
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
 
   // The loop runs only while a control moves, a view is dirty or the cursor light changes;
   // at rest it stops completely, and whatever can change a control wakes it.
   let raf = 0
+  let last = 0
   const wake = () => {
-    if (!raf) raf = requestAnimationFrame(tick)
+    if (visible.size && !raf) raf = requestAnimationFrame(tick)
+  }
+  function show(v: View) {
+    // The cursor may have entered or left while no control could show its fade.
+    if (!visible.size) pointer.mix = pointer.active ? 1 : 0
+    visible.add(v)
+  }
+  function hide(v: View) {
+    visible.delete(v)
+    if (!visible.size && raf) {
+      cancelAnimationFrame(raf)
+      raf = last = 0
+    }
+  }
+  function invalidate(v: View) {
+    v.dirty = true
+    if (visible.has(v)) return wake()
+    // Snap an unseen spring to its target, including an interrupted drag.
+    // This keeps knob hit tests current without running a frame loop.
+    v.spec().step?.(0, true)
   }
 
   // A lost context takes the program and every texture with it. When it comes back they are
@@ -490,12 +510,12 @@ async function createRuntime() {
     for (const entry of entries) {
       for (const v of views) {
         if (v.canvas === entry.target) {
-          v.visible = entry.isIntersecting
-          if (v.visible) v.dirty = true
+          if (entry.isIntersecting) show(v)
+          else hide(v)
+          invalidate(v)
         }
       }
     }
-    wake()
   })
   // Theme switches anywhere re-render every view.
   const themeChanged = () => {
@@ -796,7 +816,6 @@ async function createRuntime() {
     v.renderMs += performance.now() - t0
   }
 
-  let last = 0
   function tick(now: number) {
     raf = 0
     const dt = last ? Math.min((now - last) / 1000, 1 / 30) : 1 / 60
@@ -808,11 +827,10 @@ async function createRuntime() {
     const relight = pointer.moved || pointer.mix !== mixBefore
     pointer.moved = false
     let running = pointer.mix !== mixTarget
-    for (const v of views) {
+    for (const v of visible) {
       const spec = v.spec()
       const moving = spec.step?.(dt, reducedMotion.matches) ?? false
       if (moving) running = true
-      if (!v.visible) continue
       const lit = pointerLight(v, spec, dt, reducedMotion.matches)
       if (lit.moving) running = true
       if (moving || v.dirty || spec.alwaysRender) {
@@ -832,7 +850,6 @@ async function createRuntime() {
     if (running) raf = requestAnimationFrame(tick)
     else last = 0
   }
-  wake()
 
   return {
     async createView(canvas: HTMLCanvasElement, spec: () => GlassViewSpec): Promise<GlassViewHandle> {
@@ -849,7 +866,6 @@ async function createRuntime() {
         devH: 0,
         dpr: 0,
         dirty: true,
-        visible: true,
         surface: '',
         lensX: 0,
         lensY: 0,
@@ -861,17 +877,16 @@ async function createRuntime() {
         renderMs: 0,
       }
       views.add(view)
+      show(view)
       io.observe(canvas)
       resizeLayers(view, spec())
       wake()
       return {
-        invalidate: () => {
-          view.dirty = true
-          wake()
-        },
+        invalidate: () => invalidate(view),
         stats: () => ({ renders: view.renders, ms: view.renderMs }),
         dispose: () => {
           views.delete(view)
+          hide(view)
           io.unobserve(canvas)
           gl.deleteTexture(view.bgTex)
           gl.deleteTexture(view.fgTex)
