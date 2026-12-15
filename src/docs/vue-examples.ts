@@ -28,8 +28,8 @@ const examples:Record<string,Example>={
   <GlassButtonGroupSeparator />
   <GlassButtonGroupItem reveal="Undo">↶</GlassButtonGroupItem>
 </GlassButtonGroup>`},
- slider:{imports:'RangeSlider',setup:'const volume = ref(50)',markup:`<RangeSlider v-model="volume" label="Volume" :min="0" :max="100" />`},
- switch:{imports:'Switch',setup:'const enabled = ref(false)',markup:`<Switch v-model="enabled" label="Notifications" />`},
+ slider:{imports:["import RangeSlider from '@/components/liquid-glass/controls/GlassRangeSlider.vue'"],setup:'const volume = ref(50)',markup:`<RangeSlider v-model="volume" label="Volume" :min="0" :max="100" />`},
+ switch:{imports:["import Switch from '@/components/liquid-glass/controls/GlassSwitch.vue'"],setup:'const enabled = ref(false)',markup:`<Switch v-model="enabled" label="Notifications" />`},
  checkbox:{imports:["import Checkbox from '@/components/liquid-glass/controls/GlassCheckbox.vue'"],setup:'const checked = ref(true)',markup:`<Checkbox v-model="checked" label="Remember this device" />`},
  select:{imports:'GlassSelect',setup:"const role = ref<string | null>(null)\nconst roles = [{ value: 'admin', label: 'Admin' }, { value: 'editor', label: 'Editor' }]",markup:`<GlassSelect v-model="role" label="Role" placeholder="Pick a role" :options="roles" />`},
  'dropdown-menu':{imports:'GlassDropdownMenu',setup:"const items = [{ id: 'share', label: 'Share' }, { id: 'rename', label: 'Rename' }]",markup:`<GlassDropdownMenu label="Actions" :items="items" over="center" />`},
@@ -45,7 +45,7 @@ const examples:Record<string,Example>={
   </template>
   <template #close>Cancel</template>
 </GlassDialog>`},
- input:{imports:'GlassInput',setup:"const domain = ref('')",markup:`<GlassInput v-model="domain" aria-label="Website" placeholder="your-site">
+ input:{imports:["import GlassInput from '@/components/liquid-glass/GlassInput.vue'"],setup:"const domain = ref('')",markup:`<GlassInput v-model="domain" aria-label="Website" placeholder="your-site">
   <template #start>https://</template>
   <template #end>.com</template>
 </GlassInput>`},
@@ -220,7 +220,8 @@ export function vueExampleFor(slug:string, variant?:string){
  if(variant==='glass-button-tinted')e={...e,markup:e.markup.replace('<GlassButton ', '<GlassButton material="tinted" class="bg-sky-700 text-white" ')}
  if(slug==='tabs'&&variant?.includes('vertical'))e={...e,markup:e.markup.replace('v-model="view"','v-model="view" orientation="vertical"')}
  if(slug==='accordion'&&variant?.includes('tiles'))e={...e,markup:e.markup.replace('variant="pills"','variant="tiles"')}
- if(slug==='slider'&&variant?.includes('colors'))e={...e,markup:e.markup.replace('label="Volume"','label="Volume" color="#c05bdd"')}
+ if(slug==='slider'&&variant?.includes('colors'))e={...e,markup:e.markup.replace('label="Volume"','label="Volume" color="#b355d5"')}
+ if(slug==='switch'&&variant==='switch-colors')e={...e,markup:e.markup.replace('label="Notifications"','label="Notifications" color="#18ab7d"')}
  if(slug==='dialog'&&variant?.includes('alert')&&!originalHeroes[variant])e={...e,markup:e.markup.replace('trigger="Open dialog"','trigger="Open alert" alert')}
  const modules=Array.isArray(e.imports)?e.imports.join('\n'):`import { ${e.imports} } from '@/components/liquid-glass'`
  const imports=[e.setup?.includes('ref')?"import { ref } from 'vue'":'',modules].filter(Boolean).join('\n')

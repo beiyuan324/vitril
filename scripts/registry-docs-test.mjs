@@ -19,7 +19,10 @@ await mkdir('.visual',{recursive:true})
 const tmp=await mkdtemp(resolve('.visual/registry-docs-'))
 const cases=[]
 const failures=[]
-for(const slug of ['button','checkbox','badge']){
+const supported=['button','checkbox','badge','switch','slider','input']
+const requested=process.argv.slice(2)
+for(const slug of requested.length?requested:supported){
+ assert.ok(supported.includes(slug),'Unsupported registry example: '+slug)
  const root=resolve(tmp,slug)
  const registry=JSON.parse(await docs('r/'+slug+'.json'))
  for(const item of registry.files){
@@ -55,7 +58,7 @@ for(const slug of ['button','checkbox','badge']){
   define:{'process.env.NODE_ENV':JSON.stringify('production')},
   build:{write:false,lib:{entry,formats:['iife'],name:'RegistryExample'}}})
  const files=[result].flat().flatMap(b=>b.output)
- cases.push({slug,all,examples,files})
+ cases.push({slug,all,examples,files,palettes:[]})
  console.log('PASS:',slug,examples.length,'distinct SFCs, isolated typecheck and Tailwind build')
 }
 if(failures.length)throw Error(failures.join('\n'))
@@ -71,7 +74,21 @@ async function open(){
  await page.route('**/*',route=>route.request().url().startsWith(origin+'/')?route.continue():route.abort())
  return page
 }
-async function verifyCopy({slug,all},prefix){
+// The switch only shows its accent when on. Read the resulting painted
+// color instead of relying on a prop string or a particular color format.
+async function accent(control,slug){
+ if(slug==='switch'){
+  assert.equal(await control.getAttribute('aria-checked'),'false')
+  await control.press('Space')
+  assert.equal(await control.getAttribute('aria-checked'),'true')
+ }
+ const track=control.locator(slug==='switch'?'.glass-switch-track':':scope > span:first-child > span')
+ return track.evaluate(async el=>{
+  await Promise.all(el.getAnimations().map(a=>a.finished))
+  return getComputedStyle(el).backgroundColor
+ })
+}
+async function verifyCopy({slug,all,examples,palettes},prefix){
  const page=await open()
  try {
   await page.addInitScript(()=>Object.defineProperty(navigator,'clipboard',{value:{
@@ -81,20 +98,69 @@ async function verifyCopy({slug,all},prefix){
   await page.goto(origin+path,{waitUntil:'networkidle'})
   const article=page.locator('#app[data-vue-ready=true] article')
   await article.locator('a[href="/r/'+slug+'.json"]').first().waitFor()
-  for(const list of await article.getByRole('tablist').all())await list.getByRole('tab').last().press('Enter')
+  for(const list of await article.getByRole('tablist').all()){
+   const tabs=list.getByRole('tab')
+   const panel=async tab=>page.locator('[id="'+await tab.getAttribute('aria-controls')+'"]')
+   const hasTrack=slug==='switch'||slug==='slider'
+   const color=hasTrack?await accent((await panel(tabs.first())).getByRole(slug),slug):null
+   await tabs.last().press('Enter')
+   if(color){
+    const text=await (await panel(tabs.last())).locator('pre > code').textContent()
+    const index=examples.indexOf(text)
+    assert.ok(index>=0)
+    palettes.push({path,index,color})
+   }
+  }
   assert.deepEqual(await article.locator('pre > code').allTextContents(),all)
   for(const pre of await article.locator('pre').all())await pre.locator('..').getByRole('button').press('Enter')
   assert.deepEqual(await page.evaluate(()=>window.copies),all)
   console.log('PASS:',path,all.length,'copies equal exported Markdown')
  }finally{await page.close()}
 }
-async function verifyExample({slug,files},index) {
+async function verifyForm(page,slug,index,palettes){
+ if(slug==='input'){
+  const field=page.getByRole('textbox',{name:'Website'})
+  await page.getByText('https://',{exact:true}).waitFor()
+  await page.getByText('.com',{exact:true}).waitFor()
+  assert.equal(await field.getAttribute('placeholder'),'your-site')
+  await field.fill('example')
+  await field.press('Tab')
+  const clear=page.getByRole('button',{name:'Clear',exact:true})
+  assert.ok(await clear.evaluate(el=>document.activeElement===el))
+  await clear.press('Enter')
+  assert.equal(await field.inputValue(),'')
+  assert.ok(await field.evaluate(el=>document.activeElement===el))
+  console.log('PASS:',slug,index,'both slots, typed text, clear and focus return')
+  return
+ }
+ const control=page.getByRole(slug,{name:slug==='switch'?'Notifications':'Volume',exact:true})
+ const actual=await accent(control,slug)
+ if(slug==='switch'){
+  await control.click()
+  assert.equal(await control.getAttribute('aria-checked'),'false')
+ }else{
+  assert.equal(await control.getAttribute('aria-valuenow'),'50')
+  for(const [key,value] of [['End','100'],['Home','0'],['ArrowRight','1']]){
+   await control.press(key)
+   assert.equal(await control.getAttribute('aria-valuenow'),value)
+  }
+ }
+ const matches=palettes.filter(p=>p.index===index)
+ assert.equal(new Set(matches.map(m=>m.path)).size,2,'Expected live previews in both languages')
+ for(const m of matches)assert.equal(actual,m.color,m.path+' copied '+actual+' vs preview '+m.color)
+ console.log('PASS:',slug,index,'interaction and matching accent',actual)
+}
+async function verifyExample({slug,files,palettes},index) {
  const page=await open()
  try {
   await page.setContent('<!doctype html><div id="fixture"></div>')
   await page.evaluate(i=>{window.exampleIndex=i},index)
   for(const f of files)if(f.type==='asset'&&f.fileName.endsWith('.css'))await page.addStyleTag({content:f.source})
   await page.addScriptTag({content:files.find(f=>f.type==='chunk').code})
+  if(['switch','slider','input'].includes(slug)){
+   await verifyForm(page,slug,index,palettes)
+   return
+  }
   const control=page.locator(slug==='badge'?'[data-glass-badge]':'button')
   await control.waitFor()
   const box=await control.boundingBox()
