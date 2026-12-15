@@ -107,16 +107,19 @@ async function send(){
 // screen the stack can otherwise cover the trigger after Escape or F6.
 function revealTrigger(event:FocusEvent){
  const trigger=event.target
- if(!toaster.items.value.length||!(trigger instanceof HTMLElement)||!trigger.matches('button[aria-haspopup=dialog]:focus-visible')
+ if(!toaster.items.value.length||!(trigger instanceof HTMLElement)||!trigger.matches(':focus-visible')
    ||!matchMedia('(width < 48rem)').matches)return
+ const chapter=trigger.closest<HTMLElement>('nav[aria-label="演示章节"]')
+ if(!chapter&&!trigger.matches('button[aria-haspopup=dialog]'))return
  requestAnimationFrame(()=>{
-  if(!trigger.matches('[aria-expanded=false]:focus-visible'))return
+  if(document.activeElement!==trigger||!trigger.matches(':focus-visible')||(!chapter&&trigger.getAttribute('aria-expanded')!=='false'))return
   const stack=trigger.ownerDocument.querySelector<HTMLElement>('#liquid-glass-overlays > aside:not([aria-hidden=true])')
   if(!stack)return
-  const a=trigger.getBoundingClientRect(),b=stack.getBoundingClientRect()
+  const a=(chapter??trigger).getBoundingClientRect(),b=stack.getBoundingClientRect()
   if(a.left>=b.right||b.left>=a.right||a.top>=b.bottom||b.top>=a.bottom)return
   const below=innerHeight-a.bottom
   stack.dataset.demoDock=below>a.top?'after':'before'
+  stack.toggleAttribute('data-demo-chapter-dock',!!chapter)
   stack.style.setProperty('--demo-room',Math.floor(Math.max(a.top,below))+'px')
   // A click moves focus on pointerdown. Keep the pressed target in place
   // through click or cancellation. An explicit keyboard visit gets full space.
@@ -124,6 +127,7 @@ function revealTrigger(event:FocusEvent){
    if(e.relatedTarget instanceof Node&&stack.contains(e.relatedTarget))stack.addEventListener('focusout',release,{once:true})
    else{
     delete stack.dataset.demoDock
+    stack.removeAttribute('data-demo-chapter-dock')
     stack.style.removeProperty('--demo-room')
    }
   }
@@ -178,7 +182,7 @@ onScopeDispose(()=>{
     </div>
    </div>
   </header>
-  <nav ref="chapterNav" aria-label="演示章节" class="sticky top-0 z-20 flex flex-wrap justify-center gap-x-5 gap-y-2 border-b border-border bg-background px-4 py-3 text-sm">
+  <nav ref="chapterNav" aria-label="演示章节" @focusin="revealTrigger" class="sticky top-0 z-20 flex flex-wrap justify-center gap-x-5 gap-y-2 border-b border-border bg-background px-4 py-3 text-sm">
    <a v-for="[id,label] in nav" :key="id" :href="'#'+id" :aria-current="section===id?'location':undefined" :class="section===id?'font-semibold text-foreground':'text-muted-foreground'">{{label}}</a>
   </nav>
   <div class="demo-sections space-y-16 p-5 sm:p-10">
@@ -306,6 +310,17 @@ onScopeDispose(()=>{
  :global(#liquid-glass-overlays > aside[data-demo-dock]:not(:has(:focus-visible)) > [data-toast-list]){
   flex:none;
   overflow:visible;
+ }
+ /* Keep the compact controls outside the text scrollport when a focused
+    chapter leaves less space than the complete stack would use. */
+ :global(#liquid-glass-overlays > aside[data-demo-chapter-dock]:not([data-listed],:has(:focus-visible)) [data-front] .liquid-toast-content > div){
+  max-height:max(0px,calc(var(--demo-room) - 58px - max(1lh,1.5rem) - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - env(keyboard-inset-height,0px)));
+  overflow-y:auto;
+  touch-action:pan-y;
+  overscroll-behavior:contain;
+ }
+ :global(#liquid-glass-overlays > aside[data-demo-chapter-dock]:not([data-listed],:has(:focus-visible)) [data-front] .liquid-toast-content > span[aria-hidden=true]){
+  line-height:1;
  }
 }
 /* At enlarged type a compact tile can outgrow a short screen. Keep the
