@@ -43,11 +43,22 @@ function rank(item:SearchItem, typed:string) {
  if(item.keywords?.some(k=>normalize(k).includes(typed)))return 2
  return 0
 }
+// A late remote answer does not change the local candidates or their scores.
+const localRanks=computed(()=>{
+ const typed=term.value
+ return targets.value.map(layer=>{
+  const local:Pick<Row,'item'|'score'>[]=[]
+  for(const item of layer.items??[]){
+   const score=rank(item,typed)
+   if(score)local.push({item,score})
+  }
+  return {layer,local}
+ })
+})
 const results = computed(()=>{
  const found:Row[]=[], answered=new Set<SearchLayer>(), seen=new Set<string>()
  if(!looking.value)return {rows:found,answered}
- for(const layer of targets.value){
-  const local=(layer.items??[]).map(item=>({item,score:rank(item,term.value)}))
+ for(const {layer,local} of localRanks.value){
   const sent=(remote.value[layer.value]??[]).map(item=>({item,score:Math.max(1,rank(item,term.value))}))
   for(const {item,score} of [...local,...sent]){
    const key=layer.value+':'+item.value
@@ -69,7 +80,10 @@ const chips=computed(()=>selected.value ? [] : props.layers.filter(l=>results.va
 const open=computed(()=>focused.value && looking.value && (rows.value.length>0 || !loading.value))
 const showResults=shallowRef(false)
 const last = shallowRef<{rows:Row[];chips:SearchLayer[];root:boolean;empty:boolean}>({rows:[],chips:[],root:true,empty:false})
-const shown=computed(()=>open.value ? {rows:rows.value,chips:chips.value,root:!selected.value,empty:!loading.value&&!rows.value.length} : last.value)
+// Keep pending/settled remote responses for refocus. Don't rank an invisible
+// list just to refresh its exit snapshot.
+const visibleResults=computed(()=>open.value ? {rows:rows.value,chips:chips.value,root:!selected.value,empty:!loading.value&&!rows.value.length} : null)
+const shown=computed(()=>visibleResults.value??last.value)
 const top=computed(()=>rows.value[0])
 const completion=computed(()=>{
  if(!focused.value)return ''
@@ -110,10 +124,10 @@ watch(query,q=>emit('queryChange',q))
 function reveal(){
  if(open.value&&active.value>=0)document.getElementById(listId+'-'+active.value)?.scrollIntoView({block:'nearest'})
 }
-watch(rows,(current,previous)=>{
- if(highlighted.value===null)return
+watch(()=>focused.value?rows.value:null,(current,previous)=>{
+ if(!current||highlighted.value===null)return
  if(current[active.value]?.key!==highlighted.value)highlighted.value=null
- else if(previous[active.value]?.key!==highlighted.value)reveal()
+ else if(previous?.[active.value]?.key!==highlighted.value)reveal()
 },{flush:'post'})
 watch([host,body,textRoom,sizer],([h,b,r,s],_,cleanup)=>{
  if(!h)return
@@ -223,8 +237,8 @@ function resize(){
  const step=(now:number)=>{const dt=previous?(now-previous)/1000:1/60;previous=now;if(advance(dt))raf=requestAnimationFrame(step)}
  raf=requestAnimationFrame(step);stopMotion=()=>cancelAnimationFrame(raf)
 }
-watch([open,rows,chips,loading],()=>{
- if(open.value){showResults.value=true;last.value={rows:rows.value,chips:chips.value,root:!selected.value,empty:!loading.value&&!rows.value.length}}
+watch(visibleResults,results=>{
+ if(results){showResults.value=true;last.value=results}
 },{flush:'pre',immediate:true})
 watch([host,clip,open,melting,bodyHeight,tempo,focused],resize,{flush:'post'})
 onScopeDispose(()=>stopMotion?.())
