@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { createSSRApp, h } from 'vue'
 import { renderToString } from 'vue/server-renderer'
-import * as kit from '@liquid-glass-local/vue'
+import * as kit from 'vitril'
 
 assert.equal(typeof document, 'undefined')
 assert.equal(typeof window, 'undefined')

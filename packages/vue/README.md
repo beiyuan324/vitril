@@ -1,11 +1,11 @@
-# Liquid Glass UI for Vue (local development)
+# Vitril
 
-Use the tarball built by this repository, not a registry lookup.
-`@liquid-glass-local/vue` and its version identify local development builds
-only. The package is private to prevent accidental publication.
+This Vue 3 library is a local development build. Install the tarball built
+by this repository, not a registry lookup. The intended npm name is `vitril`;
+the package stays private to prevent accidental publication.
 
 ```sh
-npm install /path/to/liquid-glass-local-vue-0.0.0-dev.0.tgz
+npm install /path/to/vitril-0.0.0-dev.0.tgz
 ```
 
 Vue is a peer, not a second bundled runtime. The tested combination is Vue
@@ -15,8 +15,8 @@ entry. Tailwind, JSX tooling, site fonts and Vue Router are not required.
 ```vue
 <script setup lang="ts">
 import { ref } from 'vue'
-import { GlassButton, GlassPopover, RangeSlider } from '@liquid-glass-local/vue'
-import '@liquid-glass-local/vue/style.css'
+import { GlassButton, GlassPopover, RangeSlider } from 'vitril'
+import 'vitril/style.css'
 
 const level = ref(40)
 </script>

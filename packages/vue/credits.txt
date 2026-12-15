@@ -1,4 +1,4 @@
-Liquid Glass UI · Vue — local development package
+Vitril — local development package
 
 Based on Bilal Abdullah Gürşen, Liquid Glass UI at ce60ac1 (MIT, see LICENSE).
 https://github.com/bilalgursen/liquid-glass/tree/ce60ac1

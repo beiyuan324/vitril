@@ -1,5 +1,5 @@
 {
-  "name": "@liquid-glass-local/vue",
+  "name": "vitril",
   "version": "0.0.0-dev.0",
   "description": "Vue 3 liquid-glass controls, surfaces and overlays. Local development build.",
   "private": true,

@@ -1,5 +1,5 @@
-import { GlassButton, GlassMenu, GlassDropdownMenu, GlassPopover, RangeSlider, type GlassMenuEntry, type GlassRendering } from '@liquid-glass-local/vue'
-import '@liquid-glass-local/vue/style.css'
+import { GlassButton, GlassMenu, GlassDropdownMenu, GlassPopover, RangeSlider, type GlassMenuEntry, type GlassRendering } from 'vitril'
+import 'vitril/style.css'
 
 const button: InstanceType<typeof GlassButton>['$props'] = { size: 'lg', material: 'clear' }
 const slider: InstanceType<typeof RangeSlider>['$props'] = { modelValue: 35, min: 5 }

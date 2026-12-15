@@ -17,7 +17,7 @@ const pkg = join(root, 'packages/vue')
 const read = path => readFileSync(path, 'utf8')
 const json = path => JSON.parse(read(path))
 const meta = json(join(pkg, 'package.json'))
-const dir = mkdtempSync(join(tmpdir(), 'liquid-glass-consumer-'))
+const dir = mkdtempSync(join(tmpdir(), 'vitril-consumer-'))
 const run = (cmd, args, stdio = ['ignore', 'pipe', 'inherit']) =>
   execFileSync(cmd, args, { cwd: dir, stdio, encoding: 'utf8', env: { ...process.env, NODE_PATH: '' } })
 const npm = (...args) => run('npm', [...args, '--offline', '--ignore-scripts', '--no-fund', '--no-audit'])
@@ -52,6 +52,8 @@ function exportsOf(path) {
 let browser, server
 try {
   const [tar] = JSON.parse(npm('pack', pkg, '--json'))
+  assert.equal(tar.name, 'vitril')
+  assert.equal(tar.filename, `vitril-${meta.version}.tgz`)
   const paths = tar.files.map(f => f.path)
   for (const path of paths) {
     assert.match(path, /^(?:package\.json|README\.md|LICENSE|NOTICE\.txt|dist\/[\w./-]+\.(?:js|d\.ts|css))$/)
@@ -88,7 +90,12 @@ try {
   const notice = read(join(installed, 'NOTICE.txt'))
   for (const credit of ['Jakub Antalik', 'Noman Ijaz', 'Transitions.dev', 'Tailwind Labs']) assert.ok(notice.includes(credit))
   const manifest = json(join(installed, 'package.json'))
+  assert.equal(manifest.name, 'vitril')
   assert.equal(manifest.private, true, 'Do not publish a local development build')
+  assert.deepEqual(manifest.publishConfig, { access: 'restricted' })
+  assert.deepEqual(manifest.files, ['dist', 'LICENSE', 'NOTICE.txt'])
+  assert.deepEqual(manifest.sideEffects, ['**/*.css'])
+  assert.deepEqual(Object.keys(manifest.exports).sort(), ['.', './package.json', './style.css'])
   assert.deepEqual(manifest.peerDependencies, { vue: '^' + vueVersion })
   assert.deepEqual(manifest.dependencies, { 'reka-ui': runtime['node_modules/reka-ui'].version })
   assert.ok(!manifest.scripts, 'Local installs must not run lifecycle scripts')

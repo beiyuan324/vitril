@@ -3,7 +3,7 @@ import { ref } from 'vue'
 import {
   GlassButton, GlassPopover, RangeSlider, GlassInput, GlassBadge,
   GlassDialog, GlassSelect, GlassButtonGroup, GlassButtonGroupItem, GlassDropdownMenu,
-} from '@liquid-glass-local/vue'
+} from 'vitril'
 
 const level = ref(40)
 const text = ref('Glass')
