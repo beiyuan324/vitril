@@ -11,3 +11,8 @@ public/llms-full.txt
 public/changelog.md
 .visual/
 public/font-licenses.txt
+
+# Generated local npm artifacts
+/packages/vue/LICENSE
+/packages/vue/NOTICE.txt
+/packages/*.tgz

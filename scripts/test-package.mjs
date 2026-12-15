@@ -1,0 +1,215 @@
+import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
+import { packagePolicy } from './release-guards.mjs'
+import { execFileSync } from 'node:child_process'
+import { appendFileSync, cpSync, existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { gzipSync } from 'node:zlib'
+import { build, preview } from 'vite'
+import vue from '@vitejs/plugin-vue'
+import { chromium } from 'playwright'
+import bundled from '@sparticuz/chromium'
+import ts from 'typescript'
+
+const root = fileURLToPath(new URL('../', import.meta.url))
+const pkg = join(root, 'packages/vue')
+const read = path => readFileSync(path, 'utf8')
+const json = path => JSON.parse(read(path))
+const meta = json(join(pkg, 'package.json'))
+const dir = mkdtempSync(join(tmpdir(), 'vitril-consumer-'))
+const run = (cmd, args, stdio = ['ignore', 'pipe', 'inherit']) =>
+  execFileSync(cmd, args, { cwd: dir, stdio, encoding: 'utf8', env: { ...process.env, NODE_PATH: '' } })
+const npm = (...args) => run('npm', [...args, '--offline', '--ignore-scripts', '--no-fund', '--no-audit'])
+
+// Repack only the locked runtime dependency closure. Point a temporary
+// lockfile at these local tarballs so npm ci starts from an empty cache
+// without source-tree symlinks, network access or dependency lifecycle scripts.
+const lock = json(join(root, 'package-lock.json')).packages
+const runtime = {}
+function seedRuntime(name, parent = '') {
+  const local = join(parent, 'node_modules', name)
+  const path = existsSync(join(root, local, 'package.json')) ? local : join('node_modules', name)
+  if (runtime[path]) return
+  const info = lock[path]
+  assert.equal(info.version, json(join(root, path, 'package.json')).version)
+  runtime[path] = info
+  for (const child of Object.keys(info.dependencies ?? {})) seedRuntime(child, path)
+}
+
+function exportsOf(path) {
+  const file = ts.createSourceFile(path, read(path), ts.ScriptTarget.Latest)
+  const runtime = [], types = []
+  for (const statement of file.statements.filter(ts.isExportDeclaration)) {
+    for (const entry of statement.exportClause.elements) {
+      const names = statement.isTypeOnly || entry.isTypeOnly ? types : runtime
+      names.push(entry.name.text)
+    }
+  }
+  return { runtime: runtime.sort(), types: types.sort() }
+}
+
+let browser, server
+try {
+  const [tar] = JSON.parse(npm('pack', pkg, '--json'))
+  assert.equal(tar.name, 'vitril')
+  assert.equal(tar.filename, `vitril-${meta.version}.tgz`)
+  const paths = tar.files.map(f => f.path)
+  for (const path of paths) {
+    assert.match(path, /^(?:package\.json|README\.md|LICENSE|NOTICE\.txt|dist\/[\w./-]+\.(?:js|d\.ts|css))$/)
+    assert.doesNotMatch(path, /(?:^|\/)(?:\.|site|docs|test|scripts|node_modules|public|demo)/i)
+  }
+  for (const file of ['LICENSE', 'NOTICE.txt', 'README.md', 'dist/index.js', 'dist/style.css', 'dist/types/index.d.ts']) {
+    assert.ok(paths.includes(file), 'Missing file: ' + file)
+  }
+  console.log('Packed', tar.filename, tar.size, 'bytes /', paths.length, 'files', tar.integrity)
+  const vueVersion = json(join(root, 'node_modules/vue/package.json')).version
+  const consumer = {
+    name: 'glass-consumer', private: true, type: 'module',
+    dependencies: { vue: vueVersion, [meta.name]: 'file:' + tar.filename },
+  }
+  writeFileSync(join(dir, 'package.json'), JSON.stringify(consumer))
+  seedRuntime('vue')
+  seedRuntime('reka-ui')
+  const pathsToPack = Object.keys(runtime)
+  const dependencies = JSON.parse(npm('pack', '--json', ...pathsToPack.map(path => join(root, path))))
+  assert.equal(dependencies.length, pathsToPack.length)
+  for (const path of pathsToPack) {
+    const target = json(join(root, path, 'package.json'))
+    const packed = dependencies.find(d => d.name === target.name && d.version === target.version)
+    runtime[path] = { ...runtime[path], resolved: 'file:' + packed.filename, integrity: packed.integrity }
+  }
+  runtime['node_modules/' + meta.name] = { ...meta, resolved: 'file:' + tar.filename, integrity: tar.integrity }
+  writeFileSync(join(dir, 'package-lock.json'), JSON.stringify({ lockfileVersion: 3, packages: { '': consumer, ...runtime } }))
+  npm('ci', '--strict-peer-deps', '--cache', join(dir, 'npm-cache'))
+  npm('ls', '--all')
+  console.log('Fresh offline npm ci passed with Vue', vueVersion, 'and Reka UI', runtime['node_modules/reka-ui'].version)
+  const installed = join(dir, 'node_modules', meta.name)
+  assert.equal(realpathSync(installed), installed)
+  assert.equal(read(join(installed, 'LICENSE')), read(join(root, 'LICENSE')))
+  const notice = read(join(installed, 'NOTICE.txt'))
+  for (const credit of ['Jakub Antalik', 'Noman Ijaz', 'Transitions.dev', 'Tailwind Labs']) assert.ok(notice.includes(credit))
+  const manifest = json(join(installed, 'package.json'))
+  assert.equal(manifest.name, 'vitril')
+  assert.deepEqual(manifest, meta, 'The packed manifest must match the source')
+  packagePolicy({
+    root: json(join(root, 'package.json')), manifest, credits: notice, readme: read(join(installed, 'README.md')),
+  }, true)
+  assert.deepEqual(manifest.files, ['dist', 'LICENSE', 'NOTICE.txt'])
+  assert.deepEqual(manifest.sideEffects, ['**/*.css'])
+  assert.deepEqual(Object.keys(manifest.exports).sort(), ['.', './package.json', './style.css'])
+  assert.deepEqual(manifest.peerDependencies, { vue: '^' + vueVersion })
+  assert.deepEqual(manifest.dependencies, { 'reka-ui': runtime['node_modules/reka-ui'].version })
+  assert.ok(!manifest.scripts, 'Local installs must not run lifecycle scripts')
+  assert.equal(read(join(installed, 'dist/GlassCounter.js')).includes('https://transitions.dev/'), true)
+  assert.ok(!existsSync(join(installed, 'node_modules/vue')))
+  assert.ok(!existsSync(join(dir, 'node_modules/vue-router')))
+  cpSync(join(pkg, 'test'), dir, { recursive: true })
+  writeFileSync(join(dir, 'index.html'), '<!doctype html><html lang="en"><div id="app"></div><script type="module" src="/main.ts"></script></html>')
+  const expected = exportsOf(join(root, 'src/components/liquid-glass/index.ts'))
+  assert.deepEqual(exportsOf(join(installed, manifest.types)), expected)
+  assert.deepEqual(JSON.parse(run(process.execPath, ['server.mjs'])), expected.runtime)
+  console.log(expected.runtime.length, 'runtime exports and', expected.types.length, 'types; Node ESM and SSR passed')
+
+  const conf = { strict: true, noEmit: true, skipLibCheck: false, noUncheckedSideEffectImports: true, target: 'ES2022', types: [] }
+  writeFileSync(join(dir, 'tsconfig.json'), JSON.stringify({
+    compilerOptions: { ...conf, module: 'ESNext', moduleResolution: 'Bundler' }, include: ['*.ts', '*.vue'],
+  }))
+  run(process.execPath, [join(root, 'node_modules/vue-tsc/bin/vue-tsc.js'), '-p', 'tsconfig.json'], 'inherit')
+  run(process.execPath, [join(root, 'node_modules/typescript/bin/tsc'), '--module', 'NodeNext', '--target', 'ES2022',
+    '--strict', '--noEmit', '--noUncheckedSideEffectImports', 'types.ts'], 'inherit')
+  console.log('Strict Vue SFC, Bundler and NodeNext checks passed')
+
+  const fromApp = createRequire(join(dir, 'package.json'))
+  const config = { root: dir, configFile: false, publicDir: false, envFile: false, logLevel: 'warn' }
+  const result = await build({ ...config, plugins: [vue({ compiler: fromApp('vue/compiler-sfc') })] })
+  const modules = result.output.flatMap(out => Object.keys(out.modules ?? {}))
+  assert.ok(modules.some(id => id.startsWith(installed)))
+  assert.ok(modules.every(id => !id.startsWith(root)))
+  assert.ok(!modules.some(id => id.includes('/glass-sweep.js')), 'Unused sweep must be tree-shaken')
+  assert.ok(result.output.some(asset => asset.fileName.endsWith('.css')))
+  console.log('Production Vue build passed without consumer Tailwind or JSX')
+
+  // Measure only what this library adds to a Vue app that needs one button.
+  const only = join(dir, 'button.ts')
+  writeFileSync(only, "import { GlassButton } from '" + meta.name + "'; console.log(GlassButton)")
+  const single = await build({ ...config, build: {
+    write: false, minify: 'esbuild', rollupOptions: { input: only, external: ['vue'] },
+  } })
+  const [entry] = single.output
+  const used = Object.keys(entry.modules)
+  assert.ok(used.some(id => id.endsWith('/GlassButton.vue.js')))
+  assert.ok(!used.some(id => /\/(?:reka-ui\/|GlassMenu|GlassSelect|GlassCounter|glass-sweep)/.test(id)))
+  console.log('Button only:', gzipSync(entry.code).length, 'bytes gzip JS excluding Vue;',
+    gzipSync(read(join(installed, 'dist/style.css'))).length, 'bytes gzip shared CSS')
+
+  server = await preview({ ...config, preview: { host: '127.0.0.1', port: 0 } })
+  browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH ?? await bundled.executablePath(), args: bundled.args })
+  const page = await browser.newPage({ viewport: { width: 393, height: 852 }, reducedMotion: 'reduce' })
+  page.setDefaultTimeout(6000)
+  const errors = []
+  page.on('pageerror', error => errors.push(error.message))
+  page.on('console', event => { if (event.type() === 'error') errors.push(event.text()) })
+  await page.addInitScript(() => {
+    const original = HTMLCanvasElement.prototype.getContext
+    window.opticalCalls = 0
+    HTMLCanvasElement.prototype.getContext = function (kind, ...args) {
+      if (kind.includes('webgl')) window.opticalCalls++
+      return original.call(this, kind, ...args)
+    }
+  })
+  await page.goto('http://127.0.0.1:' + server.httpServer.address().port)
+  const button = page.getByRole('button', { name: 'Reset' })
+  const volume = page.getByRole('slider', { name: 'Volume' })
+  const style = (el, names) => el.evaluate((node, props) => props.map(p => getComputedStyle(node)[p]), names)
+  assert.deepEqual(await style(page.locator('#unrelated'), ['display', 'position']), ['block', 'static'])
+  assert.deepEqual(await style(button, ['display', 'height', 'paddingLeft', 'backdropFilter']), ['inline-flex', '40px', '20px', 'none'])
+  assert.deepEqual(await style(volume, ['position', 'touchAction']), ['relative', 'pan-y'])
+  // Flex items blockify inline-flex; the group itself remains inline-flex.
+  assert.deepEqual(await style(page.getByRole('toolbar'), ['display']), ['inline-flex'])
+  assert.deepEqual(await style(page.getByRole('button', { name: 'Test item' }), ['display', 'height']), ['flex', '32px'])
+  await volume.press('ArrowRight')
+  assert.equal(await page.locator('output').innerText(), '41')
+  await button.click()
+  assert.equal(await page.locator('output').innerText(), '40')
+  const trigger = page.getByRole('button', { name: 'Details' })
+  await trigger.click()
+  const panel = page.locator('[data-glass-popup]')
+  await panel.getByText('Volume: 40').waitFor()
+  assert.deepEqual(await style(panel, ['display', 'width', 'paddingLeft', 'backdropFilter']), ['flex', '288px', '16px', 'none'])
+  assert.ok(await panel.evaluate(node => !node.closest('#app')), 'Popup should be portalled')
+  await page.keyboard.press('Escape')
+  await panel.waitFor({ state: 'detached' })
+  await page.getByRole('button', { name: 'More' }).click()
+  await page.getByRole('menuitem', { name: 'Mute' }).click()
+  await panel.waitFor({ state: 'detached' })
+  assert.equal(await page.locator('output').innerText(), '0')
+  await page.locator('html').evaluate(node => node.dataset.theme = 'dark')
+  assert.deepEqual(await style(button, ['color']), ['rgb(255, 255, 255)'])
+  await page.getByRole('button', { name: 'Dialog' }).click()
+  const dialog = page.getByRole('dialog')
+  assert.deepEqual(await style(dialog, ['position', 'boxSizing']), ['fixed', 'border-box'])
+  await page.getByRole('combobox').click()
+  await page.getByRole('option', { name: 'Manual' }).click()
+  await page.getByRole('combobox').getByText('Manual').waitFor()
+  await page.getByRole('button', { name: 'Done' }).click()
+  await page.getByRole('dialog').waitFor({ state: 'detached' })
+  assert.equal(await page.evaluate(() => window.opticalCalls), 0)
+  assert.deepEqual(errors, [])
+  console.log('Style isolation, controls, dark mode, portals, nested select and WebGL-free default passed')
+  if (process.argv.includes('--save-tarball')) {
+    // Retain the exact bytes installed by npm ci, never a second build or repack.
+    const bytes = readFileSync(join(dir, tar.filename))
+    assert.equal('sha512-' + createHash('sha512').update(bytes).digest('base64'), tar.integrity)
+    writeFileSync(join(root, 'packages', tar.filename), bytes)
+    const digest = createHash('sha256').update(bytes).digest('hex')
+    console.log('Verified tarball:', tar.filename, 'SHA-256:', digest)
+    if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, 'tested_sha256=' + digest + '\n')
+  }
+} finally {
+  await browser?.close()
+  await new Promise(resolve => server ? server.httpServer.close(resolve) : resolve())
+  rmSync(dir, { recursive: true, force: true })
+}

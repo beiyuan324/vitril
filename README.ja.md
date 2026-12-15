@@ -65,6 +65,8 @@ const count = ref(0)
 
 ブラウザでの検証は[パフォーマンス測定](PERFORMANCE.md)、端末での検証は [Android 実機テスト](ANDROID-TEST.md)を参照してください。エミュレーションの結果だけでは、実機でのフレームレートはわかりません。
 
+メンテナー向けの手順は[リリースガイド（中国語）](RELEASING.md)を参照してください。
+
 <details>
 <summary>フォーム、ハイドレーション、互換性</summary>
 

@@ -65,6 +65,8 @@ const count = ref(0)
 
 浏览器和真机的测试方法分别见[性能测试](PERFORMANCE.md)和 [Android 真机测试](ANDROID-TEST.md)。模拟环境的帧率不能代表手机实测结果。
 
+维护者请参阅[发布手册](RELEASING.md)。
+
 <details>
 <summary>表单、SSR 水合与兼容性</summary>
 

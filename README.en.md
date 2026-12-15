@@ -65,6 +65,8 @@ The full library's [Vue exports](src/components/liquid-glass/index.ts) include `
 
 See [performance measurements](PERFORMANCE.md) and [Android testing](ANDROID-TEST.md) for separate browser and device checks. Emulation does not establish a frame rate on a physical phone.
 
+Maintainers: see the [release guide (in Chinese)](RELEASING.md).
+
 <details>
 <summary>Forms, hydration and compatibility</summary>
 

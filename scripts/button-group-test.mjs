@@ -37,9 +37,14 @@ await checkComponentPage('scripts/fixtures/button-group.mjs',async p=>{
  assert.equal(enabled.hash,'#destination')
  await reset();await item('b').click();await item('i').tap()
  assert.deepEqual((await read()).events,['b','i'])
+ // Check the first real keyboard action after touch, before changing the toolbar.
+ await focus(item('i'));await key('Tab');await focus(after)
 
  await reset();await set({grouped:true,inner:true})
- await before.press('Tab');await focus(item('b'));await key('Enter')
+ // A locator.press() would move focus programmatically during the previous
+ // gesture's synthetic mouseup. Enter from a real, external touch target.
+ await before.tap();await focus(before)
+ await key('Tab');await focus(item('b'));await key('Enter')
  await key('End');await focus(item('z'));await key('Space')
  assert.deepEqual((await read()).events,['z'])
  await set({grouped:false,inner:false,orientation:'vertical'})
