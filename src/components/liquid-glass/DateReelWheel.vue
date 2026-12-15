@@ -139,6 +139,20 @@ function down(e:PointerEvent){
  try{el.setPointerCapture(e.pointerId)}catch{}
  drag={id:e.pointerId,y:e.clientY,origin:body.x,moved:0,trail:[{y:e.clientY,t:performance.now()}]}
 }
+function cancelDrag(){
+ if(!drag)return
+ const {id}=drag
+ drag=undefined
+ if(root.value?.hasPointerCapture(id))root.value.releasePointerCapture(id)
+ move(toAbsolute(props.value),'set')
+}
+function leaveColumn(e:FocusEvent){
+ if(e.relatedTarget instanceof Node&&root.value?.contains(e.relatedTarget))return
+ pressed.value=false;keys=''
+ // A captured contact can outlive focus and release behind a modal.
+ // Already released taps and keyboard moves must still settle normally.
+ cancelDrag()
+}
 function dragMove(e:PointerEvent){
  if(!drag||drag.id!==e.pointerId)return
  drag.trail.push({y:e.clientY,t:performance.now()})
@@ -215,7 +229,7 @@ const cellStyle={height:R.row+'px',marginTop:-R.row/2+'px',lineHeight:R.row+'px'
   :aria-disabled="disabled||undefined" :aria-readonly="readOnly||undefined" :tabindex="disabled?-1:0" :data-pressed="pressed?'':undefined"
   class="relative cursor-grab touch-none rounded-xl px-2 text-lg tabular-nums outline-none select-none focus-visible:not-data-pressed:ring-2 focus-visible:not-data-pressed:ring-[#3291FF]"
   :class="inView && moving && 'motion-safe:[&>span>span]:will-change-transform'"
-  :style="{minWidth:'calc('+minWidth+' + 1rem)',height:reelHeight+'px'}" @pointerdown="down" @pointermove="dragMove" @pointerup="up" @pointercancel="up" @lostpointercapture="up" @wheel="scroll" @keydown="key" @blur="pressed=false;keys=''">
+  :style="{minWidth:'calc('+minWidth+' + 1rem)',height:reelHeight+'px'}" @pointerdown="down" @pointermove="dragMove" @pointerup="up" @pointercancel="up" @lostpointercapture="up" @wheel="scroll" @keydown="key" @focusout="leaveColumn">
   <span ref="drum" aria-hidden="true" class="pointer-events-none absolute inset-x-2 inset-y-0 z-0 text-neutral-500 dark:text-neutral-400 motion-reduce:transition-none" :style="visibleStyle">
    <span v-for="i in 11" :key="i" class="absolute inset-x-0 top-1/2 whitespace-nowrap text-center" :style="cellStyle"/>
   </span>
