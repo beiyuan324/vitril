@@ -36,31 +36,46 @@ const state=computed(()=>decode(model.value??props.defaultValue))
 const range=(n:number,from=0)=>Array.from({length:Math.max(0,n)},(_,i)=>i+from)
 const lo=computed(()=>props.min&&props.mode!=='time'?decode(props.min).year:now.year-100)
 const hi=computed(()=>props.max&&props.mode!=='time'?decode(props.max).year:now.year+20)
-// The numeric ISO range can exceed a thousand years. Build its labels
-// only when the limits change, not on every tick of another wheel.
-const years=computed(()=>{
- const values=range(hi.value-lo.value+1,lo.value)
- return {values,entries:values.map(String)}
+// Column labels change with their locale, range or step, not every time a
+// different wheel moves. Keep these caches local to the mounted control.
+const options=(values:number[],format:(value:number)=>string=String)=>({values,entries:values.map(format)})
+const years=computed(()=>options(range(hi.value-lo.value+1,lo.value)))
+const calendar=computed(()=>{
+ const L=locale.value
+ const dtf=new Intl.DateTimeFormat(L,{month:'short',timeZone:'UTC'})
+ const months=options(range(12,1),m=>dtf.format(Date.UTC(2024,m-1,1)))
+ const order=new Intl.DateTimeFormat(L,{year:'numeric',month:'short',day:'numeric'}).formatToParts(seed).map(p=>p.type)
+ return {months,order}
+})
+const dayCount=computed(()=>daysIn(state.value.year,state.value.month))
+const days=computed(()=>options(range(dayCount.value,1)))
+const hours=computed(()=>twelve.value?options(range(12,1)):options(range(24),pad2))
+const minutes=computed(()=>options(range(60/props.minuteStep).map(i=>i*props.minuteStep),pad2))
+const periods=computed(()=>{
+ const dtf=new Intl.DateTimeFormat(locale.value,{hour:'numeric',hour12:true,timeZone:'UTC'})
+ return options([0,1],i=>dtf.formatToParts(Date.UTC(2024,0,1,i*12)).find(p=>p.type==='dayPeriod')?.value??(i?'PM':'AM'))
 })
 type Reel={id:keyof Parts|'ampm';label:string;entries:string[];values:number[];index:number;loop:boolean}
 const reels=computed<Reel[]>(()=>{
- const a=state.value, L=locale.value
- const dtf=new Intl.DateTimeFormat(L,{month:'short',timeZone:'UTC'})
- const months=range(12).map(i=>dtf.format(new Date(Date.UTC(2024,i,1))))
- const date:Reel[]=[
-   {id:'month',label:'Month',entries:months,values:range(12,1),index:a.month-1,loop:true},
-   {id:'day',label:'Day',entries:range(daysIn(a.year,a.month),1).map(String),values:range(daysIn(a.year,a.month),1),index:a.day-1,loop:true},
+ const a=state.value
+ const items:Reel[]=[]
+ if(props.mode!=='time'){
+  const {months,order}=calendar.value
+  items.push(
+   {id:'month',label:'Month',...months,index:a.month-1,loop:true},
+   {id:'day',label:'Day',...days.value,index:a.day-1,loop:true},
    {id:'year',label:'Year',...years.value,index:Math.min(a.year-lo.value,years.value.values.length-1),loop:false},
- ]
- const order=new Intl.DateTimeFormat(L,{year:'numeric',month:'short',day:'numeric'}).formatToParts(seed).map(p=>p.type)
- date.sort((a,b)=>order.indexOf(a.id as Intl.DateTimeFormatPartTypes)-order.indexOf(b.id as Intl.DateTimeFormatPartTypes))
- const period=(hour:number)=>new Intl.DateTimeFormat(L,{hour:'numeric',hour12:true,timeZone:'UTC'}).formatToParts(new Date(Date.UTC(2024,0,1,hour))).find(p=>p.type==='dayPeriod')?.value??(hour<12?'AM':'PM')
- const time:Reel[]=[
-   {id:'hour',label:'Hour',entries:twelve.value?range(12,1).map(String):range(24).map(pad2),values:twelve.value?range(12,1):range(24),index:twelve.value?(a.hour+11)%12:a.hour,loop:true},
-   {id:'minute',label:'Minute',entries:range(60/props.minuteStep).map(i=>pad2(i*props.minuteStep)),values:range(60/props.minuteStep).map(i=>i*props.minuteStep),index:Math.min(60/props.minuteStep-1,Math.round(a.minute/props.minuteStep)),loop:true}
- ]
- if(twelve.value)time.push({id:'ampm',label:'AM or PM',entries:[period(0),period(12)],values:[0,1],index:a.hour>=12?1:0,loop:false})
- return props.mode==='date'?date:props.mode==='time'?time:[...date,...time]
+  )
+  items.sort((a,b)=>order.indexOf(a.id as Intl.DateTimeFormatPartTypes)-order.indexOf(b.id as Intl.DateTimeFormatPartTypes))
+ }
+ if(props.mode!=='date'){
+  items.push(
+   {id:'hour',label:'Hour',...hours.value,index:twelve.value?(a.hour+11)%12:a.hour,loop:true},
+   {id:'minute',label:'Minute',...minutes.value,index:Math.min(60/props.minuteStep-1,Math.round(a.minute/props.minuteStep)),loop:true},
+  )
+  if(twelve.value)items.push({id:'ampm',label:'AM or PM',...periods.value,index:a.hour>=12?1:0,loop:false})
+ }
+ return items
 })
 function change(id:Reel['id'],index:number){
  if(props.disabled||props.readOnly)return
