@@ -243,7 +243,8 @@ const placement=computed(()=>{
     :class="['fixed z-[80] w-[min(22.5rem,calc(100vw-2rem))] [contain:layout] [-webkit-tap-highlight-color:transparent]',expanded&&'flex flex-col',!items.length&&'pointer-events-none',!$slots.item&&'liquid-toast-standard']"
     :style="placement" @pointerenter="setHover(true)" @pointerleave="setHover(false)" @focusin="setFocus($event,true)" @focusout="setFocus($event,false)" @click="press" @keydown.esc="escape" @keydown="shortcut">
    <div v-if="showHead||pinnedHead" :inert="!showHead" :aria-hidden="!showHead||undefined"
-    :class="['liquid-toast-head mb-2 flex shrink-0 flex-wrap items-center justify-between gap-2 rounded-[22px] border border-black/10 bg-white/97 p-1 pl-3 text-neutral-900 dark:border-white/15 dark:bg-neutral-900/97 dark:text-white',!showHead&&'pointer-events-none opacity-0']">
+    :class="['liquid-toast-head mb-2 flex shrink-0 flex-wrap items-center justify-between gap-2 rounded-[22px] border border-black/10 bg-white/97 p-1 pl-3 text-neutral-900 dark:border-white/15 dark:bg-neutral-900/97 dark:text-white',
+      !showHead&&'pointer-events-none opacity-0',!expanded&&side==='top'&&'liquid-toast-head-overlay']">
     <span class="min-w-0 text-sm font-semibold">{{title}}</span>
     <div class="flex flex-wrap justify-end gap-2">
      <GlassButton v-if="!props.expanded" data-toast-less size="sm" @click="toggleList(false,$event)">{{labels?.less??'Show less'}}</GlassButton>
@@ -280,6 +281,10 @@ const placement=computed(()=>{
 </template>
 <style>
 .liquid-toast-head{transition:opacity .2s}
+/* Keep the top stack still while the heading fades. At either edge the
+   compact card can change height; don't animate Dismiss out from under a press. */
+.liquid-toast-head-overlay{position:absolute;inset-inline:0;top:0}
+aside:not([data-listed]) > .liquid-toast-head[inert] + [data-toast-list] > * > .liquid-toast-move{transition:none}
 :root:not([data-glass-profile=optical]) .liquid-toast-tile{border-color:color-mix(in srgb,currentColor 14%,transparent)}
 .liquid-toast-content{transition:opacity .2s}
 /* Let enlarged copy keep its own row instead of letting the counter and close
