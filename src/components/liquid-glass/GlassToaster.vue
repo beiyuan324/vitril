@@ -135,18 +135,31 @@ watch(items,(current,previous)=>{
  const still=new Set(current.map(x=>x.id))
  for(const id of arrivals.keys())if(!still.has(id))arrivals.delete(id)
  if(current.length<2)listed.value=false
- // Keep focus on a neighbor only when the focused tile vanished. An
- // unrelated notification expiring must not move focus.
+ // Only reconcile an active keyboard visit. An unrelated announcement
+ // must not take focus from a form or open a collapsed stack on its own.
  const focused=region.value?.ownerDocument.activeElement
  if(!focused || !region.value?.contains(focused) || (!overDialog.value&&!focused.matches(':focus-visible')))return
  if(!current.length){restoreFocus();return}
  const tile=focused.closest<HTMLElement>('[data-glass-toast]')
  const id=Number(tile?.dataset.glassToast)
- if(tile && !still.has(id)){
+ // If an application moved focus while Vue patched the controls, respect it.
+ const recover=(run:()=>void)=>void nextTick(()=>{
+  const doc=focused.ownerDocument
+  if(doc.activeElement===focused||doc.activeElement===doc.body)run()
+ })
+ if(focused.matches('[data-toast-more]')&&current.length>1&&id!==current[0]?.id){
+  recover(()=>card(current[0].id)?.querySelector<HTMLElement>('[data-toast-more]')?.focus())
+ }else if(tile && !still.has(id)){
   const index=previous.findIndex(item=>item.id===id)
   const next=current[index]??current[current.length-1]
-  void nextTick(()=>card(next.id)?.focus())
- }else if(current.length<2 && focused.closest('.liquid-toast-head,[data-toast-more]'))void nextTick(focusNewest)
+  recover(()=>card(next.id)?.focus())
+ }else if(current.length<2 && focused.closest('.liquid-toast-head,[data-toast-more]'))recover(focusNewest)
+ else if(tile){
+  // An arrival must not make the currently operated card inert. If an
+  // update removes just its action or cancel button, keep the same card.
+  if(!expanded.value&&current[0]?.id!==id)listed.value=true
+  if(tile!==focused)recover(()=>{if(!focused.isConnected&&tile.isConnected)tile.focus()})
+ }
 })
 onScopeDispose(()=>{stopGather?.();clearTimeout(timer);clearTimeout(headTimer);api.value.resume()})
 function press(e: MouseEvent){
