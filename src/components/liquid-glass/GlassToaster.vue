@@ -290,6 +290,9 @@ const placement=computed(()=>{
  .liquid-toast-standard .liquid-toast-content>div{flex:1 1 calc(100% - 1em - 8px)}
 }
 .liquid-toast-enter-active[data-arriving]{animation:liquid-toast-grow var(--toast-motion-time,.6s) var(--toast-motion-ease,ease-out) var(--toast-motion-delay,0ms) both,liquid-toast-fade .2s ease-out var(--toast-motion-delay,0ms) both}
+/* A retired front must fade in place, not add a flex row and move the
+   next tile's buttons between touchstart and the synthesized click. */
+aside:not([data-listed]) > [data-toast-list] > * > .liquid-toast-leave-active{position:absolute;inset-inline:0}
 .liquid-toast-leave-active{animation:liquid-toast-leave var(--toast-leave-time,.15s) linear(.2,.55,.8,.93,1) both}
 .liquid-toast-leave-active .liquid-toast-content{animation:liquid-toast-word-blur var(--toast-leave-time,.15s) linear(.2,.55,.8,.93,1) both}
 .liquid-toast-leave-active .liquid-toast-close{visibility:hidden}

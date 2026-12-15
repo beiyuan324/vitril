@@ -18,7 +18,7 @@
     "perf:trace:scroll": "node scripts/trace-demo-scroll.mjs",
     "test:accordion": "node scripts/accordion-test.mjs && node scripts/panel-controls-test.mjs",
     "test:search": "node scripts/search-test.mjs",
-    "test:toast": "node scripts/toast-test.mjs",
+    "test:toast": "node scripts/toast-test.mjs && node scripts/toast-compact-test.mjs",
     "registry": "node scripts/generate-registry.mjs",
     "prebuild": "npm run registry && npm run docs:exports",
     "test:static": "node scripts/check-static.mjs",
