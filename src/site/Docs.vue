@@ -6,6 +6,7 @@ import navigation from '../docs/data/navigation.json'
 import type { DocPage } from '../docs/content'
 import { hasDoc, loadDoc, readInitialDoc } from '../docs/load'
 import { UI } from './ui'
+import DocCopyButton from './DocCopyButton.vue'
 import {vueExampleFor} from '../docs/vue-examples'
 import news from '../docs/data/component-news.json'
 import {setGlassTempo} from '../components/liquid-glass/engine'
@@ -27,19 +28,12 @@ watch(slug, (s,_,cleanup)=>{
  page.value=readInitialDoc(s)
  if(!page.value)void loadDoc(s).then(item=>{if(!stale)page.value=item})
 },{immediate:true})
-const copied=shallowRef('')
-async function copy(key:string,value:string){
- try {await navigator.clipboard.writeText(value);copied.value=key;setTimeout(()=>{if(copied.value===key)copied.value=''},1400)} catch {}
-}
 function codeFor(entry:string){return vueExampleFor(page.value?.slug??'button',entry)}
 const revision=computed(()=>(news as Record<string,{badge:string|null;latest:{kind:string;version:string;text:{en:string;tr:string}}|null}>)[slug.value])
 const index=computed(()=>navigation.findIndex(x=>x.slug===slug.value))
 const before=computed(()=>navigation[index.value-1])
 const after=computed(()=>navigation[index.value+1])
 const md=computed(()=>(locale.value==='tr'?'/tr':'')+'/docs/'+slug.value+'.md')
-async function copyDoc(){
- try {const res=await fetch(md.value);if(res.ok)await copy('page',await res.text())}catch{}
-}
 const navGroups=computed(()=>['start','components'].map(group=>({group,items:navigation.filter(x=>x.group===group)})))
 </script>
 <template>
@@ -71,7 +65,7 @@ const navGroups=computed(()=>['start','components'].map(group=>({group,items:nav
       <h1 class="flex flex-wrap items-center gap-3 font-display text-[40px] leading-[1.05] tracking-[-0.01em] text-foreground">{{page.title[locale]}}</h1>
       <p class="max-w-[60ch] text-lead text-muted-foreground">{{page.description[locale]}}</p>
       <div class="flex flex-wrap gap-2 pt-1">
-       <button type="button" class="rounded-md border border-border px-2.5 py-1.5 text-caption text-muted-foreground hover:text-foreground" @click="copyDoc">{{copied==='page'?'Copied':'Copy page'}}</button>
+       <DocCopyButton :locale="locale" :page="md" class="rounded-md border border-border px-2.5 py-1.5 text-caption text-muted-foreground hover:text-foreground"/>
        <a :href="md" class="rounded-md border border-border px-2.5 py-1.5 text-caption text-muted-foreground hover:text-foreground">Markdown</a>
        <a v-if="page.group==='components'" :href="'/r/'+page.slug+'.json'" class="rounded-md border border-border px-2.5 py-1.5 text-caption text-muted-foreground hover:text-foreground">Source ↗</a>
       </div>
@@ -96,13 +90,13 @@ const navGroups=computed(()=>['start','components'].map(group=>({group,items:nav
       <Example :slug="page.slug" :example="block.id" :locale="locale" :code="codeFor(block.id)" v-model:quick="quick" />
      </section>
      <section v-else-if="block.type==='code'" class="mt-5 rounded-xl border border-border bg-muted p-4">
-      <div class="mb-2 flex justify-between gap-3 text-ui"><span>Vue example</span><button type="button" class="cursor-pointer" @click="copy('code'+i,codeFor(block.title??''))">{{copied==='code'+i?'Copied':'Copy'}}</button></div>
+      <div class="mb-2 flex justify-between gap-3 text-ui"><span>Vue example</span><DocCopyButton :locale="locale" :text="codeFor(block.title??'')"/></div>
       <pre class="overflow-x-auto text-xs"><code>{{codeFor(block.title??'')}}</code></pre>
      </section>
      <section v-else-if="block.type==='install'" class="mt-6 rounded-xl border border-border bg-muted p-4">
       <p class="text-ui font-semibold">Vue 3 · Tailwind CSS 4</p>
       <p class="mt-2 text-body-sm">Use the Vue checkout, or copy the generated source registry entry into a Vue project. The upstream React shadcn registry installs React components instead.</p>
-      <div class="mt-2 flex justify-between gap-3"><code class="overflow-auto text-xs">npm ci &amp;&amp; npm run dev</code><button class="cursor-pointer text-ui" type="button" @click="copy('install'+i,'npm ci && npm run dev')">{{copied==='install'+i?'Copied':'Copy'}}</button></div><a :href="'/r/'+block.item+'.json'" class="mt-2 inline-block text-xs underline">Vue source registry JSON</a>
+      <div class="mt-2 flex justify-between gap-3"><code class="overflow-auto text-xs">npm ci &amp;&amp; npm run dev</code><DocCopyButton :locale="locale" text="npm ci &amp;&amp; npm run dev" class="text-ui"/></div><a :href="'/r/'+block.item+'.json'" class="mt-2 inline-block text-xs underline">Vue source registry JSON</a>
      </section>
      <dl v-else-if="block.type==='props'" class="mt-6 divide-y divide-border rounded-xl border border-border px-4">
       <div v-for="row in block.rows" :key="row.name" class="grid gap-1 py-3 sm:grid-cols-[10rem_1fr]"><dt class="font-mono text-ui">{{row.name}}</dt><dd class="break-words text-body-sm text-muted-foreground">{{row.description[locale]}} <small v-if="row.default" class="font-mono">({{row.default}})</small></dd></div>

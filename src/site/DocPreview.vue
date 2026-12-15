@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { shallowRef, useId } from 'vue'
 import { UI } from './ui'
+import DocCopyButton from './DocCopyButton.vue'
 import { Switch } from '../components/liquid-glass'
-const props=defineProps<{slug:string;example:string;locale:'en'|'tr';code:string;showTempo?:boolean}>()
+defineProps<{slug:string;example:string;locale:'en'|'tr';code:string;showTempo?:boolean}>()
 const quick=defineModel<boolean>('quick',{default:false})
 import DocExample from './DocExample.vue'
-const tab=shallowRef<'preview'|'code'>('preview'), copied=shallowRef(false)
+const tab=shallowRef<'preview'|'code'>('preview')
 const key=useId()
 function onKey(e:KeyboardEvent){
  if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return
@@ -13,7 +14,6 @@ function onKey(e:KeyboardEvent){
  tab.value=e.key==='Home'?'preview':e.key==='End'?'code':tab.value==='preview'?'code':'preview'
  document.getElementById(key+'-'+tab.value)?.focus()
 }
-async function copy(){try{await navigator.clipboard.writeText(props.code);copied.value=true;setTimeout(()=>copied.value=false,1400)}catch{}}
 const css='rounded-md px-2.5 py-1.5 text-ui text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-[#3291ff] aria-selected:bg-muted aria-selected:text-foreground'
 </script>
 <template>
@@ -29,7 +29,13 @@ const css='rounded-md px-2.5 py-1.5 text-ui text-muted-foreground outline-none h
    <DocExample :slug="slug" :example="example" class="!min-h-[340px] !rounded-none !border-0"/>
   </div>
   <div v-show="tab==='code'" :id="key+'-code-panel'" role="tabpanel" :aria-labelledby="key+'-code'">
-   <div class="p-4"><button type="button" class="float-right rounded-md border border-border px-2 py-1 text-ui" @click="copy">{{copied?'Copied':'Copy'}}</button><pre class="overflow-x-auto p-3 text-xs leading-relaxed"><code>{{code}}</code></pre></div>
+   <div class="px-3 pt-2 pb-3 sm:p-4">
+    <div class="mb-2 flex items-center justify-end gap-3">
+     <span aria-hidden="true" class="mr-auto min-w-0 font-mono text-micro leading-tight text-muted-foreground [overflow-wrap:anywhere] sm:hidden">{{example}}.vue</span>
+     <DocCopyButton v-if="tab==='code'" :locale="locale" :text="code" class="rounded-md border border-border px-2 py-1 text-ui"/>
+    </div>
+    <pre tabindex="0" role="region" :aria-label="UI[locale].code.code+': '+example+'.vue'" class="overflow-x-auto rounded-md bg-code p-2 text-xs leading-relaxed"><code>{{code}}</code></pre>
+   </div>
   </div>
  </section>
 </template>
