@@ -14,32 +14,69 @@ const note = (options?:string|Options):Options => typeof options==='string'?{des
 export function createToaster(defaults:{duration?:number}={}){
  const items=shallowRef<ToastItem[]>([])
  const running=new Map<number,{id:ReturnType<typeof setTimeout>;until:number}>()
+ // Only finite expiries need a clock. Permanent/loading entries remain in items.
  const left=new Map<number,number>()
- let unique=0, paused=false
+ let unique=0, paused=false, owner:Document|undefined
  const duration=(data:Partial<ToastData>)=>data.duration??(data.type==='loading'?0:defaults.duration??5000)
  function cancel(id:number){const timer=running.get(id);if(timer)clearTimeout(timer.id);running.delete(id)}
+ function detach(){
+  owner?.removeEventListener('visibilitychange',sync)
+  owner=undefined
+ }
+ function forget(id:number){
+  cancel(id)
+  left.delete(id)
+  if(!left.size)detach()
+ }
  function dismiss(id?:number){
-  if(id===undefined){for(const one of [...left.keys()])dismiss(one);return}
-  cancel(id);left.delete(id);items.value=items.value.filter(x=>x.id!==id)
+  if(id===undefined){
+   if(!items.value.length)return
+   for(const one of left.keys())forget(one)
+   items.value=[]
+   return
+  }
+  forget(id)
+  items.value=items.value.filter(x=>x.id!==id)
+ }
+ function arm(id:number,ms:number){
+  if(paused||running.has(id))return
+  if(!owner&&typeof document!=='undefined'){
+   owner=document
+   owner.addEventListener('visibilitychange',sync)
+  }
+  if(owner?.hidden)return
+  running.set(id,{id:setTimeout(()=>dismiss(id),ms),until:Date.now()+ms})
  }
  function schedule(id:number,ms:number){
-  cancel(id);left.set(id,ms)
-  if(paused||ms<=0)return
-  running.set(id,{id:setTimeout(()=>dismiss(id),ms),until:Date.now()+ms})
+  if(ms<=0||!Number.isFinite(ms)){forget(id);return}
+  cancel(id)
+  left.set(id,ms)
+  arm(id,ms)
+ }
+ function sync(){
+  // Returning to a tab must not override a pointer, keyboard or explicit pause.
+  if(paused||owner?.hidden){
+   const now=Date.now()
+   for(const [id,timer] of running){left.set(id,Math.max(1,timer.until-now));cancel(id)}
+   if(paused)detach()
+  }else for(const [id,ms] of left)arm(id,ms)
  }
  function add(data:ToastData|string,options?:Options){
   const state={...asData(data),...(typeof data==='string'?options:{}),...(typeof data==='object'?{type:data.type}:{})}, id=++unique
-  items.value=[{id,...state},...items.value]
+  // Publish only after arming: a synchronous subscriber can immediately dismiss.
   schedule(id,duration(state))
+  items.value=[{id,...state},...items.value]
   return id
  }
  function update(id:number, patch:Partial<ToastData>){
   let next:ToastItem|undefined
-  items.value=items.value.map(x=>x.id===id?(next={...x,...patch}):x)
-  if(next&&(patch.duration!==undefined||patch.type!==undefined))schedule(id,duration(next))
+  const updated=items.value.map(x=>x.id===id?(next={...x,...patch}):x)
+  if(!next)return
+  if(patch.duration!==undefined||patch.type!==undefined)schedule(id,duration(next))
+  items.value=updated
  }
- function pause(){if(paused)return;paused=true;for(const [id,timer] of running){left.set(id,Math.max(1,timer.until-Date.now()));cancel(id)}}
- function resume(){if(!paused)return;paused=false;for(const [id,ms] of left)schedule(id,ms)}
+ function pause(){if(!paused){paused=true;sync()}}
+ function resume(){if(paused){paused=false;sync()}}
  function clear(){dismiss()}
  const typed=(type:ToastType)=>(title:string,options?:string|Options)=>add({...note(options),title,type})
  function track<T>(work:Promise<T>|(()=>Promise<T>),labels:PromiseLabels<T>){
