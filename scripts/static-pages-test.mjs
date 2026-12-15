@@ -5,6 +5,23 @@ import { preview } from 'vite'
 import { chromium } from 'playwright'
 import packaged from '@sparticuz/chromium'
 
+// Native Tab scrolling can reveal the element but leave its outer ring clipped.
+async function checkTabReveal(page,target,label){
+ for(let presses=0;presses<24;presses++){
+  await page.keyboard.press('Tab')
+  if(!await target.and(page.locator(':focus-visible')).count())continue
+  const margin=await target.evaluate(async el=>{
+   await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)))
+   const rect=el.getBoundingClientRect(),s=getComputedStyle(el)
+   return {width:parseFloat(s.outlineWidth),space:innerHeight-rect.bottom-parseFloat(s.outlineWidth)-parseFloat(s.outlineOffset),
+    hit:el.contains(document.elementFromPoint(rect.left+rect.width/2,rect.top+rect.height/2))}
+  })
+  assert(margin.hit&&margin.width>0&&margin.space>=0,label+' focus outline cut off: '+JSON.stringify(margin))
+  return
+ }
+ assert.fail(label+' not reached by Tab')
+}
+
 const server=await preview({configFile:false,build:{outDir:process.argv[2]??'dist'},preview:{host:'127.0.0.1',port:0}})
 const origin='http://127.0.0.1:'+server.httpServer.address().port
 let browser
@@ -26,6 +43,7 @@ try{
   const group=filters.first().locator('..')
   await group.waitFor()
   await page.evaluate(()=>document.fonts.ready.then(()=>null))
+  if(width===320)await checkTabReveal(page,filters.last(),label+' last release filter')
   await group.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}))
   const sample=async()=>{
    await page.keyboard.press('Tab')
@@ -51,8 +69,15 @@ try{
    assert.deepEqual(state.rows.map(r=>r.pressed),expected,label+' pressed state')
    assert.deepEqual(state.rows.map(r=>r.marked),expected,label+' non-color marker')
   }
+  if(width===320){
+   await page.goto(origin+prefix+'/sponsors')
+   const sponsor=page.locator('#app[data-vue-ready=true] main > a')
+   await sponsor.waitFor()
+   await page.evaluate(()=>document.fonts.ready.then(()=>null))
+   await checkTabReveal(page,sponsor,label+' sponsor link')
+  }
   await page.close()
  }
  assert.deepEqual(errors,[])
- console.log('PASS: EN/TR release selection stays distinct from keyboard focus at 320/393px and doubled fonts in light, dark and forced colors')
+ console.log('PASS: EN/TR release filter markers and sponsor link focus at doubled fonts in light, dark and forced colors')
 }finally{await browser?.close();await server.close()}
