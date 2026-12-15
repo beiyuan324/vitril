@@ -24,15 +24,19 @@ try{
    await target.and(page.locator(':focus-visible')).waitFor()
    const clipped=await target.evaluate(async el=>{
     const check=()=>{
-     const r=el.getBoundingClientRect(),x=r.left+r.width/2
-     return r.left>=0&&r.right<=innerWidth&&[r.top+2,r.top+r.height/2,r.bottom-2].every(y=>el.contains(document.elementFromPoint(x,y)))
+     const r=el.getBoundingClientRect(),x=r.left+r.width/2,v=visualViewport
+     return r.left>=v.offsetLeft-1&&r.right<=v.offsetLeft+v.width+1&&r.top>=v.offsetTop-1&&r.bottom<=v.offsetTop+v.height+1
+      &&[r.top+2,r.top+r.height/2,r.bottom-2].every(y=>el.contains(document.elementFromPoint(x,y)))
     }
     if(!check()){
      await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
-     if(!check())return [el.getBoundingClientRect().top,el.getBoundingClientRect().bottom]
+     if(!check()){
+      const r=el.getBoundingClientRect(),v=visualViewport
+      return [r.left-v.offsetLeft,r.top-v.offsetTop,r.right-v.offsetLeft,r.bottom-v.offsetTop]
+     }
     }
    })
-   if(clipped)errors.push(id+label+' focus clipped at '+clipped.join('..'))
+   if(clipped)errors.push(id+label+' focus clipped at '+clipped.join(','))
   }
   await page.evaluate(()=>scrollTo(0,180))
   const trigger=page.locator('header.site-frame button[aria-haspopup=dialog]')
@@ -56,8 +60,41 @@ try{
   await page.keyboard.press('Escape')
   await drawer.waitFor({state:'hidden'})
   await visible(trigger,'menu return')
+
+  for(const [name,first,next]of [['Share album','Not Now','Copy Link'],['Empty Trash','Cancel','Don’t ask again'],['Close Draft','Cancel','Save']]){
+   const open=page.getByRole('button',{name,exact:true}).first()
+   // Start with a visible trigger, as on a short landscape display.
+   await open.evaluate(el=>scrollBy(0,el.getBoundingClientRect().top-(innerHeight-el.offsetHeight)/2))
+   await open.press('Enter')
+   const dialog=page.getByRole(name==='Share album'?'dialog':'alertdialog')
+   const action=dialog.getByRole('button',{name:first,exact:true})
+   await visible(action,name+' initial action')
+   await page.keyboard.press('Tab')
+   await visible(dialog.getByRole(name==='Empty Trash'?'checkbox':'button',{name:next,exact:true}),name+' next action')
+   await page.keyboard.press('Escape')
+   await dialog.waitFor({state:'hidden'})
+   await visible(open,name+' trigger return')
+  }
+  if(scale===1){
+   // Exercise Chromium's actual visual viewport zoom without changing the layout.
+   const cdp=await page.context().newCDPSession(page)
+   await page.goto(origin+'/demo',{waitUntil:'networkidle'})
+   await cdp.send('Emulation.setPageScaleFactor',{pageScaleFactor:2})
+   assert.deepEqual(await page.evaluate(()=>[innerWidth,innerHeight,visualViewport.width,visualViewport.height,visualViewport.scale]),[568,240,284,120,2])
+   const open=page.getByRole('button',{name:'打开对话框'})
+   await open.press('Enter')
+   const modal=page.getByRole('dialog',{name:'复杂弹层'})
+   await visible(modal.getByRole('combobox',{name:'对话框内角色'}),'pinch select')
+   for(const name of ['保存','取消']){
+    await page.keyboard.press('Tab')
+    await visible(modal.getByRole('button',{name,exact:true}),'pinch '+name)
+   }
+   await page.keyboard.press('Escape')
+   await modal.waitFor({state:'hidden'})
+   await visible(open,'pinch return')
+  }
   await page.close()
  }
  assert.deepEqual(errors,[])
- console.log('PASS: short EN/TR drawer focus wraps in both directions without scrolling the page')
+ console.log('PASS: short EN/TR drawer focus wraps, album share, alerts and 2x demo dialog focus stay visible')
 }finally{await browser?.close();await server.close()}

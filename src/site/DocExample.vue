@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { exampleDialogFocus } from './exampleDialogFocus'
 import { computed, onMounted, onUnmounted, shallowRef } from 'vue'
 import {
  GlassActionButton, GlassAccordion, GlassBadge, GlassButton, GlassButtonGroup, GlassButtonGroupItem, GlassButtonGroupSeparator,
@@ -260,7 +261,7 @@ function doTurn(){
    <div aria-hidden="true" class="pointer-events-none absolute left-1/2 top-1/2 -z-10 grid -translate-x-1/2 -translate-y-1/2 grid-cols-[repeat(13,40px)]">
     <span v-for="i in 91" :key="i" class="size-10 border-l border-t border-black/10 dark:border-white/10" :style="{opacity:gridFade(i-1)}"/>
    </div>
-   <GlassDialog v-model:open="dialogOpen" :trigger="board" trigger-size="lg" title="Rename Board" description="Everyone on the team will see the new name." @open-auto-focus="focusBoard">
+   <GlassDialog v-bind="exampleDialogFocus" v-model:open="dialogOpen" :trigger="board" trigger-size="lg" title="Rename Board" description="Everyone on the team will see the new name." @open-auto-focus="focusBoard">
     <template #trigger-icon><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M13 6 18 11M4 20l4.5-1 11-11a2.8 2.8 0 0 0-4-4l-11 11L4 20Z"/></svg></template>
     <form class="flex flex-col gap-4" @submit.prevent="renameBoard">
      <input ref="boardName" name="name" aria-label="Board name" :value="board" required autocomplete="off" class="-mx-2 h-12 rounded-full bg-current/8 px-5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"/>

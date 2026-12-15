@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { exampleDialogFocus } from './exampleDialogFocus'
 import { computed, ref } from 'vue'
 import { Checkbox, GlassButton, GlassDialog } from '../components/liquid-glass'
 const props=defineProps<{example:string}>()
@@ -38,7 +39,7 @@ function restore(event:Event){
     <span v-for="color in photos" :key="color" class="rounded-2xl" :style="{background:color}" />
    </div>
   </div>
-  <GlassDialog :trigger="copied?'Link copied':'Share album'" trigger-size="lg" title="Share This Album"
+  <GlassDialog v-bind="exampleDialogFocus" :trigger="copied?'Link copied':'Share album'" trigger-size="lg" title="Share This Album"
    description="Anyone with the link can see all 8 photos. You can turn it off at any time." inline :modal="false" trap-focus>
    <template #trigger-icon><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m10 13 4-4m-6 7-1 1a3.5 3.5 0 0 1-5-5l4-4a3.5 3.5 0 0 1 5 0m2 0 1-1a3.5 3.5 0 1 1 5 5l-4 4a3.5 3.5 0 0 1-5 0" /></svg></template>
    <template #footer="{close}">
@@ -61,7 +62,7 @@ function restore(event:Event){
    </template>
    {{trigger}}
   </GlassButton>
-  <GlassDialog v-model:open="open" trigger="" :show-trigger="false" alert :stack="!trash"
+  <GlassDialog v-bind="exampleDialogFocus" v-model:open="open" trigger="" :show-trigger="false" alert :stack="!trash"
    :title="trash?'Empty the trash?':'Save the changes to “Spring launch”?'"
    :description="trash?'Three boards will be deleted for good. You can’t undo this.':'If you don’t, they will be lost.'"
    @close-auto-focus="restore">
