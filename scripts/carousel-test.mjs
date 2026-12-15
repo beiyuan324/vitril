@@ -1,3 +1,5 @@
+import {pathToFileURL} from 'node:url'
+import {offlineOutput} from './offline-output.mjs'
 import assert from 'node:assert/strict'
 import {chromium} from 'playwright'
 import bundled from '@sparticuz/chromium'
@@ -6,7 +8,7 @@ try{
  const page=await browser.newPage({viewport:{width:1100,height:860},reducedMotion:'reduce'})
  const errors=[]
  page.on('pageerror',e=>errors.push(e.message))
- await page.goto(new URL('../../Liquid-Glass-Vue-Demo.html',import.meta.url).href,{waitUntil:'domcontentloaded'})
+ await page.goto(pathToFileURL(offlineOutput).href,{waitUntil:'domcontentloaded'})
  const carousel=page.locator('[aria-roledescription=carousel]')
  const viewport=carousel.locator('[tabindex="0"]').first()
  await viewport.scrollIntoViewIfNeeded()
