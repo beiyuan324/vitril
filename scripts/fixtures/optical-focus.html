@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Optical focus test</title></head>
+<body>
+<div id="app" style="width:calc(100% - 66px);max-width:680px;margin:80px auto"></div>
+<script type="module">
+ import { createApp } from 'vue'
+ import { setGlassRendering } from '/src/components/liquid-glass/render-budget'
+ import DocExample from '/src/site/DocExample.vue'
+ import '/src/styles.css'
+ document.documentElement.dataset.theme=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'
+ setGlassRendering('optical')
+ createApp(DocExample,{slug:'button',example:'glass-button-scrim'}).mount('#app')
+</script>
+</body>
+</html>

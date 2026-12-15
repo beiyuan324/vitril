@@ -122,8 +122,8 @@ function doTurn(){
     <GlassButton size="lg" material="tinted" aria-label="Record" class="w-12 bg-neutral-900 px-0! text-white dark:bg-white dark:text-neutral-900">●</GlassButton>
    </template>
    <template v-else>
-    <GlassButton size="lg" :tint=".35">Continue<template #icon>→</template></GlassButton>
-    <GlassButton size="lg" :tint=".15" icon-position="start">Play<template #icon>▶</template></GlassButton>
+    <GlassButton size="lg" :tint=".55">Continue<template #icon><span aria-hidden="true">→</span></template></GlassButton>
+    <GlassButton size="lg" :tint=".45" icon-position="start">Play<template #icon><svg aria-hidden="true" viewBox="0 0 16 16" fill="currentColor"><path d="M4 2 L14 8 L4 14 Z"/></svg></template></GlassButton>
    </template>
   </div>
   <GlassButton v-else-if="slug==='button'" :material="variant('tinted')?'tinted':'clear'" :class="[variant('tinted')&&'bg-sky-700 text-white',variant('corner')&&'rounded-xl']"

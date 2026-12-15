@@ -293,7 +293,9 @@ ${TEMPO_CSS}
 /* Unlayered on purpose: once the glass draws, it must beat the host's own fill utilities. */
 /* No grey flash on a tap: the glass answers the press itself. */
 [data-glass-host],[data-glass-anchor]{-webkit-tap-highlight-color:transparent}
-[data-glass-host][data-glass-ready]{background:transparent!important;border-color:transparent!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+[data-glass-host][data-glass-ready]{background:transparent!important;border-color:transparent!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+/* The optical canvas replaces the surface shadow, not keyboard focus rings. */
+[data-glass-host][data-glass-ready]:not(:focus-visible){box-shadow:none!important}
 /* Keep the translucent tint and contrast, without re-filtering everything moving behind it. */
 :root:not([data-glass-profile=optical]) [data-glass-host]{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 @keyframes glass-fast-in{from{opacity:0;transform:translateY(3px)}}
