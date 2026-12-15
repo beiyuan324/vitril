@@ -117,8 +117,8 @@
     {
       "type": "p",
       "text": {
-        "en": "With `resetAfter={2400}` the droplet splits off again 2.4 seconds after a success, ready for the next press. Any icon element can be the droplet with `icon`; the spinner and the check are built in.",
-        "tr": "`resetAfter={2400}` ile damla, başarıdan 2,4 saniye sonra yeniden ayrılır ve bir sonraki basışa hazır olur. `icon` ile herhangi bir ikon damla olabilir; döner simge ve onay işareti hazır gelir."
+        "en": "The preview resets 1.8 seconds after success (`:reset-after=\"1800\"`). In the copied example, check “Fail next request” and press “Publish” to simulate an error. Press “Retry” to try again.",
+        "tr": "Önizleme başarılı işlemden 1,8 saniye sonra sıfırlanır (`:reset-after=\"1800\"`). Kopyaladığınız örnekte bir hata oluşturmak için “Fail next request” seçeneğini işaretleyip “Publish” düğmesine basın. Yeniden denemek için “Retry” düğmesine basın."
       }
     },
     {
@@ -131,14 +131,14 @@
     {
       "type": "p",
       "text": {
-        "en": "Some actions change everything on the screen: Publish, Pay, Sign in. Give that one button `sweep`. The button shows its `pendingLabel` and its spinner for as long as the action runs; when the action succeeds the page is drawn a little towards where the wave will leave from (the top of the screen, unless `from` says otherwise), a wave of colour crosses the screen, and behind it the success has landed and the page is the next one. The button at the top of this page has it, as a ring opening from under the button (`from: 'center'`) in four blues of its own (`colors`): press Deploy.",
-        "tr": "Bazı eylemler ekrandaki her şeyi değiştirir: Yayınla, Öde, Giriş yap. O tek butona `sweep` ver. Eylem sürdükçe buton `pendingLabel`'ını ve döner simgesini gösterir; eylem başarıyla bitince sayfa dalganın kalkacağı yere doğru (`from` başka bir şey demedikçe ekranın üstüne doğru) biraz çekilir, ekrandan bir renk dalgası geçer ve onun ardında başarı yerine oturmuş, sayfa da sıradaki sayfa olmuştur. Bu sayfanın başındaki butonda var; butonun altından açılan bir halka olarak (`from: 'center'`) ve kendi dört mavisiyle (`colors`): Deploy'a bas."
+        "en": "When a successful action changes the page, pass `sweep` to the button. The example below shows “Page updated” only after Publish succeeds. With reduced motion the update still runs, without the wave.",
+        "tr": "Başarılı bir işlem sayfayı değiştiriyorsa düğmeye `sweep` verin. Aşağıdaki örnekte “Page updated” yalnızca yayınlama başarılı olunca görünür. Hareket azaltıldığında güncelleme dalga olmadan gerçekleşir."
       }
     },
     {
       "type": "code",
-      "title": "publish.tsx",
-      "code": "<GlassActionButton\n  pendingLabel=\"Publishing\"\n  successLabel=\"Published\"\n  onAction={publish}                                   // what the page waits on\n  sweep={{\n    change: () => router.push('/published'),           // what turns the page\n    from: 'top',                                       // or bottom, left, right, center\n    colors: ['#cb30e0', '#ff2d55', '#ff8d28', '#ffcc00'],\n  }}\n>\n  Publish\n</GlassActionButton>"
+      "title": "publish.vue",
+      "code": "<script setup lang=\"ts\">\nimport { ref } from 'vue'\nimport { GlassActionButton } from '@/components/liquid-glass/GlassActionButton'\n\nconst published = ref(false)\nconst publish = () => new Promise<void>(resolve => setTimeout(resolve, 400))\nfunction showPage() {\n  published.value = true\n}\n</script>\n\n<template>\n  <GlassActionButton\n    label=\"Publish\" pending-label=\"Publishing…\" success-label=\"Published\"\n    :on-action=\"publish\" :sweep=\"{ from: 'top', change: showPage }\"\n  />\n  <output v-if=\"published\">Page updated</output>\n</template>"
     },
     {
       "type": "p",

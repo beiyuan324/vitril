@@ -71,6 +71,13 @@
       }
     },
     {
+      "type": "note",
+      "text": {
+        "en": "The basic example needs only the `card` registry entry. For the widgets below, also install `switch`, `checkbox` and `slider`.",
+        "tr": "Temel örnek için yalnızca `card` paketi yeterlidir. Aşağıdaki widget örneği için ayrıca `switch`, `checkbox` ve `slider` paketlerini kurun."
+      }
+    },
+    {
       "type": "demo",
       "id": "glass-card-widgets",
       "title": {

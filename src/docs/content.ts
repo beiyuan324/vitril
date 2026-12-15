@@ -814,33 +814,39 @@ and do not modify the files in components/liquid-glass/.`,
       {
         type: 'p',
         text: t(
-          'With `resetAfter={2400}` the droplet splits off again 2.4 seconds after a success, ready for the next press. Any icon element can be the droplet with `icon`; the spinner and the check are built in.',
-          '`resetAfter={2400}` ile damla, başarıdan 2,4 saniye sonra yeniden ayrılır ve bir sonraki basışa hazır olur. `icon` ile herhangi bir ikon damla olabilir; döner simge ve onay işareti hazır gelir.',
+          'The preview resets 1.8 seconds after success (`:reset-after="1800"`). In the copied example, check “Fail next request” and press “Publish” to simulate an error. Press “Retry” to try again.',
+          'Önizleme başarılı işlemden 1,8 saniye sonra sıfırlanır (`:reset-after="1800"`). Kopyaladığınız örnekte bir hata oluşturmak için “Fail next request” seçeneğini işaretleyip “Publish” düğmesine basın. Yeniden denemek için “Retry” düğmesine basın.',
         ),
       },
       h('An action that turns the page', 'Sayfayı çeviren bir eylem'),
       {
         type: 'p',
         text: t(
-          'Some actions change everything on the screen: Publish, Pay, Sign in. Give that one button `sweep`. The button shows its `pendingLabel` and its spinner for as long as the action runs; when the action succeeds the page is drawn a little towards where the wave will leave from (the top of the screen, unless `from` says otherwise), a wave of colour crosses the screen, and behind it the success has landed and the page is the next one. The button at the top of this page has it, as a ring opening from under the button (`from: \'center\'`) in four blues of its own (`colors`): press Deploy.',
-          'Bazı eylemler ekrandaki her şeyi değiştirir: Yayınla, Öde, Giriş yap. O tek butona `sweep` ver. Eylem sürdükçe buton `pendingLabel`\'ını ve döner simgesini gösterir; eylem başarıyla bitince sayfa dalganın kalkacağı yere doğru (`from` başka bir şey demedikçe ekranın üstüne doğru) biraz çekilir, ekrandan bir renk dalgası geçer ve onun ardında başarı yerine oturmuş, sayfa da sıradaki sayfa olmuştur. Bu sayfanın başındaki butonda var; butonun altından açılan bir halka olarak (`from: \'center\'`) ve kendi dört mavisiyle (`colors`): Deploy\'a bas.',
+          'When a successful action changes the page, pass `sweep` to the button. The example below shows “Page updated” only after Publish succeeds. With reduced motion the update still runs, without the wave.',
+          'Başarılı bir işlem sayfayı değiştiriyorsa düğmeye `sweep` verin. Aşağıdaki örnekte “Page updated” yalnızca yayınlama başarılı olunca görünür. Hareket azaltıldığında güncelleme dalga olmadan gerçekleşir.',
         ),
       },
       {
         type: 'code',
-        title: 'publish.tsx',
-        code: `<GlassActionButton
-  pendingLabel="Publishing"
-  successLabel="Published"
-  onAction={publish}                                   // what the page waits on
-  sweep={{
-    change: () => router.push('/published'),           // what turns the page
-    from: 'top',                                       // or bottom, left, right, center
-    colors: ['#cb30e0', '#ff2d55', '#ff8d28', '#ffcc00'],
-  }}
->
-  Publish
-</GlassActionButton>`,
+        title: 'publish.vue',
+        code: `<script setup lang="ts">
+import { ref } from 'vue'
+import { GlassActionButton } from '@/components/liquid-glass/GlassActionButton'
+
+const published = ref(false)
+const publish = () => new Promise<void>(resolve => setTimeout(resolve, 400))
+function showPage() {
+  published.value = true
+}
+</script>
+
+<template>
+  <GlassActionButton
+    label="Publish" pending-label="Publishing…" success-label="Published"
+    :on-action="publish" :sweep="{ from: 'top', change: showPage }"
+  />
+  <output v-if="published">Page updated</output>
+</template>`,
       },
       {
         type: 'p',
@@ -1262,6 +1268,13 @@ const [view, setView] = useState('week')
 <GlassCard blur={0} tint={0.3} className="w-64 p-5">…</GlassCard>`,
       },
       h('Examples', 'Örnekler'),
+      {
+        type: 'note',
+        text: t(
+          'The basic example needs only the `card` registry entry. For the widgets below, also install `switch`, `checkbox` and `slider`.',
+          'Temel örnek için yalnızca `card` paketi yeterlidir. Aşağıdaki widget örneği için ayrıca `switch`, `checkbox` ve `slider` paketlerini kurun.',
+        ),
+      },
       { type: 'demo', id: 'glass-card-widgets', title: t('Widgets over a wallpaper', 'Bir duvar kâğıdının üstünde widget\'lar') },
       {
         type: 'p',

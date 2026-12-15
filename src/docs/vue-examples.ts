@@ -9,19 +9,19 @@ const examples:Record<string,Example>={
  button:{imports:["import GlassButton from '@/components/liquid-glass/GlassButton.vue'"],setup:"const saved = ref(false)",markup:`<GlassButton :action="async () => { saved = !saved }">
   {{ saved ? 'Saved' : 'Save' }}
 </GlassButton>`},
- 'action-button':{imports:'GlassActionButton',setup:"const publish = () => new Promise<void>(resolve => setTimeout(resolve, 450))",markup:`<GlassActionButton
+ 'action-button':{imports:["import { GlassActionButton } from '@/components/liquid-glass/GlassActionButton'"],setup:"const publish = () => new Promise<void>(resolve => setTimeout(resolve, 400))",markup:`<GlassActionButton
   label="Publish" pending-label="Publishing…" success-label="Published"
-  :on-action="publish" :reset-after="1800"
+  :on-action="publish"
 />`},
  tabs:{imports:'GlassTabs',setup:"const view = ref('week')\nconst options = [{ value: 'week', label: 'Week' }, { value: 'month', label: 'Month' }]",markup:`<GlassTabs v-model="view" aria-label="View" :options="options" />`},
  badge:{imports:["import { GlassBadge } from '@/components/liquid-glass/GlassBadge'"],markup:`<GlassBadge text="New" dot-color="#ffd60a" class="bg-rose-600" />`},
- card:{imports:'GlassCard',markup:`<GlassCard class="w-64 p-5">
-  <h2 class="font-semibold">Glass card</h2>
-  <p>Frosted glass bends what sits behind it.</p>
+ card:{imports:["import GlassCard from '@/components/liquid-glass/GlassCard.vue'"],markup:`<GlassCard class="w-64 max-w-full p-5">
+  <h3 class="font-semibold">Glass Card</h3>
+  <p class="mt-2 text-sm">Frosted glass with a refracting rim.</p>
 </GlassCard>`},
- 'slide-to-confirm':{imports:'GlassSlideToConfirm',setup:"const send = () => new Promise<void>(resolve => setTimeout(resolve, 600))",markup:`<GlassSlideToConfirm
-  label="Slide to send" pending-label="Sending…" success-label="Sent"
-  :on-confirm="send" :reset-after="2200" class="max-w-sm"
+ 'slide-to-confirm':{imports:["import { GlassSlideToConfirm } from '@/components/liquid-glass/GlassSlideToConfirm'"],setup:"const send = () => new Promise<void>(resolve => setTimeout(resolve, 1400))",markup:`<GlassSlideToConfirm
+  size="xl" label="Send" pending-label="Sending" success-label="Sent"
+  :on-confirm="send" :reset-after="2600" class="max-w-64"
 />`},
  'button-group':{imports:'GlassButtonGroup, GlassButtonGroupItem, GlassButtonGroupSeparator',markup:`<GlassButtonGroup aria-label="Message actions">
   <GlassButtonGroupItem>Archive</GlassButtonGroupItem>
@@ -68,6 +68,47 @@ function turn() {
  carousel:{imports:'GlassCarousel',setup:"const slides = [{ id: 'first', title: 'Morning' }, { id: 'second', title: 'Night' }]",markup:`<GlassCarousel :slides="slides" fade />`},
 }
 const originalHeroes:Record<string,Example>={
+ 'glass-action-button-reset':{
+  imports:examples['action-button'].imports,
+  setup:`const failNext = ref(false)
+async function publish() {
+  const fail = failNext.value
+  failNext.value = false
+  await new Promise<void>(resolve => setTimeout(resolve, 400))
+  if (fail) throw new Error('Publish failed')
+}`,
+  markup:`<div class="flex flex-col items-start gap-3">
+  <label><input v-model="failNext" type="checkbox" /> Fail next request</label>
+  <GlassActionButton
+    label="Publish" pending-label="Publishing…" success-label="Published"
+    error-label="Retry" :on-action="publish" :reset-after="1800"
+  />
+</div>`,
+ },
+ 'glass-card-widgets':{
+  imports:[
+   "import GlassCard from '@/components/liquid-glass/GlassCard.vue'",
+   "import Switch from '@/components/liquid-glass/controls/GlassSwitch.vue'",
+   "import Checkbox from '@/components/liquid-glass/controls/GlassCheckbox.vue'",
+   "import RangeSlider from '@/components/liquid-glass/controls/GlassRangeSlider.vue'",
+  ],
+  setup:`const widgetOn = ref(true)
+const checked = ref(true)
+const brightness = ref(42)`,
+  markup:`<div class="grid w-full max-w-sm grid-cols-1 gap-3 min-[24rem]:grid-cols-2">
+  <GlassCard class="flex flex-col justify-between gap-3 p-3 min-[24rem]:aspect-square sm:p-4">
+    <h3 class="font-semibold">Connectivity</h3>
+    <Switch v-model="widgetOn" label="Wi-Fi" />
+  </GlassCard>
+  <GlassCard class="flex flex-col justify-between gap-3 p-3 min-[24rem]:aspect-square sm:p-4">
+    <h3 class="font-semibold">Sound</h3>
+    <Checkbox v-model="checked" label="Alerts" />
+  </GlassCard>
+  <GlassCard class="col-span-full flex items-center gap-3.5 p-3.5 sm:gap-5 sm:p-5">
+    <RangeSlider v-model="brightness" label="Brightness" start-icon="sun" :show-value="false" />
+  </GlassCard>
+</div>`,
+ },
  'glass-toast-types':{
   imports:toastImports,
   setup:`const types = ['success', 'info', 'warning', 'error'] as const
@@ -116,7 +157,7 @@ const options = Object.keys(distance).map(value => ({ value, label: value[0].toU
 </div>`,
  },
  'glass-slide-to-confirm-mirror':{
-  imports:'GlassSlideToConfirm',
+  imports:examples['slide-to-confirm'].imports,
   markup:`<div class="flex w-full max-w-72 flex-col gap-3">
   <button type="button" class="h-24 rounded-full bg-orange-500 text-xl font-semibold text-orange-950">Snooze</button>
   <GlassSlideToConfirm
