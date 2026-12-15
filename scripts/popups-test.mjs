@@ -35,6 +35,33 @@ async function checkPanel(panel, tag) {
  assert.equal(sample.blur,'none',tag+' must not resample its backdrop in performance mode')
 }
 
+// A portaled menu inherits the user's rem, not any spacing limits in the
+// trigger's ancestors. A visible label alone does not prove its state fits.
+async function checkLargeMenu(browser,origin){
+ const page=await browser.newPage({viewport:{width:320,height:720},isMobile:true,hasTouch:true,colorScheme:'dark',reducedMotion:'reduce'})
+ try{
+  const cdp=await page.context().newCDPSession(page)
+  await cdp.send('Page.setFontSizes',{fontSizes:{standard:32,fixed:26}})
+  await page.goto(origin+'/demo')
+  await page.locator('#app[data-vue-ready=true]').waitFor()
+  await page.evaluate(()=>document.fonts.ready.then(()=>null))
+  const trigger=page.getByRole('button',{name:'下拉菜单',exact:true})
+  await trigger.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}))
+  await trigger.tap()
+  const menu=page.getByRole('menu')
+  await checkPanel(menu,'large-type dropdown')
+  const markers=menu.getByText(/^(⌘R|✓|●)$/)
+  assert.deepEqual(await markers.allTextContents(),['⌘R','✓','●'])
+  assert(await markers.evaluateAll(nodes=>nodes.every(el=>{
+   const r=el.getBoundingClientRect(),item=el.closest('[role^=menuitem]')
+   return r.width>0&&r.left>=8&&r.right<=innerWidth-8&&item.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2))
+  })),'menu shortcuts and checked states must be visible in their rows')
+  await page.keyboard.press('End')
+  await page.keyboard.press('ArrowRight')
+  await checkPanel(menu.filter({has:page.getByRole('menuitem',{name:'Archive',exact:true})}),'large-type submenu')
+ }finally{await page.close()}
+}
+
 async function checkDemo(browser, origin, width, height, colorScheme){
  const page=await browser.newPage({viewport:{width,height},isMobile:true,hasTouch:true,colorScheme,reducedMotion:'reduce'})
  const errors=[]
@@ -218,6 +245,8 @@ try{
  await page.close()
  for(const profile of [[320,748,'light'],[393,852,'dark'],[660,320,'dark']])await checkDemo(browser,url,...profile)
  console.log('PASS: touch and keyboard, overlay contrast, collision handling, nested Escape and toast coexistence at three phone sizes')
+ await checkLargeMenu(browser,url)
+ console.log('PASS: large-type dropdown shortcuts, checked states and nested menu boundaries')
  for(const size of [[640,220],[320,240]])await checkShortDialog(browser,url,...size)
  console.log('PASS: short dialogs retain reachable actions, nested keyboard focus and touch scrolling')
 }finally{await browser?.close();server.kill()}

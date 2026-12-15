@@ -41,7 +41,7 @@ const trigger = 'inline-flex h-12 shrink-0 cursor-pointer items-center justify-c
     <DropdownMenuPortal v-if="present" force-mount>
       <DropdownMenuContent force-mount v-bind="panel" data-glass-popup data-glass-skip :side="overlap==='center'?'bottom':side" :align="align ?? (opening==='grow' ? 'start' : 'center')"
         :side-offset="offset" :inert="!open"
-        :class="['relative z-50 flex max-h-[calc(100dvh-16px)] min-w-52 flex-col rounded-3xl p-1.5 text-neutral-900 outline-none data-[glass-tone=dark]:text-white data-[glass-tone=light]:text-neutral-900',
+        :class="['relative z-50 flex max-h-[calc(100dvh-16px)] min-w-[min(calc(var(--spacing)*52),calc(100vw-16px))] max-w-[calc(100vw-16px)] wrap-anywhere flex-col rounded-3xl p-1.5 text-neutral-900 outline-none data-[glass-tone=dark]:text-white data-[glass-tone=light]:text-neutral-900',
           sideOffset===undefined && overlap==='edge' && 'data-[side=bottom]:-translate-y-(--reka-dropdown-menu-trigger-height) data-[side=top]:translate-y-(--reka-dropdown-menu-trigger-height)']">
         <GlassPopupSurface :popup="popup" />
         <DropdownMenuGroup :id="listId" data-glass-list class="flex min-h-0 flex-col overflow-y-auto overscroll-contain">
@@ -58,7 +58,7 @@ const trigger = 'inline-flex h-12 shrink-0 cursor-pointer items-center justify-c
               <DropdownMenuSubTrigger :class="row" data-glass-item><span>{{item.label}}</span><span aria-hidden="true">›</span></DropdownMenuSubTrigger>
               <DropdownMenuPortal>
                 <DropdownMenuSubContent as-child :side-offset="14" :align-offset="-6" :collision-padding="8" sticky="always">
-                  <GlassCard v-bind="SURFACE_CARD" :tint="popupTint()" data-glass-skip class="relative z-[60] min-w-44 rounded-3xl p-1.5 outline-none">
+                  <GlassCard v-bind="SURFACE_CARD" :tint="popupTint()" data-glass-skip class="relative z-[60] min-w-[min(calc(var(--spacing)*44),calc(100vw-16px))] max-w-[calc(100vw-16px)] wrap-anywhere rounded-3xl p-1.5 outline-none">
                     <DropdownMenuItem v-for="choice in item.items" :key="choice.id" :disabled="choice.disabled" :class="row" @select="choice.action?.()">
                       <span>{{choice.label}}</span><span v-if="choice.shortcut" class="text-xs opacity-55">{{choice.shortcut}}</span>
                     </DropdownMenuItem>
