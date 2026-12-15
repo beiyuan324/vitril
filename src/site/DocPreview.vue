@@ -1,11 +1,18 @@
+<script lang="ts">
+import { defineAsyncComponent } from 'vue'
+// Hydrate the tabs with Docs. Only the live example and optional tempo
+// control need the component bundle; keep their loaders shared across panels.
+const content = () => import('./DocExampleContent')
+const DocExample = defineAsyncComponent(() => content().then(m => m.DocExample))
+const Switch = defineAsyncComponent(() => content().then(m => m.Switch))
+</script>
+
 <script setup lang="ts">
 import { shallowRef, useId } from 'vue'
 import { UI } from './ui'
 import DocCopyButton from './DocCopyButton.vue'
-import { Switch } from '../components/liquid-glass'
 defineProps<{slug:string;example:string;locale:'en'|'tr';code:string;showTempo?:boolean}>()
 const quick=defineModel<boolean>('quick',{default:false})
-import DocExample from './DocExample.vue'
 const tab=shallowRef<'preview'|'code'>('preview')
 const key=useId()
 function onKey(e:KeyboardEvent){

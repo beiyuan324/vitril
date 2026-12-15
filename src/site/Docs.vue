@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent, onScopeDispose, onServerPrefetch, shallowRef, watch } from 'vue'
+import { computed, onScopeDispose, onServerPrefetch, shallowRef, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import catalog from '../docs/data/catalog.json'
 import navigation from '../docs/data/navigation.json'
@@ -10,7 +10,7 @@ import DocCopyButton from './DocCopyButton.vue'
 import {vueExampleFor} from '../docs/vue-examples'
 import news from '../docs/data/component-news.json'
 import {setGlassTempo} from '../components/liquid-glass/engine'
-const Example = defineAsyncComponent(() => import('./DocPreview.vue'))
+import Example from './DocPreview.vue'
 const quick=shallowRef(false)
 watch(quick,on=>setGlassTempo(on?'quick':'default'))
 onScopeDispose(()=>setGlassTempo('default'))

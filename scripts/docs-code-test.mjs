@@ -27,7 +27,7 @@ try {
   const path=locale+'/docs/button'
   const [copyLabel,pageLabel,copied,failed]=locale?
    ['Kopyala','Sayfayı kopyala','Kopyalandı','Kopyalanamadı']:['Copy','Copy page','Copied','Copy failed']
-  // The shell is ready before its async DocPreview chunk hydrates. This
+  // The tabs are ready before the live examples have hydrated. This
   // offline fixture has no background network work after the lazy import.
   await page.goto(origin+path,{waitUntil:'networkidle'})
   const tablist=page.locator('#app[data-vue-ready=true] article [role=tablist]').first()
