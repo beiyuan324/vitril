@@ -13,20 +13,28 @@ export function daysIn(y:number,m:number){
 }
 
 import type {InjectionKey} from 'vue'
-type Tick=(seconds:number)=>boolean
+type Tick=(seconds:number,reduced:boolean)=>boolean
 export function makeReelClock(){
  const moving=new Map<object,Tick>()
  let raf=0, previous=0
+ // One live preference per reel, not a new MediaQueryList per column/frame.
+ // Don't create a browser object while rendering the component on the server.
+ let preference:MediaQueryList|undefined
+ function reducedMotion(){
+  return typeof matchMedia==='function' && (preference??=matchMedia('(prefers-reduced-motion: reduce)')).matches
+ }
  function work(now:number){
   raf=0
   const dt=Math.min(.05,Math.max(0,(now-previous)/1000))
   previous=now
+  const reduced=reducedMotion()
   for(const [key,tick] of moving){
-   if(!tick(dt)&&moving.get(key)===tick)moving.delete(key)
+   if(!tick(dt,reduced)&&moving.get(key)===tick)moving.delete(key)
   }
   if(moving.size&&!raf)raf=requestAnimationFrame(work)
  }
  return {
+  reducedMotion,
   run(key:object,tick:Tick){
    moving.set(key,tick)
    if(!raf){previous=performance.now();raf=requestAnimationFrame(work)}

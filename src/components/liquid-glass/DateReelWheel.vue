@@ -21,7 +21,6 @@ let drag:{id:number;y:number;origin:number;moved:number;trail:{y:number;t:number
 const inRange=(n:number)=>Math.max(0,Math.min(props.entries.length-1,n))
 const index=(n:number)=>props.loop?mod(n,Math.max(1,props.entries.length)):inRange(n)
 const bounded=(x:number)=>props.loop?x:x<0?-rubberBand(-x,R.stretch.limit,R.stretch.resistance):x>props.entries.length-1?props.entries.length-1+rubberBand(x-(props.entries.length-1),R.stretch.limit,R.stretch.resistance):x
-const motionOff=()=>typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches
 const reelHeight=2*R.radius*R.row
 
 function paint(){
@@ -53,9 +52,10 @@ function finish(){
   }
  }
 }
-function tick(dt:number){
+function tick(dt:number,reduced:boolean){
+ // Don't run out a decorative stagger after motion has been turned off.
+ if(reduced){body.x=goal;finish();paint();return false}
  if(delay>0){delay-=dt;return true}
- if(motionOff()){body.x=goal;finish();paint();return false}
  if(mode==='glide'){
   const left=(goal-body.x)*Math.exp(-rate*dt)
   body.x=goal-left;body.v=rate*left
@@ -76,7 +76,7 @@ function move(to:number,source:typeof mode,commit=false,wait=0){
  if(!props.entries.length)return
  if(commit)introDone.value=true
  goal=props.loop?to:inRange(to);mode=source;notify=commit;delay=wait
- if(motionOff()){clock.stop(token);finish();paint();return}
+ if(clock.reducedMotion()){clock.stop(token);finish();paint();return}
  moving.value=true
  clock.run(token,tick)
 }
@@ -87,7 +87,7 @@ function toAbsolute(n:number){
 }
 function intro(){
  introDone.value=true
- if(motionOff()){paint();return}
+ if(clock.reducedMotion()){paint();return}
  const n=props.entries.length,to=props.value
  let from=to-R.intro-props.order
  if(!props.loop&&from<0)from=(to+R.intro+props.order<n)?to+R.intro+props.order:to===0?Math.min(n-1,1):0
@@ -207,7 +207,7 @@ function scroll(e:WheelEvent){
  const to=wheelGoal+dy/R.wheel
  wheelGoal=props.loop?to:inRange(to)
  wheelIdle=0
- if(motionOff()){move(Math.round(wheelGoal),'spring',true);return}
+ if(clock.reducedMotion()){move(Math.round(wheelGoal),'spring',true);return}
  move(Math.round(wheelGoal),'wheel',true)
 }
 function key(e:KeyboardEvent){
