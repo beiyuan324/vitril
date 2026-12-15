@@ -163,8 +163,13 @@ export const GlassActionButton = defineComponent({
       }
     })
     watch(() => props.resetKey, () => { runId++; phase.value='idle'; didFail.value=false })
-    function run(host:HTMLButtonElement) {
-      if (phase.value!=='idle' || props.disabled) return
+    function run(event:MouseEvent) {
+      const host = event.currentTarget as HTMLButtonElement
+      if (phase.value!=='idle' || props.disabled) {
+        // aria-disabled keeps focus but does not protect newly edited fields.
+        if (host.type==='reset' && host.form) event.preventDefault()
+        return
+      }
       const id = ++runId
       const current = () => alive && id===runId
       changed.value=true; didFail.value=false; phase.value='pending'
@@ -212,7 +217,7 @@ export const GlassActionButton = defineComponent({
       aria-busy={state === 'pending'}
       aria-disabled={state !== 'idle' || undefined}
       disabled={disabled}
-      onClick={(event) => run(event.currentTarget as HTMLButtonElement)}
+      onClick={run}
       style={{ paddingRight: `${s.merged}px` }}
       class={`inline-flex shrink-0 cursor-pointer items-center rounded-full font-semibold whitespace-nowrap outline-none select-none focus-visible:ring-2 focus-visible:ring-[#3291FF] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-40 aria-disabled:cursor-default ${s.host} ${fallback[material]} ${className}`}
     >

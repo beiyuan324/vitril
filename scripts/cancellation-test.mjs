@@ -53,6 +53,34 @@ await checkComponentPage('scripts/fixtures/async-controls.mjs',async page=>{
  await settle()
  assert.equal((await trace()).turns,1,'An unmounted action must not turn the page')
 
+ // Native reset should clear the draft exactly once. The button stays
+ // focusable while pending and after success; neither may erase new edits.
+ await page.evaluate(()=>window.controls.showReset())
+ const draft=page.getByRole('textbox',{name:'Draft'})
+ const starts=(await trace()).starts.length
+ await draft.fill('Original edit')
+ await button.press('Space')
+ assert.equal(await draft.inputValue(),'Initial')
+ assert.equal((await trace()).resets,1)
+ await draft.fill('New edit')
+ for(const state of ['pending','success']){
+  assert.equal(await button.getAttribute('data-state'),state)
+  assert.equal(await button.getAttribute('aria-disabled'),'true')
+  await button.press('Enter')
+  await page.keyboard.press('Space')
+  assert.equal(await draft.inputValue(),'New edit',state+' must not reset the draft again')
+  assert.equal((await trace()).resets,1)
+  assert.equal((await trace()).starts.length,starts+1)
+  assert(await button.evaluate(el=>el===document.activeElement&&!el.disabled))
+  if(state==='pending')await settle()
+ }
+ await reset()
+ await button.press('Enter')
+ assert.equal(await draft.inputValue(),'Initial')
+ assert.equal((await trace()).resets,2)
+ await settle()
+ await page.evaluate(()=>window.controls.hide())
+
  const slide=page.getByRole('slider')
  const disable=value=>page.evaluate(v=>window.controls.disable(v),value)
  for(const label of ['Delegated','Plain']){
@@ -116,4 +144,4 @@ await checkComponentPage('scripts/fixtures/async-controls.mjs',async page=>{
  await page.clock.runFor(100)
  assert.equal((await trace()).confirmations,1,'After re-enabling the next action should work normally')
 })
-console.log('PASS: pending search edits, rejected/retried actions, reset and unmount, delegated clicks, capture loss, disabling mid-drag and mid-hold')
+console.log('PASS: pending search edits, rejected/retried actions, reset and unmount, protected form edits, delegated clicks, capture loss, disabling mid-drag and mid-hold')
