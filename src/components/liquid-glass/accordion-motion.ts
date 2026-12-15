@@ -361,7 +361,7 @@ export function bindTiles(root: HTMLElement, feel: () => { k: number; c: number 
     }
   }
 
-  /** One frame of the springs, `dt` seconds on: every tile is stepped and written, and its glass told. Returns whether any still moves. */
+  /** Step each spring, write changed tiles and follow displaced glass until all motion stops. */
   const frames = onFrames((dt) => {
     const { k, c } = feel()
     const hosts = hostsOf()
@@ -377,9 +377,12 @@ export function bindTiles(root: HTMLElement, feel: () => { k: number; c: number 
       // Open and at rest: the content keeps its own height from here (it may wrap, or grow).
       const settles = !height && tile.height.to > 0 && !tile.settled
       if (settles) tile.settled = true
-      write(host, tile)
-      // (A spring that came to rest on this frame no longer moves, and still changed its tile.)
-      if (settles || springs.some((s, i) => s.x !== was[i])) own.add(host)
+      // A displaced neighbor still needs follow(), not a scan of its panel
+      // and a rewrite of the same styles. Include the final settling frame.
+      if (settles || springs.some((s, i) => s.x !== was[i])) {
+        write(host, tile)
+        own.add(host)
+      }
       moving ||= height || edges
     }
     follow(hosts, own, placed)

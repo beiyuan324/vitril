@@ -17,7 +17,7 @@ window.panels={
  set:async change=>{Object.assign(s,change);await nextTick()},
  commit:async()=>{s.outer=pending;pending=undefined;await nextTick()},
 }
-createApp({setup:()=>()=>h('form',[
+const app=createApp({setup:()=>()=>h('form',[
  h('button',{type:'button'},'Before'),
  h('div',[h(Tabs,{
   'aria-label':'Period',options:entries(s.order,s.disabled,''),name:'period',orientation:s.axis,dir:s.rtl?'rtl':'ltr',
@@ -36,4 +36,6 @@ createApp({setup:()=>()=>h('form',[
    variant:'tiles',items:entries('pq','','Inner '),modelValue:s.inner,'onUpdate:modelValue':v=>s.inner=v,
   }):null,
  ]}),
-])}).mount('#fixture')
+])})
+app.mount('#fixture')
+window.panels.unmount=()=>app.unmount()

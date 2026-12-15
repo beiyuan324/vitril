@@ -48,6 +48,7 @@ try{
  await details.waitFor({state:'hidden'})
  assert.deepEqual(errors,[])
  const animated=await browser.newPage({viewport:{width:1000,height:1000},reducedMotion:'no-preference'})
+ animated.on('pageerror',e=>errors.push(e.message))
  await animated.route('**/*',r=>r.request().url().startsWith(url)?r.continue():r.abort())
  await animated.goto(url+'/docs/accordion')
  await animated.locator('#app[data-vue-ready="true"]').waitFor()
@@ -66,5 +67,33 @@ try{
  })
  assert.equal(geometry.motion,true)
  assert.ok(geometry.distinct>=2&&geometry.end>geometry.start,JSON.stringify(geometry))
+ // Leave through the actual SPA router while a tile is still growing.
+ const moving=animated.locator('[data-glass-accordion][data-variant=tiles]').first()
+ const title=moving.getByRole('button',{name:'Appearance',exact:true})
+ await title.scrollIntoViewIfNeeded()
+ const now=Date.now()
+ await animated.clock.install({time:new Date(now)})
+ await animated.clock.pauseAt(new Date(now+1000))
+ await moving.evaluate(el=>{
+  const host=el.querySelector('[data-glass-accordion-item=first]')
+  window.tileRoute={before:0,late:0}
+  host.addEventListener('glass-measure',()=>{
+   if(host.isConnected)window.tileRoute.before++
+   else window.tileRoute.late++
+  })
+ })
+ await title.press('Enter')
+ await animated.clock.runFor(80)
+ assert.ok(await moving.evaluate(el=>{
+  const h=el.querySelector('[data-glass-accordion-item=first] [data-glass-accordion-panel]')
+  return window.tileRoute.before>1&&parseFloat(h.style.height)>0&&h.offsetHeight<h.firstElementChild.offsetHeight
+ }),'Leave a partially open panel, not a settled one')
+ await animated.locator('footer a[href="/sponsors"]').evaluate(el=>el.click())
+ await animated.waitForURL('**/sponsors')
+ await moving.waitFor({state:'detached'})
+ await animated.clock.runFor(1100)
+ assert.equal(await animated.evaluate(()=>window.tileRoute.late),0)
+ assert.deepEqual(errors,[])
+ console.log('PASS: accordion route exit during a tile transition')
  console.log('PASS: accordion morph dimensions, tiles, keyboard navigation, persistent step focus, Escape and focus return, reduced motion')
 }finally{await browser?.close();server.kill()}
