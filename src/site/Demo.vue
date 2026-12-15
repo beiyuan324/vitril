@@ -24,7 +24,15 @@ const dark=computed(()=>theme.value==='dark')
 
 const changing=shallowRef(false), sweepControl=shallowRef<HTMLElement>(), opened=shallowRef(false)
 const toaster=createToaster()
-const latency=(ms=420)=>new Promise<void>(r=>setTimeout(r,ms))
+// Cancel page-owned demo work on navigation. Resolve interrupted actions
+// without letting a late success recreate a notification on a disposed page.
+let disposed=false
+const delays=new Map<ReturnType<typeof setTimeout>,(completed:boolean)=>void>()
+const latency=(ms=420)=>new Promise<boolean>(resolve=>{
+ if(disposed)return resolve(false)
+ const id=setTimeout(()=>{delays.delete(id);resolve(true)},ms)
+ delays.set(id,resolve)
+})
 const tabs=[{value:'day',label:'Day'},{value:'week',label:'Week'},{value:'month',label:'Month'}]
 const roles=[{value:'editor',label:'Editor'},{value:'admin',label:'Admin'},{value:'viewer',label:'Viewer'},{value:'archived',label:'Archived',disabled:true}]
 const examples=[
@@ -41,7 +49,7 @@ const layers=[
  {value:'people',label:'人物',items:[{value:'ada',label:'Ada Lovelace',keywords:['programming']},{value:'grace',label:'Grace Hopper',keywords:['compiler']}]},
  {value:'places',label:'地点',items:[{value:'tokyo',label:'Tokyo'},{value:'taipei',label:'Taipei'},{value:'london',label:'London'}]},
  {value:'projects',label:'项目',items:[{value:'atlas',label:'Atlas'},{value:'glacier',label:'Glacier'},{value:'studio',label:'Studio'}],search:async(q:string,signal:AbortSignal)=>{
-   await latency(250); if(signal.aborted)return [];return q.toLowerCase().startsWith('a')?[{value:'aurora',label:'Aurora · async result'}]:[]
+   if(!await latency(250)||signal.aborted)return [];return q.toLowerCase().startsWith('a')?[{value:'aurora',label:'Aurora · async result'}]:[]
  }},
 ]
 function say(text:string){message.value=text}
@@ -55,8 +63,16 @@ const options=computed<GlassMenuEntry[]>(()=>[
 ])
 function toggleTheme(){setTheme(dark.value?'light':'dark')}
 function toggleTempo(){quick.value=!quick.value;setGlassTempo(quick.value?'quick':'default')}
-async function publish(){await latency(600);say('Published');toaster.add({type:'success',title:'Published',description:'Async action completed.'})}
-async function send(){await latency(640);say('Slide confirmed');toaster.add({type:'success',title:'Message sent'})}
+async function publish(){
+ if(!await latency(600))return
+ say('Published')
+ toaster.add({type:'success',title:'Published',description:'Async action completed.'})
+}
+async function send(){
+ if(!await latency(640))return
+ say('Slide confirmed')
+ toaster.add({type:'success',title:'Message sent'})
+}
 function batch(){
  toaster.add({type:'default',title:'Background sync',description:'Drafts were synchronized.'})
  toaster.add({type:'error',title:'Upload needs attention',action:{label:'Retry',run:()=>toaster.add({type:'success',title:'Retry complete'})}})
@@ -64,7 +80,7 @@ function batch(){
 }
 async function doSweep(){
  const control=sweepControl.value?.querySelector('button')
- const change=async()=>{changing.value=!changing.value;await nextTick()}
+ const change=async()=>{if(disposed)return;changing.value=!changing.value;await nextTick()}
  if(!control||!sweepPage({ ...sweepFrom(control,'center'), colors:changing.value?['#1e5584','#11828a','#2aada3','#f9d395']:['#49378a','#9756a8','#e96c85','#f7b778'],work:latency(450),change}))await change()
 }
 function validate(event:Event){
@@ -80,7 +96,13 @@ onMounted(()=>{
  window.addEventListener('hashchange',syncChapter)
 })
 onUnmounted(()=>window.removeEventListener('hashchange',syncChapter))
-onScopeDispose(()=>{toaster.clear();setGlassTempo('default')})
+onScopeDispose(()=>{
+ disposed=true
+ for(const [id,resolve] of delays){clearTimeout(id);resolve(false)}
+ delays.clear()
+ toaster.clear()
+ setGlassTempo('default')
+})
 </script>
 <template>
  <main lang="zh-Hans" class="mx-auto max-w-[1220px] border-x border-border">
@@ -108,7 +130,7 @@ onScopeDispose(()=>{toaster.clear();setGlassTempo('default')})
      <GlassCard class="demo-cell">
       <h3>按钮、异步动作和工具栏</h3>
       <div class="mt-4 flex flex-wrap items-center gap-3">
-       <GlassButton :action="async()=>{await latency();saved=!saved}">{{saved?'Saved':'Save'}}</GlassButton>
+       <GlassButton :action="async()=>{if(await latency())saved=!saved}">{{saved?'Saved':'Save'}}</GlassButton>
        <GlassActionButton label="Publish" pending-label="Publishing…" success-label="Published" :on-action="publish" :reset-after="2400" />
        <GlassBadge text="New" />
       </div>
