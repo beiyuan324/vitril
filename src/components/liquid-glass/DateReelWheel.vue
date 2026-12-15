@@ -116,12 +116,23 @@ watch(()=>props.entries,(next,prev)=>{
  if(!drag){goal=body.x=toAbsolute(props.value);body.v=0}
  paint()
 },{flush:'post'})
+watch(()=>props.disabled||props.readOnly,blocked=>{
+ if(!blocked)return
+ const id=drag?.id
+ drag=undefined;pressed.value=false;keys=''
+ clock.stop(token)
+ moving.value=notify=false
+ mode='set';delay=0
+ goal=body.x=props.value;body.v=0
+ if(id!==undefined&&root.value?.hasPointerCapture(id))root.value.releasePointerCapture(id)
+ paint()
+},{flush:'post'})
 onScopeDispose(()=>{clock.stop(token);visibilityObserver?.disconnect()})
 function down(e:PointerEvent){
  if(e.button!==0||props.disabled||drag)return
  const el=e.currentTarget as HTMLElement
  e.preventDefault()
- pressed.value=true;el.focus({preventScroll:true})
+ keys='';pressed.value=true;el.focus({preventScroll:true})
  if(props.readOnly)return
  introDone.value=true;moving.value=true
  clock.stop(token);body.v=0
@@ -138,7 +149,7 @@ function dragMove(e:PointerEvent){
 function up(e:PointerEvent){
  if(!drag||drag.id!==e.pointerId)return
  const d=drag;drag=undefined
- if(e.type==='pointercancel'){move(toAbsolute(props.value),'set');return}
+ if(e.type!=='pointerup'){move(toAbsolute(props.value),'set');return}
  if(d.moved<4){
   const box=(e.currentTarget as HTMLElement).getBoundingClientRect()
   const y=Math.max(-1,Math.min(1,(e.clientY-(box.top+box.height/2))/(R.radius*R.row)))
@@ -160,6 +171,7 @@ function up(e:PointerEvent){
 function scroll(e:WheelEvent){
  if(props.disabled||props.readOnly)return
  e.preventDefault()
+ keys=''
  const dy=e.deltaMode===1?e.deltaY*16:e.deltaMode===2?e.deltaY*reelHeight:e.deltaY
  if(mode!=='wheel'||wheelIdle>.15)wheelGoal=body.x
  const to=wheelGoal+dy/R.wheel
@@ -170,20 +182,31 @@ function scroll(e:WheelEvent){
 }
 function key(e:KeyboardEvent){
  if(e.key!=='Shift')pressed.value=false
- if(props.disabled||props.readOnly)return
+ if(props.disabled||props.readOnly||e.isComposing||e.metaKey||e.ctrlKey||e.altKey)return
  if(['ArrowUp','ArrowDown','PageUp','PageDown','Home','End'].includes(e.key)){
   e.preventDefault()
+  keys=''
   const by=e.key==='PageUp'||e.key==='PageDown'?(props.minuteStep>1?3:5):1
   const n=e.key==='Home'?toAbsolute(0):e.key==='End'?toAbsolute(props.entries.length-1):goal+(e.key==='ArrowUp'||e.key==='PageUp'?by:-by)
   move(Math.round(n),'spring',true);return
  }
  if(!/^[\p{L}\d]$/u.test(e.key))return
- const now=performance.now()
- keys=(now-keyTime<700?keys:'')+e.key.toLocaleLowerCase();keyTime=now
- const i=props.entries.findIndex(label=>label.toLocaleLowerCase().startsWith(keys))
+ const now=performance.now(), numeric=/^\d$/.test(e.key)
+ if(now-keyTime>=700||numeric!==/^\d/.test(keys)||numeric&&keys.length>=(props.year?4:2))keys=''
+ keys+=e.key.toLocaleLowerCase();keyTime=now
+ let i=-1
+ if(numeric&&props.values&&(props.loop||props.year)){
+  // Interpret the segment's number, not a locale-dependent display prefix:
+  // "02" is February and "37" with a five-minute step is 35.
+  if(props.year&&keys.length<4){e.preventDefault();return}
+  const value=Number(keys)
+  if(props.minuteStep>1){
+   if(value<60)i=index(Math.round(value/props.minuteStep))
+  }else i=props.values.indexOf(value)
+ }else i=props.entries.findIndex(label=>label.toLocaleLowerCase().startsWith(keys))
  if(i>=0){e.preventDefault();move(toAbsolute(i),'spring',true)}
 }
-const minWidth=computed(()=>Math.max(2,...props.entries.map(x=>x.length))+'ch')
+const minWidth=computed(()=>props.year?'4ch':Math.max(2,...props.entries.map(x=>x.length))+'ch')
 const visibleStyle=computed(()=>({opacity:introDone.value?1:0,transition:`opacity ${R.reveal.duration}s ${R.reveal.ease} ${props.order*R.stagger}s`}))
 const cellStyle={height:R.row+'px',marginTop:-R.row/2+'px',lineHeight:R.row+'px',opacity:0}
 </script>
@@ -192,7 +215,7 @@ const cellStyle={height:R.row+'px',marginTop:-R.row/2+'px',lineHeight:R.row+'px'
   :aria-disabled="disabled||undefined" :aria-readonly="readOnly||undefined" :tabindex="disabled?-1:0" :data-pressed="pressed?'':undefined"
   class="relative cursor-grab touch-none rounded-xl px-2 text-lg tabular-nums outline-none select-none focus-visible:not-data-pressed:ring-2 focus-visible:not-data-pressed:ring-[#3291FF]"
   :class="inView && moving && 'motion-safe:[&>span>span]:will-change-transform'"
-  :style="{minWidth:'calc('+minWidth+' + 1rem)',height:reelHeight+'px'}" @pointerdown="down" @pointermove="dragMove" @pointerup="up" @pointercancel="up" @wheel="scroll" @keydown="key" @blur="pressed=false">
+  :style="{minWidth:'calc('+minWidth+' + 1rem)',height:reelHeight+'px'}" @pointerdown="down" @pointermove="dragMove" @pointerup="up" @pointercancel="up" @lostpointercapture="up" @wheel="scroll" @keydown="key" @blur="pressed=false;keys=''">
   <span ref="drum" aria-hidden="true" class="pointer-events-none absolute inset-x-2 inset-y-0 z-0 text-neutral-500 dark:text-neutral-400 motion-reduce:transition-none" :style="visibleStyle">
    <span v-for="i in 11" :key="i" class="absolute inset-x-0 top-1/2 whitespace-nowrap text-center" :style="cellStyle"/>
   </span>

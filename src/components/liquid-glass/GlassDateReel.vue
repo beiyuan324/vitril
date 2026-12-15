@@ -36,6 +36,12 @@ const state=computed(()=>decode(model.value??props.defaultValue))
 const range=(n:number,from=0)=>Array.from({length:Math.max(0,n)},(_,i)=>i+from)
 const lo=computed(()=>props.min&&props.mode!=='time'?decode(props.min).year:now.year-100)
 const hi=computed(()=>props.max&&props.mode!=='time'?decode(props.max).year:now.year+20)
+// The numeric ISO range can exceed a thousand years. Build its labels
+// only when the limits change, not on every tick of another wheel.
+const years=computed(()=>{
+ const values=range(hi.value-lo.value+1,lo.value)
+ return {values,entries:values.map(String)}
+})
 type Reel={id:keyof Parts|'ampm';label:string;entries:string[];values:number[];index:number;loop:boolean}
 const reels=computed<Reel[]>(()=>{
  const a=state.value, L=locale.value
@@ -44,7 +50,7 @@ const reels=computed<Reel[]>(()=>{
  const date:Reel[]=[
    {id:'month',label:'Month',entries:months,values:range(12,1),index:a.month-1,loop:true},
    {id:'day',label:'Day',entries:range(daysIn(a.year,a.month),1).map(String),values:range(daysIn(a.year,a.month),1),index:a.day-1,loop:true},
-   {id:'year',label:'Year',entries:range(Math.min(1000,hi.value-lo.value+1),lo.value).map(String),values:range(Math.min(1000,hi.value-lo.value+1),lo.value),index:a.year-lo.value,loop:false},
+   {id:'year',label:'Year',...years.value,index:Math.min(a.year-lo.value,years.value.values.length-1),loop:false},
  ]
  const order=new Intl.DateTimeFormat(L,{year:'numeric',month:'short',day:'numeric'}).formatToParts(seed).map(p=>p.type)
  date.sort((a,b)=>order.indexOf(a.id as Intl.DateTimeFormatPartTypes)-order.indexOf(b.id as Intl.DateTimeFormatPartTypes))
@@ -57,6 +63,7 @@ const reels=computed<Reel[]>(()=>{
  return props.mode==='date'?date:props.mode==='time'?time:[...date,...time]
 })
 function change(id:Reel['id'],index:number){
+ if(props.disabled||props.readOnly)return
  const a={...state.value}
  switch(id){
   case 'year':a.year=lo.value+index;break
