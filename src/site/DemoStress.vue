@@ -11,12 +11,23 @@ const stickyTabs=shallowRef<HTMLElement>()
 const visible=shallowRef(false)
 const cards=computed(()=>Array.from({length:dense.value?30:8},(_,i)=>i+1))
 let observer:IntersectionObserver|undefined
+let inViewport=false
+function syncVisibility(){visible.value=inViewport&&!document.hidden}
 onMounted(()=>{
  if(!animatedRegion.value)return
- observer=new IntersectionObserver(([entry])=>visible.value=entry.isIntersecting)
+ // A background tab can keep the same intersection while its timeline advances.
+ observer=new IntersectionObserver(([entry])=>{
+  inViewport=entry.isIntersecting
+  syncVisibility()
+ })
  observer.observe(animatedRegion.value)
+ document.addEventListener('visibilitychange',syncVisibility)
 })
-onScopeDispose(()=>observer?.disconnect())
+onScopeDispose(()=>{
+ if(!observer)return
+ observer.disconnect()
+ document.removeEventListener('visibilitychange',syncVisibility)
+})
 function revealFocusedCard(event:FocusEvent) {
  const button=event.target
  const scroller=event.currentTarget

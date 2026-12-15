@@ -66,6 +66,27 @@ try {
    await hide()
    await reveal()
   }
+  // Playwright keeps headless pages visible when changing tabs. Simulate
+  // only the document signal here; the real viewport intersection is unchanged.
+  const setHidden = hidden => page.evaluate(hidden => {
+   if (hidden) {
+    Object.defineProperty(document, 'hidden', { value: true, configurable: true })
+    Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true })
+   } else {
+    delete document.hidden
+    delete document.visibilityState
+   }
+   document.dispatchEvent(new Event('visibilitychange'))
+  }, hidden)
+  await setHidden(true)
+  await active(false)
+  await setHidden(false)
+  await active(true)
+  await hide()
+  await setHidden(true)
+  await setHidden(false)
+  await active(false)
+  await reveal()
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await active(false)
   await page.emulateMedia({ reducedMotion: 'no-preference' })
@@ -106,7 +127,7 @@ try {
   await page.close()
  }
  assert.equal(await fingerprintBuild('dist'), build)
- console.log('PASS: stress tile reuse, motion toggle, offscreen and reduced-motion suspension, route teardown.')
+ console.log('PASS: stress tile reuse, motion toggle, document/viewport visibility and reduced-motion suspension, route teardown.')
 } finally {
  await browser?.close()
  await server.close()
