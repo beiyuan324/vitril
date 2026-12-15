@@ -18,6 +18,14 @@ const docs=()=>locale.value==='tr'?'/tr/docs':'/docs'
 const path=(p='')=>(locale.value==='tr'?'/tr':'')+(p||'/')
 const start=computed(()=>navigation.filter(x=>x.group==='start'))
 const drawer=shallowRef(false)
+// The focus trap wraps with preventScroll. Keep both ends of a short
+// drawer in view without moving the document or changing the tab order.
+function showDrawerFocus(e:FocusEvent){
+ const item=e.target
+ if(item instanceof HTMLElement&&item!==e.currentTarget&&item.matches(':focus-visible')){
+  item.scrollIntoView({block:'nearest',inline:'nearest'})
+ }
+}
 function rememberLocale(){try{localStorage.setItem(LOCALE_KEY,locale.value==='tr'?'en':'tr')}catch{}}
 function theme(e:MouseEvent){if(e.currentTarget instanceof Element)turnTheme(scheme.value==='light'?'dark':'light',e.currentTarget)}
 const link='inline-flex items-center justify-center gap-1 rounded-full px-3 py-2 text-ui font-medium text-muted-foreground outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-[#3291ff]'
@@ -70,7 +78,7 @@ const small='grid size-9 shrink-0 place-items-center rounded-lg leading-none tex
      <DialogTrigger :class="[small,'lg:hidden']" :aria-label="t.nav.menu">☰</DialogTrigger>
      <DialogPortal>
       <DialogOverlay class="fixed inset-0 z-50 bg-black/35"/>
-      <DialogContent class="site-frame fixed inset-y-0 right-0 z-[60] w-[min(20rem,100vw)] overflow-y-auto border-l border-rail bg-background p-5">
+      <DialogContent class="site-frame fixed inset-y-0 right-0 z-[60] w-[min(20rem,100vw)] overflow-y-auto overscroll-contain scroll-py-2 border-l border-rail bg-background p-5" @focusin="showDrawerFocus">
        <div class="flex items-center justify-between"><DialogTitle class="font-display text-xl">Liquid Glass UI</DialogTitle><DialogClose :class="small" :aria-label="t.nav.close">×</DialogClose></div>
        <nav class="mt-4 grid gap-2"><RouterLink v-for="item in start" :key="item.slug" :to="docs()+(item.slug==='introduction'?'':'/'+item.slug)" :class="link" @click="drawer=false">{{item.title[locale]}}</RouterLink>
         <RouterLink :to="docs()" :class="link" @click="drawer=false">{{t.nav.allComponents}}</RouterLink>
