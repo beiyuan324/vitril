@@ -241,6 +241,25 @@ onScopeDispose(()=>{
   z-index:39;
  }
 }
+/* At enlarged type a compact tile can outgrow a short screen. Keep the
+   controls visible: reserve the two 16px insets, 26px of tile chrome, the
+   8px row gap and one line for the buttons. Only the copy needs to scroll. */
+@media(width < 20rem) and (height < 12rem){
+ :global(#app:has(#layers) + #liquid-glass-overlays > aside:not([data-listed]) .liquid-toast-head[inert]){
+  display:none;
+ }
+ :global(#app:has(#layers) + #liquid-glass-overlays > aside:not([data-listed]) [data-front] .liquid-toast-content > div){
+  max-height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - env(keyboard-inset-height,0px) - 66px - 1lh);
+  overflow-y:auto;
+  touch-action:pan-y;
+  overscroll-behavior:contain;
+ }
+ /* Keep the scrollport under the finger until the browser commits to
+    vertical scrolling. The marker excludes mouse and horizontal drags. */
+ :global(#app:has(#layers) + #liquid-glass-overlays > aside:not([data-listed]) [data-front][data-toast-drag-y]){
+  transform:none!important;
+ }
+}
 @media(max-height:10rem){
  main>nav{position:relative}
  main>div>section[id]{scroll-margin-top:0}
