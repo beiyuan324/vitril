@@ -83,8 +83,6 @@ const volume = ref(40)
 
 </details>
 
-## 謝辞とライセンス
+---
 
-Vitril は Bilal Abdullah Gürşen 氏の [Liquid Glass UI](https://github.com/bilalgursen/liquid-glass)（コミット `ce60ac1`）をベースにしています。[MIT ライセンス](LICENSE)と[フォントに関する表記](THIRD_PARTY_NOTICES.txt)を参照してください。
-
-[GlassCounter](src/components/liquid-glass/GlassCounter.ts) のアニメーションは [Transitions.dev](https://github.com/Jakubantalik/transitions.dev/blob/main/LICENSE) の実装をもとにしています。このコードをコンポーネントライブラリの一部として再配布できるかどうかは、まだ確認できていません。
+[MIT ライセンス](LICENSE) · [サードパーティに関する表記](THIRD_PARTY_NOTICES.txt)

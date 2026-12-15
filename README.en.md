@@ -77,8 +77,6 @@ See [performance measurements](PERFORMANCE.md) and [Android testing](ANDROID-TES
 
 </details>
 
-## Credits and license
+---
 
-Vitril is based on [Liquid Glass UI by Bilal Abdullah Gürşen](https://github.com/bilalgursen/liquid-glass) at commit `ce60ac1`. See the [MIT license](LICENSE) and [font notices](THIRD_PARTY_NOTICES.txt).
-
-[GlassCounter](src/components/liquid-glass/GlassCounter.ts) adapts an animation from [Transitions.dev](https://github.com/Jakubantalik/transitions.dev/blob/main/LICENSE). Permission to redistribute that code in a component library has not been verified.
+[MIT license](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.txt)
