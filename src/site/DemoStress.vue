@@ -47,7 +47,7 @@ function revealFocusedCard(event:FocusEvent) {
 <template>
  <section id="stress" class="scroll-mt-20">
   <h2 class="mb-4 text-[1.3rem] font-semibold leading-tight tracking-tight">04 / 渲染压力场景</h2>
-  <div class="relative overflow-hidden rounded-[26px] border border-border p-4 sm:p-6" data-showcase-scene data-performance-tier="lightweight">
+  <div class="site-frame relative overflow-hidden rounded-[26px] border border-border p-4 sm:p-6" data-showcase-scene data-performance-tier="lightweight">
    <div class="relative isolate mb-5 flex flex-wrap items-center justify-between gap-3">
     <div ref="animatedRegion" class="aurora-clip pointer-events-none absolute inset-0 -z-10 overflow-hidden" aria-hidden="true">
      <div class="aurora-ribbon absolute inset-y-0 left-0 w-[min(55%,17rem)]" :class="motion && visible && 'aurora-run'"/>
@@ -61,7 +61,8 @@ function revealFocusedCard(event:FocusEvent) {
      <div ref="stickyTabs" data-stress-tabs-bar class="sticky top-0 z-10 mb-3 rounded-[20px] border border-border bg-background p-3">
       <DemoStressTabs />
      </div>
-     <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+     <!-- At larger font settings two columns would clip the buttons, even with no page overflow. -->
+     <div class="grid grid-cols-1 gap-3 min-[20rem]:grid-cols-2 sm:grid-cols-3 lg:grid-cols-4">
       <!-- Tiles depend only on their number, not ribbon visibility or motion. -->
       <GlassCard v-for="n in cards" :key="n" v-memo="[n]" :data-scene-card="n" :render-glass="false" :shadow="false" :tint="1" class="stress-tile min-h-28 rounded-[20px] border border-border p-3">
        <p class="font-mono text-caption opacity-70">LAYER / {{String(n).padStart(2,'0')}}</p>
@@ -80,7 +81,7 @@ function revealFocusedCard(event:FocusEvent) {
    corner. Split the original 12px gap so tile positions and travel stay put. */
 .stress-frame {
  --rim:7px;
- --gap:max(0px,.75rem - var(--rim));
+ --gap:max(0px,3 * var(--spacing) - var(--rim));
  padding:var(--rim);
 }
 /* Keep fractional hit testing in the static top gutter off the moving cards.
@@ -92,7 +93,7 @@ function revealFocusedCard(event:FocusEvent) {
  height:var(--rim);
 }
 .stress-scroller {
- max-height:calc(28rem - 2 * (1px + var(--rim)));
+ max-height:calc(min(28rem,448px) - 2 * (1px + var(--rim)));
  padding:0 var(--gap) var(--gap);
 }
 .stress-scroller > [data-stress-tabs-bar]{margin-top:var(--gap)}

@@ -1,0 +1,79 @@
+// Real default-font changes, not a page transform. Pass --offline after build:demo
+// to check the same scene with no network and the system font fallback.
+import assert from 'node:assert/strict'
+import {pathToFileURL} from 'node:url'
+import {preview} from 'vite'
+import {chromium} from 'playwright'
+import packaged from '@sparticuz/chromium'
+import {offlineOutput} from './offline-output.mjs'
+
+const offline=process.argv.includes('--offline')
+const server=offline?null:await preview({configFile:false,build:{outDir:process.argv[2]??'dist'},preview:{host:'127.0.0.1',port:0}})
+const origin=offline?null:'http://127.0.0.1:'+server.httpServer.address().port
+
+// The document can fit perfectly even if a paint-contained tile cuts off its controls.
+function clipped(root,pairs){
+ const errors=[]
+ for(const [child,container] of pairs){
+  for(const el of root.querySelectorAll(child)){
+   const parent=el.closest(container).getBoundingClientRect(),range=document.createRange()
+   range.selectNodeContents(el)
+   const bounds=[range.getBoundingClientRect(),el.getBoundingClientRect()]
+   if(bounds.some(r=>!r.width||!r.height||Math.max(parent.left-r.left,parent.top-r.top,r.right-parent.right,r.bottom-parent.bottom)>1))
+    errors.push(el.textContent)
+  }
+ }
+ return errors
+}
+async function scene(page,id,size){
+ const list=page.getByRole('region',{name:'渲染压力滚动区'})
+ await page.getByRole('button',{name:'密度：8'}).press('Enter')
+ const last=list.getByRole('button',{name:'Layer 30',exact:true})
+ await last.waitFor()
+ await list.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}))
+ await list.getByRole('radio',{name:'Week'}).press('End')
+ await list.getByRole('radio',{name:'Month',checked:true}).waitFor()
+ assert.equal(await list.locator('[data-scene-card]').count(),30)
+ assert.equal(await list.evaluate(el=>el.scrollWidth-el.clientWidth),0,id+' horizontal overflow')
+ assert.deepEqual(await list.evaluate(clipped,[['[role=radio]','[data-stress-tabs-bar]'],['[data-scene-card] p,[data-scene-card] button','[data-scene-card]']]),[],id+' clipped controls')
+ const cols=await list.locator('[data-scene-card="1"]').evaluate(el=>getComputedStyle(el.parentElement).gridTemplateColumns.split(' ').length)
+ assert.equal(cols,size===16?2:1,id+' card columns')
+ await page.keyboard.press('Tab')
+ await list.getByRole('button',{name:'Layer 1',exact:true}).and(page.locator(':focus-visible')).waitFor()
+ await last.focus()
+ await page.keyboard.press('Shift+Tab')
+ await list.getByRole('button',{name:'Layer 29'}).and(page.locator(':focus-visible')).waitFor()
+ await page.keyboard.press('Enter')
+ await page.locator('footer output').getByText('Layer 29',{exact:true}).waitFor()
+ await page.keyboard.press('Tab')
+ await page.waitForFunction(()=>{
+  const el=document.activeElement,r=el.getBoundingClientRect()
+  return el.textContent==='Layer 30'&&[r.left+6,(r.left+r.right)/2,r.right-6].every(x=>el.contains(document.elementFromPoint(x,(r.top+r.bottom)/2)))
+ })
+ await last.click()
+ await page.locator('footer output').getByText('Layer 30',{exact:true}).waitFor()
+}
+let browser
+try{
+ browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH??await packaged.executablePath(),args:packaged.args})
+ const errors=[]
+ for(const [width,size,colorScheme] of [[320,16,'light'],[320,32,'dark'],[393,32,'light']]){
+  const id=[width,size,colorScheme].join('/')
+  const page=await browser.newPage({colorScheme,viewport:{width,height:812},reducedMotion:'no-preference'})
+  page.setDefaultTimeout(5000)
+  page.on('pageerror',e=>errors.push(e.message))
+  const cdp=await page.context().newCDPSession(page)
+  await cdp.send('Page.setFontSizes',{fontSizes:{standard:size,fixed:size*13/16}})
+  if(offline)await page.context().setOffline(true)
+  else await page.route('**/*',r=>r.request().url().startsWith(origin+'/')?r.continue():r.abort())
+  await page.goto(offline?pathToFileURL(offlineOutput).href:origin+'/demo',{waitUntil:offline?'domcontentloaded':'networkidle'})
+  await page.locator('#stress [data-scene-card]').first().waitFor()
+  await page.evaluate(()=>document.fonts.ready.then(()=>null))
+  assert.deepEqual(await page.evaluate(()=>[document.documentElement.dataset.theme,document.documentElement.scrollWidth,getComputedStyle(document.documentElement).fontSize]),[colorScheme,width,size+'px'])
+  await page.emulateMedia({reducedMotion:'reduce'})
+  await scene(page,id,size)
+  await page.close()
+ }
+ assert.deepEqual(errors,[])
+ console.log('PASS:',offline?'offline':'web','30 cards, enlarged type, live reduced motion, keyboard and pointer targets')
+}finally{await browser?.close();await server?.close()}
