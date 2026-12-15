@@ -1,6 +1,6 @@
-# Liquid Glass UI · Vue 3
+# Vitril
 
-A Vue 3 implementation based on [bilalgursen/liquid-glass](https://github.com/bilalgursen/liquid-glass) at commit `ce60ac1`, with the original MIT license and source attribution. The original React checkout was left intact. There is no React runtime in the Vue application.
+Vitril is a Vue 3 component library based on [bilalgursen/liquid-glass](https://github.com/bilalgursen/liquid-glass) at commit `ce60ac1`, with the original MIT license and source attribution. The original React checkout was left intact. There is no React runtime in the Vue application.
 
 ## Run locally
 
@@ -22,7 +22,7 @@ npm run build:demo
 npm run perf
 ```
 
-`build:demo` writes a self-contained HTML file next to the project. Open it in a browser; it needs no server or package installation. The production web build is in `dist/`; deploy behind an SPA fallback for deep links. All 58 English and Turkish production routes have prerendered HTML, including documentation, changelog, sponsors and 404.
+`build:demo` writes a self-contained `Vitril-Demo.html` file next to the project. Open it in a browser; it needs no server or package installation. The production web build is in `dist/`; deploy behind an SPA fallback for deep links. All 58 English and Turkish production routes have prerendered HTML, including documentation, changelog, sponsors and 404.
 
 ## What it includes
 

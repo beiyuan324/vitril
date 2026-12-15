@@ -7,7 +7,7 @@ import { turnTheme,useTheme,warmTheme } from './theme'
 import { LOCALE_KEY, REPO_URL } from './i18n'
 import Rivets from './Rivets.vue'
 import { UI } from './ui'
-import { LOGO_MARK, LOGO_NAME } from './wordmark'
+import { LOGO_MARK } from './wordmark'
 import VERSION from '../docs/data/version.json'
 import navigation from '../docs/data/navigation.json'
 defineProps<{home?:boolean}>()
@@ -37,9 +37,12 @@ const small='grid size-9 shrink-0 place-items-center rounded-lg leading-none tex
  <header :class="[route.name==='demo'?'relative':'sticky top-0','site-frame z-40 h-16 border-b border-rail bg-background']">
   <div class="relative mx-auto flex h-full site-rails max-w-[1320px] items-center justify-between gap-2 border-x border-rail px-3 sm:px-5">
    <Rivets :at="['bl','br']"/>
-   <div class="relative flex h-11 shrink-0 items-center">
-    <RouterLink :to="path()" aria-label="Liquid Glass UI"><svg viewBox="0 -3 505 350" fill="currentColor" aria-hidden="true" class="h-10 w-auto"><path v-for="d in LOGO_NAME" :key="d" :d="d"/><path v-for="d in LOGO_MARK" :key="d" :d="d" fill-rule="evenodd" clip-rule="evenodd"/></svg></RouterLink>
-    <RouterLink :to="path('/changelog')" class="absolute bottom-0 left-[30px] whitespace-nowrap text-[.625rem] leading-none text-faint hover:text-foreground">v{{VERSION}} Beta</RouterLink>
+   <div class="flex shrink-0 flex-col items-start">
+    <RouterLink :to="path()" aria-label="Vitril" class="inline-flex items-center gap-1 font-display text-[26px] leading-none tracking-[-.035em]">
+     <svg viewBox="-78.01 -13.87 374.57 374.57" fill="currentColor" aria-hidden="true" class="size-7"><path v-for="d in LOGO_MARK" :key="d" :d="d" fill-rule="evenodd" clip-rule="evenodd"/></svg>
+     Vitril
+    </RouterLink>
+    <RouterLink :to="path('/changelog')" class="ml-8 whitespace-nowrap text-[.625rem] leading-none text-faint hover:text-foreground">v{{VERSION}} Beta</RouterLink>
    </div>
    <NavigationMenuRoot class="absolute left-1/2 hidden -translate-x-1/2 items-center rounded-full border border-border bg-background/70 px-1 py-0.5 shadow-sm lg:flex" aria-label="Main navigation">
     <NavigationMenuList class="flex items-center gap-1">
@@ -79,7 +82,7 @@ const small='grid size-9 shrink-0 place-items-center rounded-lg leading-none tex
      <DialogPortal>
       <DialogOverlay class="fixed inset-0 z-50 bg-black/35"/>
       <DialogContent class="site-frame fixed inset-y-0 right-0 z-[60] w-[min(20rem,100vw)] overflow-y-auto overscroll-contain scroll-py-2 border-l border-rail bg-background p-5" @focusin="showDrawerFocus">
-       <div class="flex items-center justify-between"><DialogTitle class="font-display text-xl">Liquid Glass UI</DialogTitle><DialogClose :class="small" :aria-label="t.nav.close">×</DialogClose></div>
+       <div class="flex items-center justify-between"><DialogTitle class="font-display text-xl">Vitril</DialogTitle><DialogClose :class="small" :aria-label="t.nav.close">×</DialogClose></div>
        <nav class="mt-4 grid gap-2"><RouterLink v-for="item in start" :key="item.slug" :to="docs()+(item.slug==='introduction'?'':'/'+item.slug)" :class="link" @click="drawer=false">{{item.title[locale]}}</RouterLink>
         <RouterLink :to="docs()" :class="link" @click="drawer=false">{{t.nav.allComponents}}</RouterLink>
         <RouterLink to="/demo" :class="link" @click="drawer=false">Demo</RouterLink>

@@ -17,7 +17,7 @@ function syncChapter(){
  section.value=nav.some(([chapter])=>chapter===id)?id:'core'
 }
 const saved=shallowRef(false), brightness=shallowRef(46), online=shallowRef(true), alerts=shallowRef(true)
-const view=shallowRef('week'), role=shallowRef<string|null>('editor'), title=shallowRef('Liquid Glass'), invalid=shallowRef(false)
+const view=shallowRef('week'), role=shallowRef<string|null>('editor'), title=shallowRef('Vitril'), invalid=shallowRef(false)
 const date=shallowRef('2026-12-14T09:30'), slide=shallowRef(0), accordion=shallowRef<string>()
 const message=shallowRef('就绪'), motion=shallowRef(true), quick=shallowRef(false)
 const [theme,setTheme]=useTheme()
@@ -117,9 +117,9 @@ onScopeDispose(()=>{
   <header class="relative overflow-hidden border-b border-border px-5 pb-12 pt-16 sm:px-12 sm:pb-16">
    <div class="pointer-events-none absolute inset-0 opacity-35 dark:opacity-25" :class="changing?'aurora-alt':'aurora'" aria-hidden="true"/>
    <div class="relative">
-    <p class="font-mono text-caption tracking-[.2em] text-neutral-600 dark:text-neutral-300">LIQUID GLASS / VUE</p>
+    <p class="font-mono text-caption tracking-[.2em] text-neutral-600 dark:text-neutral-300">Vitril</p>
     <h1 class="mt-4 font-display text-[clamp(2.8rem,8vw,6rem)] leading-none">液态玻璃实验台</h1>
-    <p class="mt-4 max-w-[56ch] text-lead text-neutral-600 dark:text-neutral-300">同一套组件，从单个按钮到多层弹窗、连续滚动、动态背景和高密度画布。</p>
+    <p class="mt-4 max-w-[56ch] text-lead text-neutral-600 dark:text-neutral-300">同一套 Vue 组件，从单个按钮到多层弹窗、连续滚动、动态背景和高密度画布。</p>
     <div class="mt-7 flex flex-wrap items-center gap-2">
       <GlassButton size="sm" @click="toggleTheme">{{dark?'切换浅色':'切换深色'}}</GlassButton>
       <GlassButton size="sm" :aria-pressed="motion" @click="motion=!motion">背景动画：{{motion?'开':'关'}}</GlassButton>

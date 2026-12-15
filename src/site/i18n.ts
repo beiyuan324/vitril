@@ -1,7 +1,7 @@
 // Locales and URLs. English lives at the root (/docs/…), Turkish under /tr (/tr/docs/…).
 // Plain TS (no React): also imported by vite.config.ts to list the pages to prerender.
 export const SITE_ORIGIN = 'https://liquidglass.onemorethink.dev'
-export const REPO_URL = 'https://github.com/bilalgursen/liquid-glass'
+export const REPO_URL = 'https://github.com/beiyuan324/vitril'
 /** The shadcn CLI every install command runs, pinned: `@latest` would run a CLI no one has reviewed. Bump it by hand. */
 export const SHADCN_VERSION = '4.24.1'
 

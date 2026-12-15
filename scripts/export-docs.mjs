@@ -8,7 +8,7 @@ const changes=JSON.parse(readFileSync('src/docs/data/releases.json','utf8'))
 const fence=String.fromCharCode(96).repeat(3)
 const vueSample=(slug,variant,source)=>fence+'vue\n'+(source&&variant?.endsWith('.vue')?source:vueExampleFor(slug,variant))+'\n'+fence
 const et=(s)=>String(s??'').replace(/\|/g,'\\|').replace(/\r?\n/g,' ')
-const langTitle={en:'Liquid Glass UI · Vue',tr:'Liquid Glass UI · Vue'}
+const langTitle={en:'Vitril',tr:'Vitril'}
 const localNotes={
  en:'Vue 3 files; MIT. Upstream terminology and descriptions are preserved for context. The Vue examples below show the Vue API. The upstream React registry and this local Vue registry are different.',
  tr:'Vue 3 dosyaları; MIT lisansı. Açıklamalar özgün projeyi temel alır. Aşağıdaki Vue örnekleri Vue API biçimini gösterir. Özgün React kaydı bu yerel Vue kaydından ayrıdır.',
