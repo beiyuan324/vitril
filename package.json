@@ -24,7 +24,7 @@
     "test:static": "node scripts/check-static.mjs",
     "test:touch": "node scripts/touch-test.mjs",
     "test:fallback": "node scripts/fallback-test.mjs",
-    "test:popups": "node scripts/popups-test.mjs",
+    "test:popups": "node scripts/popups-test.mjs && node scripts/popup-items-test.mjs",
     "test:carousel": "node scripts/carousel-test.mjs",
     "docs:exports": "node scripts/export-docs.mjs",
     "check:readiness": "node scripts/check-readiness.mjs",

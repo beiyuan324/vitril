@@ -8,6 +8,7 @@ import {
 import GlassCard from './GlassCard.vue'
 import { GlassPopupAnchor, GlassPopupContext, GlassPopupSurface, GlassPopupText, SURFACE_CARD, popupPlacement, popupTint, useGlassPopup, usePopupPresence, type GlassPopupFrom } from './glass-popup'
 import type { GlassTempo } from './engine'
+import { usePopupItemFocus } from './popup-item-focus'
 export type GlassMenuEntry =
  | {kind?:'item';id:string;label:string;shortcut?:string;disabled?:boolean;destructive?:boolean;action?:()=>void}
  | {kind:'separator';id:string}
@@ -20,6 +21,7 @@ const props = withDefaults(defineProps<{
  side?:'bottom'|'top'|'left'|'right';align?:'start'|'center'|'end';sideOffset?:number;tempo?:GlassTempo;modal?:boolean
 }>(), {opening:'grow',from:'top',side:'bottom',modal:true})
 const open=defineModel<boolean>('open',{default:false})
+const listId = usePopupItemFocus(open, () => props.items)
 const {present,state}=usePopupPresence(open)
 const popup=useGlassPopup({opening:props.over?'morph':props.opening,from:props.from,tempo:() => props.tempo})
 provide(GlassPopupContext,popup)
@@ -42,7 +44,7 @@ const trigger = 'inline-flex h-12 shrink-0 cursor-pointer items-center justify-c
         :class="['relative z-50 flex max-h-[calc(100dvh-16px)] min-w-52 flex-col rounded-3xl p-1.5 text-neutral-900 outline-none data-[glass-tone=dark]:text-white data-[glass-tone=light]:text-neutral-900',
           sideOffset===undefined && overlap==='edge' && 'data-[side=bottom]:-translate-y-(--reka-dropdown-menu-trigger-height) data-[side=top]:translate-y-(--reka-dropdown-menu-trigger-height)']">
         <GlassPopupSurface :popup="popup" />
-        <DropdownMenuGroup data-glass-list class="flex min-h-0 flex-col overflow-y-auto overscroll-contain">
+        <DropdownMenuGroup :id="listId" data-glass-list class="flex min-h-0 flex-col overflow-y-auto overscroll-contain">
           <template v-for="(item,i) in items" :key="item.id">
             <DropdownMenuSeparator v-if="item.kind==='separator'" class="mx-2 my-1 h-px bg-current/15" />
             <DropdownMenuLabel v-else-if="item.kind==='label'" class="px-3 pt-2 pb-1 text-xs font-semibold opacity-65">{{item.label}}</DropdownMenuLabel>
