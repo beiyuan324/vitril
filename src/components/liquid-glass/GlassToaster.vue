@@ -215,7 +215,7 @@ const placement=computed(()=>{
  <Teleport :to="portalTo">
   <FocusScope as-child :present="overDialog" :loop="overDialog" @mount-auto-focus.prevent="focusNewest" @unmount-auto-focus.prevent>
   <aside ref="region" data-glass-skip aria-live="off" :aria-label="ariaLabel??title" :aria-hidden="!items.length||undefined" :data-listed="expanded?'':undefined"
-    :class="['fixed z-[80] w-[min(22.5rem,calc(100vw-2rem))] [contain:layout] [-webkit-tap-highlight-color:transparent]',expanded&&'flex flex-col',!items.length&&'pointer-events-none']"
+    :class="['fixed z-[80] w-[min(22.5rem,calc(100vw-2rem))] [contain:layout] [-webkit-tap-highlight-color:transparent]',expanded&&'flex flex-col',!items.length&&'pointer-events-none',!$slots.item&&'liquid-toast-standard']"
     :style="placement" @pointerenter="setHover(true)" @pointerleave="setHover(false)" @focusin="setFocus($event,true)" @focusout="setFocus($event,false)" @click="press" @keydown.esc="escape">
    <div v-if="showHead||pinnedHead" :inert="!showHead" :aria-hidden="!showHead||undefined"
     :class="['liquid-toast-head mb-2 flex shrink-0 flex-wrap items-center justify-between gap-2 rounded-[22px] border border-black/10 bg-white/97 p-1 pl-3 text-neutral-900 dark:border-white/15 dark:bg-neutral-900/97 dark:text-white',!showHead&&'pointer-events-none opacity-0']">
@@ -256,6 +256,14 @@ const placement=computed(()=>{
 .liquid-toast-head{transition:opacity .2s}
 :root:not([data-glass-profile=optical]) .liquid-toast-tile{border-color:color-mix(in srgb,currentColor 14%,transparent)}
 .liquid-toast-content{transition:opacity .2s}
+/* Let enlarged copy keep its own row instead of letting the counter and close
+   buttons squeeze it to zero. Custom item slots own their layout. */
+@media(width < 20rem){
+ .liquid-toast-standard{--spacing:min(.25rem,4px);width:min(22.5rem,calc(100vw - 32px))}
+ .liquid-toast-standard .liquid-toast-content{flex-wrap:wrap;justify-content:flex-end;gap:8px;overflow-wrap:anywhere}
+ .liquid-toast-standard .liquid-toast-content>span{width:1em}
+ .liquid-toast-standard .liquid-toast-content>div{flex:1 1 calc(100% - 1em - 8px)}
+}
 .liquid-toast-enter-active[data-arriving]{animation:liquid-toast-grow var(--toast-motion-time,.6s) var(--toast-motion-ease,ease-out) var(--toast-motion-delay,0ms) both,liquid-toast-fade .2s ease-out var(--toast-motion-delay,0ms) both}
 .liquid-toast-leave-active{animation:liquid-toast-leave var(--toast-leave-time,.15s) linear(.2,.55,.8,.93,1) both}
 .liquid-toast-leave-active .liquid-toast-content{animation:liquid-toast-word-blur var(--toast-leave-time,.15s) linear(.2,.55,.8,.93,1) both}

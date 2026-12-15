@@ -72,6 +72,60 @@ async function carousel(page,id,size){
   assert(font>=size*1.125&&Math.abs(ratio-(size===16 ? .64 : 1))<.02,id+' '+title+' slide geometry: '+font+'px / '+ratio)
  }
 }
+async function notifications(page,id,size){
+ const push=page.getByRole('button',{name:'显示三条通知'})
+ const pane=page.getByRole('complementary',{name:'Notifications'})
+ const active=pane.locator('[data-glass-toast]:not([inert])')
+ const focus=async target=>target.and(page.locator(':focus')).waitFor()
+ const more=pane.getByRole('button',{name:'Show all 3 notifications'})
+ const less=pane.getByRole('button',{name:'Show less'})
+ const key=k=>page.keyboard.press(k)
+ // Tile overflow alone cannot detect text painted underneath the +2 button.
+ const readable=async(count)=>{
+  await page.waitForFunction(n=>document.querySelectorAll('[data-glass-toast]:not([inert])').length===n,count)
+  const result=await active.evaluateAll((tiles,s)=>{
+   const errors=[]
+   for(const tile of tiles){
+    const copy=tile.querySelector('.liquid-toast-content>div')
+    const box=copy.getBoundingClientRect(),parent=tile.getBoundingClientRect()
+    if(box.width<=0||parseFloat(getComputedStyle(copy.firstElementChild).fontSize)<s)errors.push('collapsed or downsized')
+    const controls=[...tile.querySelectorAll('.liquid-toast-content>button')].map(el=>el.getBoundingClientRect())
+    for(const el of copy.querySelectorAll('div,button')){
+     const range=document.createRange()
+     range.selectNodeContents(el)
+     const r=range.getBoundingClientRect()
+     if(Math.max(parent.left-r.left,r.right-parent.right,parent.top-r.top,r.bottom-parent.bottom)>1||
+        controls.some(c=>Math.min(r.right,c.right)-Math.max(r.left,c.left)>1&&Math.min(r.bottom,c.bottom)-Math.max(r.top,c.top)>1))
+      errors.push(el.textContent)
+    }
+   }
+   return errors
+  },size)
+  assert.deepEqual(result,[],id+' '+count+' visible notifications')
+ }
+ await push.press('Enter')
+ await more.waitFor()
+ await readable(1)
+ assert(await more.evaluate(el=>{
+  const r=el.getBoundingClientRect()
+  return el.contains(document.elementFromPoint((r.left+r.right)/2,(r.top+r.bottom)/2))
+ }),id+' show-all control covered')
+ await key('F6');await focus(active.first())
+ await readable(3)
+ await key('F6');await focus(push)
+ await less.press('Enter');await focus(more)
+ await key('Enter');await focus(less)
+ await key('Escape');await focus(push)
+ await key('F6');await focus(active.first())
+ await key('Escape')
+ await active.first().getByText('Upload needs attention').waitFor()
+ await active.first().getByRole('button',{name:'Retry'}).click()
+ await active.first().getByText('Retry complete').waitFor()
+ await active.first().getByRole('button',{name:'Dismiss'}).click()
+ await active.first().getByText('Background sync').waitFor()
+ await active.first().getByRole('button',{name:'Dismiss'}).click()
+ await pane.waitFor({state:'hidden'})
+}
 let browser
 try{
  browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH??await packaged.executablePath(),args:packaged.args})
@@ -92,8 +146,9 @@ try{
   await page.emulateMedia({reducedMotion:'reduce'})
   await scene(page,id,size)
   await carousel(page,id,size)
+  await notifications(page,id,size)
   await page.close()
  }
  assert.deepEqual(errors,[])
- console.log('PASS:',offline?'offline':'web','30 cards and carousel, enlarged type, live reduced motion, keyboard and pointer targets')
+ console.log('PASS:',offline?'offline':'web','30 cards, carousel and notifications, enlarged type, live reduced motion, keyboard and pointer targets')
 }finally{await browser?.close();await server?.close()}
