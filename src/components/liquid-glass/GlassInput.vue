@@ -95,7 +95,7 @@ function forwarded(){const {class:_,style:__, ...rest}=attrs;return rest}
     <GlassLayer :material="material" :tint="tint" :blur="blur" :swell="false" :droplet="clearable ? (out ? 'apart' : 'merged') : 'none'" :optics="optics" />
     <span v-if="$slots.start" class="flex shrink-0 items-center whitespace-nowrap opacity-60 select-none"><slot name="start" /></span>
     <input v-bind="forwarded()" ref="input" v-model="model" :aria-invalid="invalid || undefined" :aria-describedby="describedBy()" :disabled="disabled" :readonly="locked"
-      :class="['h-full min-w-0 flex-1 bg-transparent font-medium outline-none placeholder:font-normal placeholder:text-current/50 disabled:cursor-not-allowed',inputClass]" @invalid="showInvalid" />
+      :class="['h-full min-w-0 flex-1 bg-transparent font-medium outline-none placeholder:font-normal placeholder:text-current/65 dark:placeholder:text-current/50 disabled:cursor-not-allowed',inputClass]" @invalid="showInvalid" />
     <span v-if="$slots.end" class="flex shrink-0 items-center whitespace-nowrap opacity-60 select-none"><slot name="end" /></span>
     <template v-if="clearable">
       <span aria-hidden="true" :class="['-ml-2 shrink-0 transition-[width] duration-300',ease]" :style="{width:(out ? styleSize.h*1.25-styleSize.pad/2 : 0)+'px'}" />

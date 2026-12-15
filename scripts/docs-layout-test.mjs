@@ -63,6 +63,7 @@ try {
  async function checkContrast(slug,path){
   const previews=page.locator('main .bg-stage')
   const sample={
+   search:[previews.locator('.liquid-search input + span[aria-hidden=true]'),1],
    badge:[previews.locator('[data-glass-badge] .truncate').or(previews.getByText(/^[MS]$/)),27],
    button:[previews.getByRole('button',{name:/^(?:Save|Clear|blue|rose|white|sm|md|lg|xl)$/}),11],
    tabs:[previews.locator('[role=radiogroup][aria-orientation=vertical] + div p:last-child'),1],

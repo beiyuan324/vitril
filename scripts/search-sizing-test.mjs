@@ -93,6 +93,28 @@ await checkComponentPage('scripts/fixtures/search-sizing.mjs',async page=>{
   await input.press('Backspace')
   await list.waitFor({state:'detached'})
   await input.blur()
+  // Forced colors can repaint even a transparent native placeholder.
+  // Keep it accessible without drawing a second copy underneath the mask.
+  await page.evaluate(()=>window.searchSizing.setText('Search contacts, recent projects and shared bookmarks'))
+  const longWidth=await matchingText()
+  const hints=()=>input.evaluate(el=>{
+   const s=getComputedStyle(el,'::placeholder')
+   return [el.matches(':placeholder-shown')&&s.color!=='rgba(0, 0, 0, 0)'&&s.color!=='transparent'&&s.opacity!=='0',
+    el.nextElementSibling.checkVisibility({visibilityProperty:true})]
+  })
+  assert.deepEqual(await hints(),[false,true],mode+' custom placeholder')
+  await page.emulateMedia({forcedColors:'active'})
+  assert.deepEqual(await hints(),[true,false],mode+' duplicate or missing native placeholder')
+  await input.fill('Ada')
+  assert.deepEqual(await hints(),[false,false],mode+' occupied field')
+  await input.press('Escape')
+  await list.waitFor({state:'detached'})
+  assert.deepEqual(await hints(),[true,false],mode+' cleared field')
+  await page.emulateMedia({forcedColors:'none'})
+  assert.equal(await matchingText(),longWidth)
+  assert.deepEqual(await hints(),[false,true],mode+' restored custom placeholder')
+  await page.evaluate(()=>window.searchSizing.setText('Find'))
+  await input.blur()
   // The host/spring budget is 48 CSS px, including at a larger browser
   // default font. Fixed advances cannot accommodate 96px rem-based buttons.
   await page.mouse.move(0,0)

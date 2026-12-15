@@ -248,8 +248,8 @@ onScopeDispose(()=>stopMotion?.())
       <input ref="field" v-model="query" role="combobox" :aria-label="label" :aria-expanded="open" :aria-controls="listId"
        :aria-activedescendant="open&&active>=0?listId+'-'+active:undefined" aria-autocomplete="both" :placeholder="placeholder"
        :aria-busy="Boolean(pending)||loading" autocomplete="off" autocorrect="off" :spellcheck="false" enterkeyhint="search"
-       class="relative h-full w-full bg-transparent font-medium outline-none placeholder:text-transparent" @keydown="key"/>
-      <span v-if="placeholder" aria-hidden="true" :class="['pointer-events-none absolute inset-0 flex items-center overflow-hidden whitespace-pre text-current/50',flow&&!query&&'liquid-search-flow-mask']">
+       class="relative h-full w-full bg-transparent font-medium outline-none placeholder:text-transparent forced-colors:placeholder:[color:CanvasText]" @keydown="key"/>
+      <span v-if="placeholder" aria-hidden="true" :class="['pointer-events-none absolute inset-0 flex items-center overflow-hidden whitespace-pre text-current/65 dark:text-current/50 forced-colors:invisible',flow&&!query&&'liquid-search-flow-mask']">
        <span ref="sizer" class="invisible absolute">{{placeholder}}</span>
        <template v-if="!query">
         <span v-if="flow" data-glass-marquee class="flex w-max" :style="{'--glass-marquee-duration':((flow+40)/44).toFixed(2)+'s'}">

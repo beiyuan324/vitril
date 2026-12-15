@@ -123,6 +123,7 @@ async function check(page,c,id,forced,plain){
   assert.ok(await ring(clear)&&!await ring(host),id+' clear ring')
   const text=await sample(control,true),icon=await sample(clear.locator('svg'),true)
   console.log(id,'hint/text/clear pixel spans',...[hint,text,icon].map(x=>x.ink.toFixed(2)))
+  if(!forced)assert.ok(hint.ink>=4.5,id+' placeholder contrast')
   assert.ok(text.ink>=4.5&&icon.ink>=3,id+' visible input text and clear icon')
   await page.keyboard.press('Enter')
   assert.equal(await control.inputValue(),'')
