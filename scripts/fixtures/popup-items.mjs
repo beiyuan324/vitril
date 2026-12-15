@@ -4,7 +4,7 @@ import Menu from '../../src/components/liquid-glass/GlassMenu.vue'
 import Dialog from '../../src/components/liquid-glass/GlassDialog.vue'
 import '../../src/styles.css'
 
-const state=reactive({value:'b',disable:'x',names:'axbc',blocked:false,checked:false,checkDisabled:false,checkVisible:true,radio:'a',actions:[],changes:[]})
+const state=reactive({value:'b',disable:'x',names:'axbc',blocked:false,locked:false,checked:false,checkDisabled:false,checkVisible:true,radio:'a',actions:[],changes:[]})
 window.pickers={
  set:async change=>{ Object.assign(state,change);await nextTick() },
  read:()=>({value:state.value,form:[...new FormData(document.querySelector('form'))],checked:state.checked,actions:state.actions,changes:state.changes}),
@@ -21,7 +21,7 @@ const menu=()=>h(Menu,{label:'Actions',items:[
 ]})
 createApp({setup:()=>()=>h('form',{style:'margin:16px',onChange:e=>state.changes.push([e.target.tagName,e.target.name,e.target.value])},[
  h('button',{type:'button'},'Before'),
- picker('Role','role'),
+ h('fieldset',{disabled:state.locked},[h('fieldset',null,[picker('Role','role')])]),
  h(Select,{label:'Default',options:options(),defaultValue:'c',name:'initial',placeholder:'Pick one'}),
  menu(),
  h(Dialog,{trigger:'Dialog',title:'Choose roles'},{default:()=>[picker('Inside'),h('button',{type:'button'},'Later')],close:()=>['Close']}),

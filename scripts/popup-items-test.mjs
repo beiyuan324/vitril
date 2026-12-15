@@ -85,5 +85,35 @@ await checkComponentPage('scripts/fixtures/popup-items.mjs',async page=>{
  await key('Enter');await focus(initial)
  await form([['initial','a']])
  assert.deepEqual((await read()).changes,[['SELECT','role','c'],['SELECT','initial','a']])
+
+ // Reka portals the choices outside the form. A disabled ancestor still
+ // owns the real trigger, even if no value exists to submit yet.
+ const prior=await read()
+ for(const value of ['b',null]){
+  await set({value})
+  await role.press('Enter');await focus(option(value?'Bravo':'Alpha'))
+  await key('End');await focus(option('Charlie'))
+  await set({locked:true})
+  await key('Enter')
+  assert.equal((await read()).value,value,'A disabled fieldset must not accept a portaled selection')
+  await list.waitFor({state:'detached'})
+  assert(await role.isDisabled())
+  await form([['initial','a']])
+  const r=await role.boundingBox()
+  const x=r.x+r.width/2,y=r.y+r.height/2
+  for(const press of [()=>page.mouse.click(x,y),()=>page.touchscreen.tap(x,y)]){
+   await press()
+   assert.equal(await role.getAttribute('aria-expanded'),'false','Pointer events cannot open a disabled trigger')
+  }
+  await set({locked:false})
+  assert.deepEqual((await read()).actions,prior.actions)
+  assert.deepEqual((await read()).changes,prior.changes)
+  await form([...(value?[['role',value]]:[]),['initial','a']])
+ }
+ await role.press('Enter');await focus(option('Alpha'))
+ await key('End');await focus(option('Charlie'))
+ await key('Enter');await focus(role)
+ await form([['role','c'],['initial','a']])
+ assert.deepEqual((await read()).changes,[...prior.changes,['SELECT','role','c']])
 },{hasTouch:true})
-console.log('PASS: controlled and named selections, asynchronous options, nested Tab/Escape and live checkbox menu changes')
+console.log('PASS: controlled and named selections, nested disabled fieldsets, asynchronous options, nested Tab/Escape and live checkbox menu changes')

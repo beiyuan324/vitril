@@ -17,8 +17,35 @@ const id=useId()
 const initial = props.defaultValue ?? null
 const chosen = computed(() => props.options.find(x => x.value === (model.value === undefined ? initial : model.value)))
 const native = shallowRef<HTMLSelectElement>()
+const field = shallowRef<HTMLDivElement>()
+// A fieldset disables the real button (except in its first legend), but
+// not pointer events or choices portaled outside the disabled subtree.
+function blocked() {
+  return props.disabled || !!field.value?.querySelector('button:disabled')
+}
+function setOpen(next:boolean) {
+  open.value = next && !blocked()
+}
+watch(open, (active, _, cleanup) => {
+  const host = field.value
+  if (!active || !host) return
+  let group = host.closest('fieldset')
+  if (!group) return
+  const observer = new MutationObserver(records => {
+    if (blocked() || records.some(r => !r.target.contains(host))) open.value = false
+  })
+  // Watch only this ancestor path, up to the outermost fieldset. Moving
+  // a wrapper out of the form must also release the old group observers.
+  for (let node = host.parentElement; node && group; node = node.parentElement) {
+    if (node === group) {
+      observer.observe(group, {attributes:true, attributeFilter:['disabled'], childList:true})
+      group = group.parentElement?.closest('fieldset') ?? null
+    } else observer.observe(node, {childList:true})
+  }
+  cleanup(() => observer.disconnect())
+}, {flush:'sync'})
 async function choose(value: unknown) {
-  if (props.disabled || typeof value !== 'string' || !props.options.some(o => o.value === value && !o.disabled)) return
+  if (blocked() || typeof value !== 'string' || !props.options.some(o => o.value === value && !o.disabled)) return
   const previous = chosen.value?.value
   model.value = value
   if (!props.name || previous === value) return
@@ -36,8 +63,8 @@ function focusEmpty() {
 }
 </script>
 <template>
-  <SelectRoot :model-value="chosen?.value ?? null" :disabled="disabled" v-model:open="open" @update:model-value="choose">
-    <div class="flex w-64 max-w-full flex-col gap-2" :class="props.class">
+  <SelectRoot :model-value="chosen?.value ?? null" :disabled="disabled" :open="open" @update:open="setOpen" @update:model-value="choose">
+    <div ref="field" class="flex w-64 max-w-full flex-col gap-2" :class="props.class">
       <span :id="id" class="text-sm font-medium text-neutral-900 dark:text-white">{{label}}</span>
       <SelectTrigger :aria-labelledby="id" data-glass-host class="flex h-12 w-full cursor-pointer items-center justify-between rounded-full border border-black/10 bg-white/60 pr-4 pl-5 text-[15px] font-medium text-neutral-900 outline-none select-none focus-visible:ring-2 focus-visible:ring-[#3291FF] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/15 dark:bg-white/10 dark:text-white data-[glass-tone=dark]:text-white data-[glass-tone=light]:text-neutral-900">
         <GlassPopupAnchor :popup="popup" />
