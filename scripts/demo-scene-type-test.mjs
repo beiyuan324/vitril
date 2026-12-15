@@ -72,6 +72,25 @@ async function viewPicker(page,id){
  await month.click()
  assert.equal(await month.getAttribute('aria-checked'),'true')
 }
+async function validation(page,id){
+ const form=page.locator('#forms form')
+ const input=form.getByRole('textbox',{name:'项目标题'})
+ const submit=form.getByRole('button',{name:'验证',exact:true})
+ await form.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}))
+ await form.getByRole('button',{name:'Clear',exact:true}).click()
+ assert.equal(await input.inputValue(),'')
+ const offset=()=>submit.evaluate(el=>el.getBoundingClientRect().top-el.form.getBoundingClientRect().top)
+ const before=await offset()
+ await submit.click()
+ await input.and(page.locator(':focus[aria-invalid=true]')).waitFor()
+ const hint=form.locator('span[aria-hidden=true]').filter({hasText:'项目标题不能为空'})
+ await hint.waitFor()
+ const error=await hint.boundingBox(),button=await submit.boundingBox()
+ assert(error.x>=button.x+button.width-1||error.y+error.height<=button.y+1,id+' validation hint covers submit')
+ assert.equal(await offset(),before,id+' validation moved submit')
+ await input.fill('Liquid Glass')
+ await hint.waitFor({state:'detached'})
+}
 async function scene(page,id,size){
  const list=page.getByRole('region',{name:'渲染压力滚动区'})
  await page.getByRole('button',{name:'密度：8'}).press('Enter')
@@ -193,11 +212,12 @@ try{
   await page.emulateMedia({reducedMotion:'reduce'})
   await toolbar(page,id,size)
   await viewPicker(page,id)
+  await validation(page,id)
   await scene(page,id,size)
   await carousel(page,id,size)
   await notifications(page,id,size)
   await page.close()
  }
  assert.deepEqual(errors,[])
- console.log('PASS:',offline?'offline':'web','toolbar, View, 30 cards, carousel and notifications, enlarged type, live reduced motion, keyboard and pointer targets')
+ console.log('PASS:',offline?'offline':'web','toolbar, View, validation, 30 cards, carousel and notifications, enlarged type, live reduced motion, keyboard and pointer targets')
 }finally{await browser?.close();await server?.close()}

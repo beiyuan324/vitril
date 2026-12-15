@@ -171,10 +171,11 @@ onScopeDispose(()=>{
      </GlassCard>
      <GlassCard class="demo-cell focus-within:z-10">
        <h3>输入、搜索和选择</h3>
-       <form class="mt-4 grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4" @submit.prevent="validate">
+       <!-- Reserve the error pill’s row before validation if the field is too narrow to share it with Submit. -->
+       <form class="@container mt-4 grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4" @submit.prevent="validate">
         <GlassInput v-model="title" class="w-full min-w-0" aria-label="项目标题" placeholder="输入项目标题" required pattern=".*\S.*"
           :invalid="invalid" error="项目标题不能为空" @invalid.prevent="validate" @update:model-value="invalid=invalid && !$event.trim()" />
-        <GlassButton size="sm" type="submit" class="justify-self-start">验证</GlassButton>
+        <GlassButton size="sm" type="submit" class="justify-self-start @max-[15rem]:mt-[calc(.75rem+16px)]">验证</GlassButton>
        </form>
        <GlassSearch class="mt-4" :layers="layers" label="联想搜索" placeholder="试试 Ada 或 Tokyo" :layers-after="600" :on-action="item=>say(item.label)" />
        <GlassSelect v-model="role" class="mt-4" label="角色" placeholder="选择角色" :options="roles" />
