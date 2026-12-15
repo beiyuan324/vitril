@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
+import { packagePolicy } from './release-guards.mjs'
 import { execFileSync } from 'node:child_process'
-import { cpSync, existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { appendFileSync, cpSync, existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -91,8 +93,10 @@ try {
   for (const credit of ['Jakub Antalik', 'Noman Ijaz', 'Transitions.dev', 'Tailwind Labs']) assert.ok(notice.includes(credit))
   const manifest = json(join(installed, 'package.json'))
   assert.equal(manifest.name, 'vitril')
-  assert.equal(manifest.private, true, 'Do not publish a local development build')
-  assert.deepEqual(manifest.publishConfig, { access: 'restricted' })
+  assert.deepEqual(manifest, meta, 'The packed manifest must match the source')
+  packagePolicy({
+    root: json(join(root, 'package.json')), manifest, credits: notice, readme: read(join(installed, 'README.md')),
+  }, true)
   assert.deepEqual(manifest.files, ['dist', 'LICENSE', 'NOTICE.txt'])
   assert.deepEqual(manifest.sideEffects, ['**/*.css'])
   assert.deepEqual(Object.keys(manifest.exports).sort(), ['.', './package.json', './style.css'])
@@ -195,6 +199,15 @@ try {
   assert.equal(await page.evaluate(() => window.opticalCalls), 0)
   assert.deepEqual(errors, [])
   console.log('Style isolation, controls, dark mode, portals, nested select and WebGL-free default passed')
+  if (process.argv.includes('--save-tarball')) {
+    // Retain the exact bytes installed by npm ci, never a second build or repack.
+    const bytes = readFileSync(join(dir, tar.filename))
+    assert.equal('sha512-' + createHash('sha512').update(bytes).digest('base64'), tar.integrity)
+    writeFileSync(join(root, 'packages', tar.filename), bytes)
+    const digest = createHash('sha256').update(bytes).digest('hex')
+    console.log('Verified tarball:', tar.filename, 'SHA-256:', digest)
+    if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, 'tested_sha256=' + digest + '\n')
+  }
 } finally {
   await browser?.close()
   await new Promise(resolve => server ? server.httpServer.close(resolve) : resolve())

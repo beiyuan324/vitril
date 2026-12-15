@@ -41,7 +41,11 @@
     "test:dialog": "node scripts/dialog-variants-test.mjs && node scripts/layer-sessions-test.mjs",
     "build:package": "node scripts/build-package.mjs",
     "pack:package": "npm run build:package && npm pack ./packages/vue --ignore-scripts --pack-destination ./packages",
-    "test:package": "npm run build:package && node scripts/test-package.mjs"
+    "test:package": "npm run build:package && node scripts/test-package.mjs",
+    "test:routes:frozen": "node scripts/check-reference-routes.mjs --frozen",
+    "test:release": "node --test scripts/release-guards.test.mjs",
+    "check:release": "node scripts/check-release.mjs",
+    "test:ci": "npm run test:release && npm run test:selfcheck && npm run test:routes:frozen && npm run test:demo:layout && npm run test:package -- --save-tarball"
   },
   "dependencies": {
     "@fontsource-variable/geist": "^5.3.1",

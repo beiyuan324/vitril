@@ -1,0 +1,107 @@
+name: Release
+
+on:
+  release:
+    types: [published]
+
+permissions: {}
+
+# Never interrupt an in-progress registry write. Release one version at a time.
+concurrency:
+  group: vitril-public-npm
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: Verify stable release
+    if: github.repository == 'beiyuan324/vitril' && !github.event.release.draft && !github.event.release.prerelease
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    outputs:
+      enabled: ${{ steps.inspect.outputs.enabled }}
+      sha256: ${{ steps.inspect.outputs.sha256 }}
+      artifact_id: ${{ steps.upload.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.24.0'
+          package-manager-cache: false
+      - name: Require a reviewed release manifest and an exact tag on main
+        run: node scripts/check-release.mjs --event
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - id: test
+        run: npm run test:ci
+      - name: Check the tested tarball against the committed manifest
+        id: inspect
+        env:
+          RELEASE_ENABLED: ${{ vars.VITRIL_NPM_RELEASE_ENABLED }}
+          TESTED_SHA256: ${{ steps.test.outputs.tested_sha256 }}
+        run: node scripts/check-release.mjs --artifact
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        id: upload
+        if: steps.inspect.outputs.enabled == 'true'
+        with:
+          name: vitril-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ steps.inspect.outputs.path }}
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 3
+
+  publish:
+    name: Publish tested tarball with npm trusted publishing
+    needs: verify
+    if: >-
+      needs.verify.result == 'success' &&
+      needs.verify.outputs.enabled == 'true' &&
+      needs.verify.outputs.artifact_id != '' &&
+      vars.VITRIL_NPM_RELEASE_ENABLED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      id-token: write
+    steps:
+      # Do not check out the repository or run any package-defined code here.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.24.0'
+          package-manager-cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.verify.outputs.artifact_id }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/tested
+          digest-mismatch: error
+      - name: Require the exact archive on a GitHub-hosted OIDC runner
+        shell: bash
+        env:
+          RELEASE_ENABLED: ${{ vars.VITRIL_NPM_RELEASE_ENABLED }}
+          EXPECTED_SHA256: ${{ needs.verify.outputs.sha256 }}
+          RUNNER_KIND: ${{ runner.environment }}
+        run: |
+          set -euo pipefail
+          [[ "$RELEASE_ENABLED" == true && "$RUNNER_KIND" == github-hosted ]]
+          [[ "$GITHUB_REPOSITORY" == beiyuan324/vitril && "$GITHUB_EVENT_NAME" == release ]]
+          [[ "$GITHUB_REF_NAME" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
+          [[ "$GITHUB_REF" == "refs/tags/$GITHUB_REF_NAME" ]]
+          [[ "$EXPECTED_SHA256" =~ ^[a-f0-9]{64}$ ]]
+          archive="$RUNNER_TEMP/tested/vitril-${GITHUB_REF_NAME#v}.tgz"
+          [[ -f "$archive" && ! -L "$archive" ]]
+          printf '%s  %s\n' "$EXPECTED_SHA256" "$archive" | sha256sum --strict --check -
+          [[ "$(node --version)" == v24.24.0 ]]
+          node -e 'const [a,b,c] = process.argv[1].split(".").map(Number); if (!(a > 11 || (a === 11 && (b > 5 || (b === 5 && c >= 1))))) process.exit(1)' "$(npm --version)"
+          : "${ACTIONS_ID_TOKEN_REQUEST_URL:?OIDC unavailable}" "${ACTIONS_ID_TOKEN_REQUEST_TOKEN:?OIDC unavailable}"
+          printf 'NPM_ARCHIVE=%s\n' "$archive" >> "$GITHUB_ENV"
+      - name: Publish without a long-lived token or lifecycle scripts
+        shell: bash
+        run: |
+          set -euo pipefail
+          unset NODE_AUTH_TOKEN NPM_TOKEN
+          export NPM_CONFIG_USERCONFIG="$RUNNER_TEMP/vitril-empty.npmrc"
+          : > "$NPM_CONFIG_USERCONFIG"
+          npm publish "$NPM_ARCHIVE" --ignore-scripts --access public --registry=https://registry.npmjs.org/

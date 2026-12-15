@@ -16,6 +16,7 @@ Third-party sources credited by the upstream implementation:
 These works are credited under the MIT terms reproduced in LICENSE.
 The slide label also references the look of Text Shimmer (Motion-Primitives).
 
+Counter redistribution review: pending
 GlassCounter.ts: Spinning counter (Jakub Antalik / Transitions.dev).
 https://transitions.dev/detail.html?t=spinning-counter
 https://github.com/Jakubantalik/transitions.dev/blob/main/LICENSE
