@@ -1124,11 +1124,6 @@ export const GlassLayer = defineComponent({
         target.addEventListener('pointercancel', onUp)
         target.addEventListener('pointerenter', onEnter)
         target.addEventListener('pointerleave', onLeave)
-        const io = new IntersectionObserver(([entry]) => {
-          view.visible = entry.isIntersecting
-          dirty()
-        })
-        io.observe(host)
         const ro = new ResizeObserver(dirty)
         ro.observe(host)
         // The host's owner resized it by hand and says so (see the top of this file).
@@ -1160,10 +1155,27 @@ export const GlassLayer = defineComponent({
           view.repaint = true
           engine.wake()
         }
-        if (clear) addEventListener('scroll', onScroll, { passive: true, capture: true })
+        // Only visible clear glass needs to measure a scroller passing behind it.
+        // Invalidate the cached picture when leaving: nested scrolls can go unseen.
+        let disposed = false
+        const io = new IntersectionObserver((entries) => {
+          const entry = entries[entries.length - 1]
+          if (disposed || !entry) return
+          if (clear && view.visible !== entry.isIntersecting) {
+            if (entry.isIntersecting) addEventListener('scroll', onScroll, { passive: true, capture: true })
+            else {
+              removeEventListener('scroll', onScroll, { capture: true })
+              page.stale = true
+            }
+          }
+          view.visible = entry.isIntersecting
+          dirty()
+        })
+        io.observe(host)
         engine.add(view)
 
         return () => {
+          disposed = true
           engine.remove(view)
           clearTimeout(page.timer)
           ctx.clearRect(0, 0, canvas.width, canvas.height)
