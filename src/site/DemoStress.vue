@@ -11,21 +11,48 @@ const stickyTabs=shallowRef<HTMLElement>()
 const visible=shallowRef(false)
 const cards=computed(()=>Array.from({length:dense.value?30:8},(_,i)=>i+1))
 let observer:IntersectionObserver|undefined
+let stopMeasuring:(()=>void)|undefined
 let inViewport=false
 function syncVisibility(){visible.value=inViewport&&!document.hidden}
 onMounted(()=>{
- if(!animatedRegion.value)return
- // A background tab can keep the same intersection while its timeline advances.
- observer=new IntersectionObserver(([entry])=>{
-  inViewport=entry.isIntersecting
-  syncVisibility()
- })
- observer.observe(animatedRegion.value)
+ const region=animatedRegion.value
+ if(!region)return
+ let inset=-1
+ const observe=(top:number)=>{
+  if(top===inset)return
+  inset=top
+  observer?.disconnect()
+  observer=new IntersectionObserver((entries,source)=>{
+   if(source!==observer)return
+   inViewport=entries[entries.length-1].intersectionRatio>0
+   syncVisibility()
+  },{rootMargin:`-${top}px 0px 0px`,threshold:1e-6})
+  observer.observe(region)
+ }
+ // Intersection alone counts pixels behind the opaque chapter bar. It can
+ // wrap with font changes; on short screens Demo lets it scroll away.
+ const bar=region.closest('main')?.querySelector<HTMLElement>(':scope > nav')
+ if(bar){
+  const short=matchMedia('(max-height:10rem)')
+  let height=0
+  const update=()=>observe(short.matches?0:height)
+  const size=new ResizeObserver(([entry])=>{
+   height=Math.floor(entry.borderBoxSize?.[0]?.blockSize??bar.offsetHeight)
+   update()
+  })
+  size.observe(bar,{box:'border-box'})
+  short.addEventListener('change',update)
+  stopMeasuring=()=>{
+   size.disconnect()
+   short.removeEventListener('change',update)
+  }
+ }else observe(0)
  document.addEventListener('visibilitychange',syncVisibility)
 })
 onScopeDispose(()=>{
- if(!observer)return
- observer.disconnect()
+ stopMeasuring?.()
+ observer?.disconnect()
+ observer=undefined
  document.removeEventListener('visibilitychange',syncVisibility)
 })
 function revealFocusedCard(event:FocusEvent) {
