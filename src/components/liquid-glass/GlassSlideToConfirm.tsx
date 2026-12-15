@@ -300,6 +300,16 @@ export const GlassSlideToConfirm = defineComponent({
       if (holdTimer !== undefined) window.clearTimeout(holdTimer)
       holdTimer = undefined
     }
+    // A page can be hidden and resume without either blur or keyup. Only
+    // listen during a keyboard hold, never during an accepted request.
+    const onHoldVisibility = () => {
+      if (document.hidden && input === 'hold') letGo()
+    }
+    const endHold = () => {
+      if (input !== 'hold') return
+      clearHoldTimer()
+      document.removeEventListener('visibilitychange', onHoldVisibility)
+    }
     let keyValue = 0
     let lensOn = false
     let valueNow = ''
@@ -603,6 +613,7 @@ export const GlassSlideToConfirm = defineComponent({
       lensOn = true
     }
     const commit = () => {
+      endHold()
       locked = true
       input = 'none'
       root.style.cursor = ''
@@ -639,7 +650,7 @@ export const GlassSlideToConfirm = defineComponent({
             holdTimer = undefined
             if (input !== 'hold') return
             if (usable() && root.matches(':focus') && !document.hidden) commit()
-            else input = 'none'
+            else return letGo()
             wake()
           }, (1 - hold) * HOLD_SECONDS * 1000)
         } else {
@@ -915,7 +926,7 @@ export const GlassSlideToConfirm = defineComponent({
       // Only the thumb starts a slide: a press elsewhere on the track does nothing.
       if (at < left - 10 || at > left + d + 10) return
       stopHint()
-      clearHoldTimer()
+      endHold()
       input = 'drag'
       finger = e.pointerId
       grab = at - x.x
@@ -936,13 +947,14 @@ export const GlassSlideToConfirm = defineComponent({
       const k = e.key
       const step = k === 'ArrowRight' || k === 'ArrowUp' ? 0.1 : k === 'ArrowLeft' || k === 'ArrowDown' ? -0.1 : k === 'PageUp' ? 0.25 : k === 'PageDown' ? -0.25 : 0
       const holds = k === ' ' || k === 'Enter'
-      if (!step && !holds && k !== 'Home' && k !== 'End') return
+      if (document.hidden || (!step && !holds && k !== 'Home' && k !== 'End')) return
       e.preventDefault()
       if (input === 'drag' || (holds && e.repeat)) return
-      clearHoldTimer()
+      endHold()
       stopHint()
       if (holds) {
         input = 'hold'
+        document.addEventListener('visibilitychange', onHoldVisibility)
         hold = clamp(x.x / travel)
       } else {
         keyValue = k === 'Home' ? 0 : k === 'End' ? 1 : clamp((input === 'keys' ? keyValue : 0) + step)
@@ -955,7 +967,7 @@ export const GlassSlideToConfirm = defineComponent({
     }
     const letGo = () => {
       if (input !== 'hold' && input !== 'keys') return
-      clearHoldTimer()
+      endHold()
       input = 'none'
       wake()
     }
@@ -1044,7 +1056,7 @@ export const GlassSlideToConfirm = defineComponent({
       root.removeEventListener('keydown', onKeyDown)
       root.removeEventListener('keyup', onKeyUp)
       root.removeEventListener('blur', letGo)
-      clearHoldTimer()
+      endHold()
       root.style.cursor = ''
       delete root.dataset.glassMoving
       delete root.dataset.glassTraveling
