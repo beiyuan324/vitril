@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onScopeDispose, provide, shallowRef } from 'vue'
 import DateReelWheel from './DateReelWheel.vue'
-import { daysIn, makeReelClock, pad2, ReelClock } from './date-reel'
+import { DATE_REEL, daysIn, makeReelClock, pad2, ReelClock } from './date-reel'
 const clock=makeReelClock()
 provide(ReelClock,clock)
 onScopeDispose(()=>clock.stop())
@@ -100,10 +100,15 @@ function change(id:Reel['id'],index:number){
 }
 </script>
 <template>
-  <div role="group" class="relative isolate inline-flex max-w-full overflow-x-auto px-2" :aria-label="label">
-    <div aria-hidden="true" class="pointer-events-none absolute inset-x-1 top-1/2 z-[1] h-9 -translate-y-1/2 rounded-xl bg-black/[0.05] dark:bg-white/[0.1] forced-colors:border-y" />
-    <DateReelWheel v-for="(r,i) in reels" :key="r.id" :label="r.label" :entries="r.entries" :values="r.values" :invalid="invalid" :value="Math.max(0,r.index)" :loop="r.loop"
-      :order="i" :year="r.id==='year'" :minute-step="r.id==='minute'?minuteStep:1" :intro="intro" :disabled="disabled" :read-only="readOnly" @change="change(r.id,$event)" />
+  <div role="group" class="relative isolate inline-flex max-w-full overflow-x-auto" :aria-label="label">
+    <!-- Anchor the selection band to every column, not the scrollport.
+         Its height follows the wheel lens even at enlarged default font sizes. -->
+    <div class="relative flex shrink-0 px-2">
+      <div aria-hidden="true" class="pointer-events-none absolute inset-x-1 top-1/2 z-[1] -translate-y-1/2 rounded-xl bg-black/[0.05] dark:bg-white/[0.1] forced-colors:border-y"
+        :style="{height:DATE_REEL.row+'px'}" />
+      <DateReelWheel v-for="(r,i) in reels" :key="r.id" :label="r.label" :entries="r.entries" :values="r.values" :invalid="invalid" :value="Math.max(0,r.index)" :loop="r.loop"
+        :order="i" :year="r.id==='year'" :minute-step="r.id==='minute'?minuteStep:1" :intro="intro" :disabled="disabled" :read-only="readOnly" @change="change(r.id,$event)" />
+    </div>
     <input v-if="name" type="hidden" :form="form" :name="name" :disabled="disabled" :value="model ?? encode(state)" />
   </div>
 </template>
