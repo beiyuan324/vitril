@@ -131,7 +131,7 @@ onScopeDispose(()=>{
   <nav aria-label="演示章节" class="sticky top-0 z-20 flex flex-wrap justify-center gap-x-5 gap-y-2 border-b border-border bg-background px-4 py-3 text-sm">
    <a v-for="[id,label] in nav" :key="id" :href="'#'+id" :aria-current="section===id?'location':undefined" :class="section===id?'font-semibold text-foreground':'text-muted-foreground'">{{label}}</a>
   </nav>
-  <div class="space-y-16 p-5 sm:p-10">
+  <div class="demo-sections space-y-16 p-5 sm:p-10">
    <section id="core" class="demo-lazy scroll-mt-20">
     <h2 class="demo-kicker">01 / 基础组件</h2>
     <div class="demo-grid">
@@ -163,11 +163,11 @@ onScopeDispose(()=>{
    <section id="forms" class="demo-lazy scroll-mt-20">
     <h2 class="demo-kicker">02 / 表单和手势</h2>
     <div class="demo-grid">
-     <GlassCard class="demo-cell">
+     <GlassCard class="demo-cell demo-confirm-cell">
        <h3>开关、复选和范围滑块</h3>
        <div class="mt-4 flex flex-wrap gap-x-6 gap-y-4"><Switch v-model="online" label="在线" /><Checkbox v-model="alerts" label="通知" /></div>
        <RangeSlider v-model="brightness" label="亮度" start-icon="sun" class="mt-5" />
-       <GlassSlideToConfirm class="mt-6 max-w-sm" label="滑动确认发送" pending-label="正在发送…" success-label="已发送" :reset-after="2200" :on-confirm="send" />
+       <GlassSlideToConfirm class="mt-6 max-w-sm max-sm:site-frame" label="滑动确认发送" pending-label="正在发送…" success-label="已发送" :reset-after="2200" :on-confirm="send" />
      </GlassCard>
      <GlassCard class="demo-cell focus-within:z-10">
        <h3>输入、搜索和选择</h3>
@@ -239,6 +239,11 @@ onScopeDispose(()=>{
 @media(min-width:768px){.demo-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .demo-cell{min-width:0;padding:1.1rem;border:1px solid color-mix(in srgb,var(--foreground) 8%,transparent)}
 .demo-cell h3{font-weight:650;letter-spacing:-.02em}
+/* Grow the text, not the gutters and thumb that compete for its space. */
+@media(width < 40rem){
+ .demo-sections{padding-inline:min(1.25rem,20px)}
+ .demo-confirm-cell{padding-inline:min(1.1rem,18px)}
+}
 .aurora,.aurora-alt{background:
  radial-gradient(ellipse at 18% 32%,#62cedd 0,transparent 47%),
  radial-gradient(ellipse at 83% 22%,#e2a3fa 0,transparent 52%),
