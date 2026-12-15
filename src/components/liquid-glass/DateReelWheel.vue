@@ -105,6 +105,13 @@ onMounted(()=>{
    if(!entry)return
    inView.value=entry.isIntersecting
    if(!introDone.value&&entry.intersectionRatio>=.5)intro()
+   // Only the entrance glides without a pending change. A held contact
+   // can interrupt that glide before the mode changes.
+   else if(!entry.isIntersecting&&moving.value&&mode==='glide'&&!notify&&!drag){
+    clock.stop(token)
+    finish()
+    paint()
+   }
   },{threshold:[0,.5]})
   visibilityObserver.observe(root.value)
  }
