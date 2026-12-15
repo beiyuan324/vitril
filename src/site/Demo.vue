@@ -13,9 +13,29 @@ import { setGlassTempo } from '../components/liquid-glass/engine'
 import { usesPerformanceGlass } from '../components/liquid-glass/render-budget'
 const nav=[['core','基础组件'],['forms','表单和手势'],['layers','浮层和内容'],['stress','渲染压力场景']]
 const section=shallowRef('core')
-function syncChapter(){
+const chapterNav=shallowRef<HTMLElement>()
+const layerExamples=shallowRef<HTMLElement>()
+const layerVisit=shallowRef(0)
+function syncChapter(event?:HashChangeEvent){
  const id=window.location.hash.slice(1)
- section.value=nav.some(([chapter])=>chapter===id)?id:'core'
+ const destination=nav.some(([chapter])=>chapter===id)?id:'core'
+ const changed=destination!==section.value
+ section.value=destination
+ // Back/Forward between chapters should not retain a focus trap from the
+ // old example. Dispose its trigger with its nested scopes, so their close
+ // handlers cannot move the viewport back to an obsolete chapter.
+ if(!event||!changed||new URL(event.oldURL).pathname!==window.location.pathname
+   ||!layerExamples.value?.querySelector('[aria-haspopup][aria-expanded=true]'))return
+ const visit=++layerVisit.value
+ // The hash event observes the browser's restored viewport. Releasing
+ // a modal scroll lock can put it back at the old position one frame later.
+ const left=scrollX,top=scrollY
+ opened.value=false
+ void nextTick(()=>requestAnimationFrame(()=>{
+  if(visit!==layerVisit.value||section.value!==destination||!chapterNav.value?.isConnected)return
+  window.scrollTo({left,top,behavior:'instant'})
+  chapterNav.value.querySelector<HTMLElement>('[aria-current=location]')?.focus({preventScroll:true})
+ }))
 }
 const saved=shallowRef(false), brightness=shallowRef(46), online=shallowRef(true), alerts=shallowRef(true)
 const view=shallowRef('week'), role=shallowRef<string|null>('editor'), title=shallowRef('Vitril'), invalid=shallowRef(false)
@@ -87,16 +107,19 @@ async function send(){
 // screen the stack can otherwise cover the trigger after Escape or F6.
 function revealTrigger(event:FocusEvent){
  const trigger=event.target
- if(!toaster.items.value.length||!(trigger instanceof HTMLElement)||!trigger.matches('button[aria-haspopup=dialog]:focus-visible')
+ if(!toaster.items.value.length||!(trigger instanceof HTMLElement)||!trigger.matches(':focus-visible')
    ||!matchMedia('(width < 48rem)').matches)return
+ const chapter=trigger.closest<HTMLElement>('nav[aria-label="演示章节"]')
+ if(!chapter&&!trigger.matches('button[aria-haspopup=dialog]'))return
  requestAnimationFrame(()=>{
-  if(!trigger.matches('[aria-expanded=false]:focus-visible'))return
+  if(document.activeElement!==trigger||!trigger.matches(':focus-visible')||(!chapter&&trigger.getAttribute('aria-expanded')!=='false'))return
   const stack=trigger.ownerDocument.querySelector<HTMLElement>('#liquid-glass-overlays > aside:not([aria-hidden=true])')
   if(!stack)return
-  const a=trigger.getBoundingClientRect(),b=stack.getBoundingClientRect()
+  const a=(chapter??trigger).getBoundingClientRect(),b=stack.getBoundingClientRect()
   if(a.left>=b.right||b.left>=a.right||a.top>=b.bottom||b.top>=a.bottom)return
   const below=innerHeight-a.bottom
   stack.dataset.demoDock=below>a.top?'after':'before'
+  stack.toggleAttribute('data-demo-chapter-dock',!!chapter)
   stack.style.setProperty('--demo-room',Math.floor(Math.max(a.top,below))+'px')
   // A click moves focus on pointerdown. Keep the pressed target in place
   // through click or cancellation. An explicit keyboard visit gets full space.
@@ -104,6 +127,7 @@ function revealTrigger(event:FocusEvent){
    if(e.relatedTarget instanceof Node&&stack.contains(e.relatedTarget))stack.addEventListener('focusout',release,{once:true})
    else{
     delete stack.dataset.demoDock
+    stack.removeAttribute('data-demo-chapter-dock')
     stack.style.removeProperty('--demo-room')
    }
   }
@@ -158,7 +182,7 @@ onScopeDispose(()=>{
     </div>
    </div>
   </header>
-  <nav aria-label="演示章节" class="sticky top-0 z-20 flex flex-wrap justify-center gap-x-5 gap-y-2 border-b border-border bg-background px-4 py-3 text-sm">
+  <nav ref="chapterNav" aria-label="演示章节" @focusin="revealTrigger" class="sticky top-0 z-20 flex flex-wrap justify-center gap-x-5 gap-y-2 border-b border-border bg-background px-4 py-3 text-sm">
    <a v-for="[id,label] in nav" :key="id" :href="'#'+id" :aria-current="section===id?'location':undefined" :class="section===id?'font-semibold text-foreground':'text-muted-foreground'">{{label}}</a>
   </nav>
   <div class="demo-sections space-y-16 p-5 sm:p-10">
@@ -227,7 +251,7 @@ onScopeDispose(()=>{
     <div class="demo-grid">
      <GlassCard class="demo-cell">
        <h3>菜单、子菜单和嵌套弹层</h3>
-       <div class="mt-4 flex flex-wrap items-center gap-2" @focusin="revealTrigger">
+       <div :key="layerVisit" ref="layerExamples" class="mt-4 flex flex-wrap items-center gap-2" @focusin="revealTrigger">
         <GlassDropdownMenu label="下拉菜单" opening="morph" :items="options" />
         <GlassMenu label="带子菜单" opening="grow" :items="options" />
         <GlassPopover label="Popover">
@@ -286,6 +310,17 @@ onScopeDispose(()=>{
  :global(#liquid-glass-overlays > aside[data-demo-dock]:not(:has(:focus-visible)) > [data-toast-list]){
   flex:none;
   overflow:visible;
+ }
+ /* Keep the compact controls outside the text scrollport when a focused
+    chapter leaves less space than the complete stack would use. */
+ :global(#liquid-glass-overlays > aside[data-demo-chapter-dock]:not([data-listed],:has(:focus-visible)) [data-front] .liquid-toast-content > div){
+  max-height:max(0px,calc(var(--demo-room) - 58px - max(1lh,1.5rem) - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - env(keyboard-inset-height,0px)));
+  overflow-y:auto;
+  touch-action:pan-y;
+  overscroll-behavior:contain;
+ }
+ :global(#liquid-glass-overlays > aside[data-demo-chapter-dock]:not([data-listed],:has(:focus-visible)) [data-front] .liquid-toast-content > span[aria-hidden=true]){
+  line-height:1;
  }
 }
 /* At enlarged type a compact tile can outgrow a short screen. Keep the
