@@ -24,7 +24,13 @@ function classes(extra?: unknown) {
   return [base, /(^|\s)!?rounded-/.test(own) ? '' : 'rounded-full', sizes[props.size], props.material === 'clear' && fallback, props.material === 'clear' && props.renderGlass && 'backdrop-blur-md']
 }
 async function invoke(e: MouseEvent) {
-  if (pending.value || props.disabled) { e.preventDefault(); return }
+  if (pending.value || props.disabled) {
+    // Preventing the default alone still invokes the user's click handlers
+    // on the slotted child and on this button while an action is pending.
+    e.preventDefault()
+    e.stopImmediatePropagation()
+    return
+  }
   if (!props.action) return
   const result = props.action(e)
   if (result && typeof result.then === 'function') {

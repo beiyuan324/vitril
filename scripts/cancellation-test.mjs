@@ -55,6 +55,30 @@ await checkComponentPage('scripts/fixtures/async-controls.mjs',async page=>{
 
  const slide=page.getByRole('slider')
  const disable=value=>page.evaluate(v=>window.controls.disable(v),value)
+ for(const label of ['Delegated','Plain']){
+  const action=page.getByRole('button',{name:label,exact:true})
+  const expected=label==='Delegated'?['child',label]:[label]
+  const before=(await trace()).clicks.length
+  const clicks=async()=> (await trace()).clicks.slice(before)
+  if(label==='Delegated'){
+   await action.focus()
+   await disable(true)
+   await page.keyboard.press('Enter')
+   assert.deepEqual(await clicks(),[],'A disabled child must not run its own or the wrapper click handler')
+   await disable(false)
+  }
+  await action.press('Enter')
+  assert.equal(await action.getAttribute('aria-busy'),'true')
+  assert.deepEqual(await clicks(),expected)
+  await page.keyboard.press('Enter')
+  const rect=await action.boundingBox()
+  await page.mouse.click(rect.x+rect.width/2,rect.y+rect.height/2)
+  assert.deepEqual(await clicks(),expected,'A pending action must block delegated keyboard and pointer clicks')
+  await settle()
+  await action.press('Space')
+  await settle()
+  assert.deepEqual(await clicks(),[...expected,...expected],'A settled action must respond to the next click')
+ }
  const box=await slide.boundingBox()
  const move=fraction=>page.mouse.move(box.x+box.width*fraction,box.y+box.height/2,{steps:5})
  const startDrag=async()=>{
@@ -92,4 +116,4 @@ await checkComponentPage('scripts/fixtures/async-controls.mjs',async page=>{
  await page.clock.runFor(100)
  assert.equal((await trace()).confirmations,1,'After re-enabling the next action should work normally')
 })
-console.log('PASS: pending search edits, rejected/retried actions, reset and unmount, capture loss, disabling mid-drag and mid-hold')
+console.log('PASS: pending search edits, rejected/retried actions, reset and unmount, delegated clicks, capture loss, disabling mid-drag and mid-hold')
