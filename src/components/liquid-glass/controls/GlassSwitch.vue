@@ -133,7 +133,7 @@ const setOn = (value: boolean) => { model.value = value }
     sim.value.dragPos = saturate(d.startPos + dx / (travel * unit.value))
     invalidate()
   }
-  function stopDrag() {
+  function stopDrag(guardClick = true) {
     const d = drag.value
     if (!d) return
     drag.value = null
@@ -141,7 +141,7 @@ const setOn = (value: boolean) => { model.value = value }
     sim.value.dragPos = null
     // A browser click may still follow pointerup, even if the control was
     // disabled and then re-enabled while the same finger was down.
-    pointerToggled.value = true
+    pointerToggled.value = guardClick
     if (button.value?.hasPointerCapture(d.id)) button.value.releasePointerCapture(d.id)
     invalidate()
   }
@@ -155,7 +155,9 @@ const setOn = (value: boolean) => { model.value = value }
       const next = !d.moved ? !model.value : Math.abs(speed) >= FLICK.speed ? speed > 0 : (sim.value.dragPos ?? 0) > 0.5
       setOn(next)
     }
-    stopDrag()
+    // An actual pointercancel has no click. Keep the guard for pointerup
+    // or capture loss that can be followed by the old contact's click.
+    stopDrag(e.type !== 'pointercancel')
   }
 
 // Space activates a native button on keyup. A lock between keydown and
@@ -172,6 +174,12 @@ watch(locked, blocked => {
   }
 })
 watch([model, () => props.theme, () => props.color, unit], () => invalidate(), { flush: 'post' })
+// The label sends a trusted pointer click without a new down on its
+// button. A stale suppression from a cancelled drag belongs to the old
+// contact, not this new press.
+function labelDown(event: PointerEvent) {
+  if (event.button === 0 && !drag.value) pointerToggled.value = false
+}
 function toggle(event: MouseEvent) {
   if (pointerToggled.value && event.detail !== 0) { pointerToggled.value = false; return }
   pointerToggled.value = false
@@ -189,7 +197,7 @@ function toggle(event: MouseEvent) {
        :style="{left: -MARGIN.x*unit+'px',top: -MARGIN.top*unit+'px',width:(TRACK.w+2*MARGIN.x)*unit+'px',height:(TRACK.h+MARGIN.top+MARGIN.bottom)*unit+'px'}" />
     </button>
     <input v-if="name && model" type="hidden" :name="name" value="on" :disabled="disabled" />
-    <label v-if="label" :for="id" class="relative flex cursor-pointer flex-col select-none">
+    <label v-if="label" :for="id" class="relative flex cursor-pointer flex-col select-none" @pointerdown="labelDown">
       <span class="text-[13px] font-medium text-neutral-900 dark:text-white">{{label}}</span>
       <span v-if="description" :id="id+'-description'" class="text-[12px] text-neutral-500">{{description}}</span>
     </label>
