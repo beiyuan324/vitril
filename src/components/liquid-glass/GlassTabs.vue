@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, shallowRef, useAttrs } from 'vue'
+import { computed, nextTick, shallowRef, useAttrs, watch } from 'vue'
 import GlassLens from './GlassLens'
 import { usesPerformanceGlass } from './render-budget'
 defineOptions({ inheritAttrs: false })
@@ -17,6 +17,27 @@ const optical = computed(() => props.renderGlass && !usesPerformanceGlass())
 let gesture: { id:number; x:number; y:number; active:boolean } | null = null
 let silenceClick = false
 const current = computed(() => props.options.find((one) => one.value === model.value && !one.disabled)?.value ?? props.options.find((one) => !one.disabled)?.value)
+// A keyed button can lose focus even when it only moves. Capture ownership
+// before patching and avoid moving focus back from another control.
+watch([current,vertical,()=>props.options.map(o=>[o.value,!!o.disabled] as const)],async ([value,axis,items],[prev,wasVertical,old])=>{
+  if(value===prev && axis===wasVertical && items.length===old.length &&
+    items.every(([v,d],i)=>v===old[i][0]&&d===old[i][1]))return
+  const group=root.value
+  if(!group)return
+  // A release over a reordered strip must not select the new occupant.
+  if(gesture){
+    const {id}=gesture
+    gesture=null
+    silenceClick=true
+    if(group.hasPointerCapture(id))group.releasePointerCapture(id)
+  }
+  const focus=document.activeElement
+  if(!group.contains(focus))return
+  await nextTick()
+  if(!group.isConnected||(document.activeElement!==focus && document.activeElement!==document.body))return
+  const stop=group.querySelector<HTMLElement>('[role=radio][tabindex="0"]')
+  if(stop && stop!==document.activeElement)stop.focus({preventScroll:true})
+})
 function key(e:KeyboardEvent) {
   const prev = vertical.value ? 'ArrowUp' : 'ArrowLeft'
   const next = vertical.value ? 'ArrowDown' : 'ArrowRight'
@@ -29,7 +50,6 @@ function key(e:KeyboardEvent) {
   const move = (e.key === next ? 1 : -1) * (rtl ? -1 : 1)
   const index = e.key === 'Home' ? 0 : e.key === 'End' ? enabled.length-1 : (n + move + enabled.length) % enabled.length
   model.value = enabled[index].value
-  void nextTick(() => root.value?.querySelector<HTMLElement>('[role=radio][tabindex="0"]')?.focus())
 }
 function down(e:PointerEvent) {
   if (optical.value || gesture || e.button !== 0 || !e.isPrimary) return
@@ -55,8 +75,8 @@ function end(e:PointerEvent) {
   silenceClick=true
   const option=document.elementFromPoint(e.clientX,e.clientY)?.closest<HTMLButtonElement>('button[role=radio]')
   if(!option||option.disabled||!root.value?.contains(option)||!option.dataset.value)return
-  model.value=option.dataset.value
   option.focus({preventScroll:true})
+  model.value=option.dataset.value
 }
 function clickOption(e:MouseEvent,value:string){
   if(e.detail&&silenceClick){silenceClick=false;return}
@@ -82,6 +102,6 @@ function leave(){ if(!gesture?.active)gesture=null }
         :class="['absolute inset-0 rounded-full forced-colors:outline-2 forced-colors:-outline-offset-2 [[data-glass-moving]_&]:opacity-0',o.value === model ? highlightClassName : 'invisible']" />
       <span class="relative z-20"><slot name="option" :option="o">{{o.label}}</slot></span>
     </button>
-    <input v-if="name && model !== null" type="hidden" :name="name" :value="model" />
+    <input v-if="name && model !== null && model === current" type="hidden" :name="name" :value="model" />
   </div>
 </template>

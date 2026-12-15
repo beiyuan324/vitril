@@ -16,8 +16,17 @@ const props = withDefaults(defineProps<{
 const wrap = shallowRef<HTMLDivElement>()
 const tempo = useGlassTempo(() => props.tempo)
 const quick = computed(() => tempo.value === 'quick')
-const active = computed(() => model.value ?? props.defaultValue ?? (props.multiple ? [] : ''))
-const list = computed(() => Array.isArray(active.value) ? active.value : [active.value].filter(Boolean))
+// Reka expects a scalar for single and an array for multiple. Keep the
+// parent's shape at the boundary, including single-item array models.
+const raw = computed(() => model.value ?? props.defaultValue)
+const list = computed(() => {
+ const value = raw.value
+ const values = Array.isArray(value) ? value : value ? [value] : []
+ const keys = new Set(props.items.map(item => item.value))
+ const valid = values.filter(key => keys.has(key))
+ return props.multiple ? valid : valid.slice(0,1)
+})
+const active = computed(() => props.multiple ? list.value : list.value[0] ?? '')
 const picked = (value: string) => list.value.includes(value)
 const entries = computed(() => props.items.filter(i => !i.disabled))
 const flavor = computed(() => props.variant==='tiles' ? SLACK : ROOM)
@@ -29,38 +38,76 @@ const glass = computed<GlassOptics>(() => ({ ...OPTICS, ...props.optics, dark:{
 } }))
 const tintStyle = computed(() => ({'--glass-accordion-tint':Math.min(1,Math.max(0,props.tint))*100+'%',
  '--glass-accordion-blur':Math.max(0,props.blur)+'px'}))
-const panels = () => [...wrap.value?.querySelectorAll<HTMLElement>('[data-glass-accordion-item]') ?? []]
- .filter(el => el.closest('[data-glass-accordion]') === wrap.value?.querySelector('[data-glass-accordion]'))
-const panel = (value:string) => panels().find(el => el.dataset.glassAccordionItem === value)
+const panels = () => [...wrap.value?.querySelectorAll<HTMLElement>(':scope > [data-glass-accordion] > [data-glass-accordion-item]') ?? []]
 const localTrigger = (host?:HTMLElement) => host?.querySelector<HTMLButtonElement>('[data-glass-accordion-title]')
 const localContent = (host?:HTMLElement) => host?.querySelector<HTMLElement>('[data-glass-accordion-panel]')
-const focusedHost = () => document.activeElement instanceof HTMLElement
- ? document.activeElement.closest<HTMLElement>('[data-glass-accordion-item]') : null
-function protectFocus(host:HTMLElement|undefined){ localTrigger(host)?.focus({preventScroll:true}) }
-function set(value:Value, fromControls=false){
+const available = (button?:HTMLButtonElement|null):button is HTMLButtonElement => !!button && !button.disabled && button.tabIndex >= 0
+function set(value:Value){
  const next = value ?? (props.multiple ? [] : '')
- const after = Array.isArray(next) ? next : next ? [next] : []
- const old = list.value
- const from = focusedHost()
- const triggerFocused = from && document.activeElement === localTrigger(from)
- const opened = after.find(key => !old.includes(key))
- const closed = old.find(key => !after.includes(key))
- model.value = next
- if(props.variant!=='pills')return
- void nextTick(() => {
-   if(opened && triggerFocused && !fromControls) localContent(panel(opened))?.focus({preventScroll:true})
-   if(closed && !after.length && (from || fromControls)) protectFocus(panel(closed))
- })
+ model.value = !props.multiple && Array.isArray(raw.value) && typeof next==='string' ? (next ? [next] : []) : next
 }
+// Header navigation belongs to this accordion, not a nested collection or
+// a pill whose label is currently hidden behind its open panel.
+function navigate(e:KeyboardEvent){
+ if(!['ArrowDown','ArrowUp','Home','End'].includes(e.key))return
+ e.stopPropagation()
+ if(e.defaultPrevented||e.altKey||e.ctrlKey||e.metaKey||e.isComposing)return
+ const buttons=panels().map(localTrigger).filter(available)
+ const i=buttons.findIndex(button=>button===e.currentTarget)
+ if(i<0)return
+ e.preventDefault()
+ const n=buttons.length
+ const to=e.key==='Home'?0:e.key==='End'?n-1:(i+(e.key==='ArrowUp'?-1:1)+n)%n
+ buttons[to].focus()
+}
+// Wait for the controlled value to actually change. A parent can reject
+// or defer a request, or remove an item while its content is focused.
+watch([list,entries,()=>props.variant],async ([after],[before])=>{
+ const root = wrap.value
+ const focus = root?.ownerDocument.activeElement
+ if (!root || !(focus instanceof HTMLElement) || !root.contains(focus)) return
+ const hosts = panels()
+ const host = hosts.find(el => el.contains(focus))
+ if (!host && after.length) return // previous/next controls keep their focus
+ let key = host?.dataset.glassAccordionItem
+ // Closing from the controls (or a different heading) returns to the card.
+ if (props.variant==='pills' && !after.length && before.length && (!key || !before.includes(key))) key = before[0]
+ if (!key) return
+ const index = hosts.findIndex(el => el.dataset.glassAccordionItem===key)
+ const inPanel = localContent(host)?.contains(focus)
+ await nextTick()
+ if (!root.isConnected || (document.activeElement!==focus && document.activeElement!==document.body)) return
+ const items = panels()
+ const target = items.find(el => el.dataset.glassAccordionItem===key)
+ if (target && after.includes(key)) {
+  if (inPanel && focus.isConnected) {
+   if (document.activeElement!==focus) focus.focus({preventScroll:true})
+   return
+  }
+  if (props.variant==='pills') {
+   localContent(target)?.focus({preventScroll:true})
+   return
+  }
+ }
+ const button = localTrigger(target)
+ if (available(button)) {
+  if (document.activeElement!==button) button.focus({preventScroll:true})
+  return
+ }
+ // A removed or disabled heading hands off to the next available neighbor.
+ const buttons = items.map(localTrigger)
+ const fallback = buttons.slice(index).find(available) ?? buttons.slice(0,index).reverse().find(available)
+ fallback?.focus({preventScroll:true})
+})
 function neighbor(delta:-1|1){
  const i=entries.value.findIndex(item=>list.value.includes(item.value))
  return i<0 ? undefined : entries.value[i+delta]
 }
 function step(delta:-1|1){
  const to=neighbor(delta)
- if(to) set(props.multiple?[to.value]:to.value,true)
+ if(to) set(props.multiple?[to.value]:to.value)
 }
-function close(){set(props.multiple?[]:'',true)}
+function close(){set(props.multiple?[]:'')}
 function key(e:KeyboardEvent){
  if(e.key!=='Escape'||e.defaultPrevented||props.variant!=='pills'||!list.value.length)return
  e.preventDefault();e.stopPropagation();close()
@@ -89,7 +136,7 @@ const tileClasses='relative px-6 rounded-none first:rounded-t-[18px] last:rounde
     <span aria-hidden="true" class="pointer-events-none absolute inset-0 rounded-[inherit] shadow-[0_1px_2px_rgb(0_0_0/0.05)]" style="z-index:-2"/>
     <template v-if="variant==='tiles'">
      <AccordionHeader class="flex">
-      <AccordionTrigger data-glass-accordion-title class="group flex flex-1 cursor-pointer items-start justify-between gap-4 rounded-lg py-2.5 text-left text-base font-semibold outline-none hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3291FF] disabled:cursor-not-allowed disabled:opacity-40">
+      <AccordionTrigger data-glass-accordion-title @keydown="navigate" class="group flex flex-1 cursor-pointer items-start justify-between gap-4 rounded-lg py-2.5 text-left text-base font-semibold outline-none hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3291FF] disabled:cursor-not-allowed disabled:opacity-40">
        <span>{{item.label}}</span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="pointer-events-none mt-1 size-4 shrink-0 opacity-60 transition-transform duration-200 group-aria-expanded:rotate-180 motion-reduce:transition-none"><path d="m6 9 6 6 6-6"/></svg>
       </AccordionTrigger>
      </AccordionHeader>
@@ -99,7 +146,7 @@ const tileClasses='relative px-6 rounded-none first:rounded-t-[18px] last:rounde
     </template>
     <div v-else data-glass-accordion-clip class="relative size-full overflow-hidden rounded-[inherit]">
      <AccordionHeader data-glass-accordion-heading class="liquid-accordion-heading flex rounded-[inherit]">
-      <AccordionTrigger data-glass-accordion-title :tabindex="picked(item.value)?-1:undefined"
+      <AccordionTrigger data-glass-accordion-title @keydown="navigate" :tabindex="picked(item.value)?-1:undefined"
         class="liquid-accordion-label flex h-14 w-max origin-left cursor-pointer items-center gap-3 rounded-[inherit] ps-3.5 pe-8 text-left text-base font-medium whitespace-nowrap outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#3291FF] disabled:cursor-not-allowed disabled:opacity-40 rtl:origin-right">
        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="pointer-events-none size-7 shrink-0"><circle cx="12" cy="12" r="10"/><path d="M8 12h8M12 8v8"/></svg>
        {{item.label}}

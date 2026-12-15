@@ -20,6 +20,11 @@ try{
  const content=list.getByRole('region',{name:'外观',exact:true})
  await content.waitFor()
  assert.equal(await page.evaluate(()=>document.activeElement?.hasAttribute('data-glass-accordion-panel')),true)
+ const last=list.getByRole('button',{name:'访问权限',exact:true})
+ for(const nav of ['Home','ArrowDown']){
+  await last.press(nav)
+  assert.equal(await page.evaluate(()=>document.activeElement?.textContent?.trim()),'通知')
+ }
  const next=list.getByRole('button',{name:'Next',exact:true})
  await next.click()
  await list.getByRole('region',{name:'通知',exact:true}).waitFor()

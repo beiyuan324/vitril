@@ -16,7 +16,7 @@
     "test:offline": "node scripts/check-offline.mjs",
     "perf:demo": "node scripts/perf-demo.mjs",
     "perf:trace:scroll": "node scripts/trace-demo-scroll.mjs",
-    "test:accordion": "node scripts/accordion-test.mjs",
+    "test:accordion": "node scripts/accordion-test.mjs && node scripts/panel-controls-test.mjs",
     "test:search": "node scripts/search-test.mjs",
     "test:toast": "node scripts/toast-test.mjs",
     "registry": "node scripts/generate-registry.mjs",
