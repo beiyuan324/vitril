@@ -66,10 +66,14 @@ function restoreFocus(){
 }
 function shortcut(e:KeyboardEvent){
  const panel=region.value
- if(!panel||e.key!==props.shortcut||e.defaultPrevented||e.repeat||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return
+ if(!panel||e.key!==props.shortcut||!items.value.length||e.defaultPrevented||e.repeat||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return
  const current=panel.ownerDocument.activeElement
+ // A stack already holding focus handles exit before another queue's
+ // document listener can claim the same shortcut. Entry stays global.
+ const inside=panel.contains(current)
+ if(!inside&&e.currentTarget===panel)return
  e.preventDefault()
- if(panel.contains(current)){restoreFocus();return}
+ if(inside){restoreFocus();return}
  returnTo=current instanceof HTMLElement?current:undefined
  // Only a user-requested transfer from a dialog needs its own temporary
  // scope. A notification arriving must never take focus or pause a trap.
@@ -216,7 +220,7 @@ const placement=computed(()=>{
   <FocusScope as-child :present="overDialog" :loop="overDialog" @mount-auto-focus.prevent="focusNewest" @unmount-auto-focus.prevent>
   <aside ref="region" data-glass-skip aria-live="off" :aria-label="ariaLabel??title" :aria-hidden="!items.length||undefined" :data-listed="expanded?'':undefined"
     :class="['fixed z-[80] w-[min(22.5rem,calc(100vw-2rem))] [contain:layout] [-webkit-tap-highlight-color:transparent]',expanded&&'flex flex-col',!items.length&&'pointer-events-none',!$slots.item&&'liquid-toast-standard']"
-    :style="placement" @pointerenter="setHover(true)" @pointerleave="setHover(false)" @focusin="setFocus($event,true)" @focusout="setFocus($event,false)" @click="press" @keydown.esc="escape">
+    :style="placement" @pointerenter="setHover(true)" @pointerleave="setHover(false)" @focusin="setFocus($event,true)" @focusout="setFocus($event,false)" @click="press" @keydown.esc="escape" @keydown="shortcut">
    <div v-if="showHead||pinnedHead" :inert="!showHead" :aria-hidden="!showHead||undefined"
     :class="['liquid-toast-head mb-2 flex shrink-0 flex-wrap items-center justify-between gap-2 rounded-[22px] border border-black/10 bg-white/97 p-1 pl-3 text-neutral-900 dark:border-white/15 dark:bg-neutral-900/97 dark:text-white',!showHead&&'pointer-events-none opacity-0']">
     <span class="min-w-0 text-sm font-semibold">{{title}}</span>

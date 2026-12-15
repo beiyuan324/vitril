@@ -84,6 +84,19 @@ async function checkPage(prefix,width) {
    if(url.endsWith('.md'))assert.equal(await response.text(),md)
    if(url.endsWith('.json'))assert.deepEqual(await response.json(),registry)
   }
+  // These examples mount independent queues with the same shortcut. The
+  // earlier document listener must not take over a visit to another stack.
+  const notify=article.getByRole('button',{name:'Notify',exact:true})
+  const message=article.getByRole('button',{name:'New message',exact:true})
+  await notify.press('Enter')
+  await message.press('Enter')
+  const tile=page.locator('[data-glass-toast]').filter({hasText:'design team'})
+  await tile.getByText('New message',{exact:true}).click()
+  await tile.and(page.locator(':focus')).waitFor()
+  await page.keyboard.press('Shift+F6')
+  assert.ok(await tile.evaluate(el=>el===document.activeElement))
+  await page.keyboard.press('F6')
+  assert.ok(await message.evaluate(el=>el===document.activeElement),'F6 must return from this queue to its own trigger')
   const tabs=article.getByRole('tablist')
   assert.equal(await tabs.count(),3)
   for(const tab of await tabs.all())await tab.getByRole('tab').last().press('Enter')
