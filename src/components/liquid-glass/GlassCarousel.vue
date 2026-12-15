@@ -48,7 +48,7 @@ watch([model,()=>props.slides.length,()=>props.slides[model.value]?.id,()=>props
  const stop=fromControls?row.querySelector<HTMLElement>('[role="radio"][tabindex="0"]'):null
  ;(stop??el).focus({preventScroll:true})
 })
-let scrollTimer:ReturnType<typeof setTimeout>|undefined, heldUntil=0, turnSize=0
+let scrollTimer:ReturnType<typeof setTimeout>|undefined, turnStarted=-Infinity, turnSize=0
 // A drag or native pan can move the viewport before a controlled parent
 // accepts the change. A veto must restore the committed page, not emit it
 // again when scroll snapping settles.
@@ -70,7 +70,7 @@ function go(i:number){
 // programmatic turn. Do not let an old debounced scroll undo a newer turn.
 function interrupt(){
  settling=undefined
- heldUntil=turnSize=0
+ turnStarted=-Infinity;turnSize=0
  clearTimeout(scrollTimer)
 }
 function syncSelection(instant=false){
@@ -82,7 +82,7 @@ function syncSelection(instant=false){
  if(!el||!slide)return
  const behavior=instant||reduced.value?'instant':'smooth'
  const size=vertical.value?el.clientHeight:el.clientWidth
- if(behavior==='smooth'){heldUntil=performance.now()+650;turnSize=size}
+ if(behavior==='smooth'){turnStarted=performance.now();turnSize=size}
  if(vertical.value)el.scrollTo({left:0,top:slide.offsetTop-(size-slide.offsetHeight)/2,behavior})
  else el.scrollTo({top:0,left:slide.offsetLeft-(size-slide.offsetWidth)/2,behavior})
 }
@@ -127,18 +127,22 @@ function touchEnd(e:Event){
 }
 function scroll(){
  if(touch){touch.moved=true;return}
- if(pointer?.didMove||performance.now()<heldUntil)return
+ if(pointer?.didMove||performance.now()<turnStarted+650)return
  clearTimeout(scrollTimer)
  // An apparently quiet pan can still snap again. Prefer native scrollend;
  // retain a fallback for browsers and cancelled pans that never emit it.
  scrollTimer=setTimeout(finishScroll,settling?300:70)
 }
-function settlePan(){
+function settlePan(e:Event){
  if(settling){finishScroll();return}
  // A native smooth turn can finish at its old pixel target after reflow.
  // Only correct our own turn; pointer and wheel input interrupt it.
  const el=viewport.value
  if(!el||!turnSize||pointer||touch)return
+ // An earlier instant scroll can deliver its queued end after a new smooth
+ // turn has started. Compare like clocks; an absent timestamp is not stale.
+ const stamp=e.timeStamp>=performance.timeOrigin?e.timeStamp-performance.timeOrigin:e.timeStamp
+ if(stamp>0&&stamp<turnStarted)return
  const changed=(vertical.value?el.clientHeight:el.clientWidth)!==turnSize
  turnSize=0
  if(changed)syncSelection(true)
