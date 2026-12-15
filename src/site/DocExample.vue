@@ -29,8 +29,14 @@ const badgeColors=[
 ]
 const gridFade=(i:number)=>Math.min(1,Math.max(0,(1-Math.hypot((i%13-6)/6.5,(Math.floor(i/13)-3)/3.5))/.45))
 const toastTypes=[{name:'Success',type:'success'},{name:'Info',type:'info'},{name:'Warning',type:'warning'},{name:'Error',type:'error'}] as const
+let toastUploads:Map<number,()=>void>|undefined
 function toastPromise(){
- void toaster.promise(wait,{loading:'Uploading photos…',success:{title:'Photos uploaded',description:'12 photos added to Summer trip'},error:'Upload failed'}).catch(()=>{})
+ const upload=new Promise<void>(resolve=>{
+  const id=window.setTimeout(()=>{toastUploads?.delete(id);resolve()},400)
+  toastUploads??=new Map()
+  toastUploads.set(id,resolve)
+ })
+ void toaster.promise(upload,{loading:'Uploading photos…',success:{title:'Photos uploaded',description:'12 photos added to Summer trip'},error:'Upload failed'}).catch(()=>{})
 }
 const tabs=[{value:'day',label:'Day'},{value:'week',label:'Week'},{value:'month',label:'Month'}]
 const distance={day:8.4,week:52.1,month:214,year:2480} as const
@@ -96,7 +102,15 @@ onMounted(()=>{
   }
  }
 })
-onUnmounted(()=>{narrowQuery?.removeEventListener('change',syncNarrow);stopClock?.()})
+onUnmounted(()=>{
+ narrowQuery?.removeEventListener('change',syncNarrow)
+ stopClock?.()
+ // This example owns the queue. Drop its entries before settling the simulated
+ // uploads so a late result cannot arm a new expiry on the next page.
+ toaster.clear()
+ for(const [id,finish] of toastUploads??[]){window.clearTimeout(id);finish()}
+ toastUploads?.clear()
+})
 function focusBoard(e:Event){
  const field=boardName.value
  if(!field)return
