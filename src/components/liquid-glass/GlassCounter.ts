@@ -58,6 +58,10 @@ const CLEAR_MS = 200 // blur + neighbours clearing at the start of the spring
 
 const CSS = `
 .t-reel{--reel-cell:1.2em;display:inline-flex;align-items:center;height:var(--reel-cell);font-variant-numeric:tabular-nums;white-space:pre}
+.t-reel-value{line-height:var(--reel-cell)}
+.t-reel-drums{display:none;align-items:center;direction:ltr}
+.t-reel[data-rolling]:not(:dir(rtl))>.t-reel-drums{display:inline-flex}
+.t-reel[data-rolling]:not(:dir(rtl))>.t-reel-value{display:none}
 .t-reel-col{position:relative;display:inline-block;height:var(--reel-cell);line-height:var(--reel-cell)}
 .t-reel-sizer{visibility:hidden}
 .t-reel-digit{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;will-change:transform,filter,opacity}
@@ -269,8 +273,8 @@ export const GlassCounter = defineComponent({
     const formatter = computed(() => new Intl.NumberFormat(props.locales, props.format))
     const text = computed(() => formatter.value.format(props.value))
     const reel = shallowRef<HTMLSpanElement | null>(null)
-    const first = text.value
-    const s: { text: string; value: number; cols: Column[] | null; raf: number } = { text: first, value: props.value, cols: null, raf: 0 }
+    const drums = shallowRef<HTMLSpanElement | null>(null)
+    const s: { text: string; value: number; cols: Column[] | null; raf: number } = { text: text.value, value: props.value, cols: null, raf: 0 }
     const reduced = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null
     let visible = true
     let observer: IntersectionObserver | undefined
@@ -278,6 +282,7 @@ export const GlassCounter = defineComponent({
     // current even while clipped, with nothing to replay when the counter returns.
     function settle(rebuilt = false) {
       cancelAnimationFrame(s.raf)
+      reel.value?.removeAttribute('data-rolling')
       for (const c of s.cols ?? []) {
         if (!rebuilt && c.done && c.pos === c.digit) continue
         rest(c, c.digit)
@@ -310,7 +315,7 @@ export const GlassCounter = defineComponent({
     })
     function update(text: string, value: number, follow: boolean) {
     const el = reel.value
-    if (!el) return
+    if (!el || !drums.value) return
     // The same number, said again (a value that rounds to it): the drums are left as they are.
     if (s.cols && text === s.text) {
       s.value = value
@@ -323,7 +328,7 @@ export const GlassCounter = defineComponent({
     // The same number of drums and the same separators can keep their DOM.
     // Snapshot motion before retargeting the existing column objects.
     const before = !visible || reduced?.matches ? null : reuse ? s.cols!.map(c => ({ ...c })) : s.cols
-    const cols = reuse ? s.cols! : buildColumns(el, text)
+    const cols = reuse ? s.cols! : buildColumns(drums.value, text)
     if (reuse) next.filter(isDigit).forEach((ch, i) => {
       const c = cols[i]
       c.digit = +ch
@@ -335,10 +340,14 @@ export const GlassCounter = defineComponent({
     s.cols = cols
     s.text = text
     s.value = value
-    if (!before) return settle(!reuse)
+    // Separate flex items are not a Unicode text run. Keep the original Intl
+    // string at rest and for mixed directions; only animate ordinary LTR runs.
+    if (!before || !cols.length || /[\p{Bidi_Control}\p{Script=Arabic}\p{Script=Hebrew}]/u.test(text)) return settle(!reuse)
+    const style = getComputedStyle(el)
+    if (style.direction === 'rtl') return settle(!reuse)
     cancelAnimationFrame(s.raf)
     const oldDigits = oldText.replace(/\D/g, '')
-    const em = parseFloat(getComputedStyle(el).fontSize) || 16
+    const em = parseFloat(style.fontSize) || 16
     const o: Tokens = { offset: REEL.sideOffset * em, sideBlur: sideBlur(em), centerBlur: REEL.centerBlur * em, anticLift: REEL.anticLift * em }
     const now = performance.now()
     cols.forEach((c, i) => {
@@ -367,17 +376,24 @@ export const GlassCounter = defineComponent({
       } else if (c.carried) step(c, now + 0.01, o)
       else rest(c, c.from)
     })
+    el.toggleAttribute('data-rolling', true)
     const tick = () => {
       const t = performance.now()
       let running = false
       for (const c of cols) if (step(c, t, o)) running = true
       if (running) s.raf = requestAnimationFrame(tick)
+      else el.removeAttribute('data-rolling')
     }
     tick()
 
     }
-    return () => h('span', null, [h('span', { ref: reel, 'aria-hidden': 'true', class: 't-reel' }, first),
-      h('span', { class: 'sr-only' }, text.value)])
+    return () => h('span', null, [
+      h('span', { ref: reel, 'aria-hidden': 'true', class: 't-reel' }, [
+        h('span', { class: 't-reel-value' }, text.value),
+        h('span', { ref: drums, class: 't-reel-drums' }),
+      ]),
+      h('span', { class: 'sr-only' }, text.value),
+    ])
   },
 })
 export default GlassCounter
