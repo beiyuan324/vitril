@@ -235,7 +235,7 @@ export const GlassSlideToConfirm = defineComponent({
       }
     }
     const shimmerOn = computed(() => !usesPerformanceGlass() && props.shimmer && !failure.value && !props.disabled)
-    const live = computed(() => ({ run, threshold: props.threshold, hint: props.hint,
+    const live = computed(() => ({ run, threshold: props.threshold,
       disabled: props.disabled, state: phase.value, fill: props.fill, mirror: props.mirror, shimmers: shimmerOn.value }))
     watch([phase, shimmerOn], () => controller.value?.wake(), { flush: 'post' })
     watch([phase, () => props.resetAfter], ([s, ms], _, cleanup) => {
@@ -301,7 +301,6 @@ export const GlassSlideToConfirm = defineComponent({
       holdTimer = undefined
     }
     let keyValue = 0
-    let nudged = false
     let lensOn = false
     let valueNow = ''
     const x: Spring = { x: 0, v: 0 }
@@ -678,7 +677,7 @@ export const GlassSlideToConfirm = defineComponent({
       // The thumb reached the end: the action starts and the track draws into the thumb.
       if (locked && !arrived && !reopening && Math.abs(x.x - travel) <= d * 0.06) {
         arrived = true
-        nudged = true
+        stopHint()
         live.value.run()
       }
       const target = arrived ? 1 : 0
@@ -861,6 +860,30 @@ export const GlassSlideToConfirm = defineComponent({
     }
 
     const usable = () => !locked && !live.value.disabled && live.value.state === 'idle'
+    // An untouched, visible control can hint. Stop watching for good on
+    // first interaction; hidden/disabled previews need no repeating task.
+    const hintInView = shallowRef(false)
+    const stopHint = watch(() => hintInView.value && props.hint && !props.disabled, (eligible, _, cleanup) => {
+      if (!eligible) return
+      let timer: number | undefined
+      const sync = () => {
+        window.clearInterval(timer)
+        if (document.hidden || reduced.matches) return
+        timer = window.setInterval(() => {
+          if (!usable() || input !== 'none' || reduced.matches || document.hidden) return
+          x.v = 8 * d
+          wake()
+        }, HINT_EVERY)
+      }
+      sync()
+      document.addEventListener('visibilitychange', sync)
+      reduced.addEventListener('change', sync)
+      cleanup(() => {
+        window.clearInterval(timer)
+        document.removeEventListener('visibilitychange', sync)
+        reduced.removeEventListener('change', sync)
+      })
+    }, { flush: 'sync' })
     const localX = (e: PointerEvent) => e.clientX - root.getBoundingClientRect().left
     const onMove = (e: PointerEvent) => {
       if (input !== 'drag' || e.pointerId !== finger) return
@@ -891,7 +914,7 @@ export const GlassSlideToConfirm = defineComponent({
       const left = pad + x.x
       // Only the thumb starts a slide: a press elsewhere on the track does nothing.
       if (at < left - 10 || at > left + d + 10) return
-      nudged = true
+      stopHint()
       clearHoldTimer()
       input = 'drag'
       finger = e.pointerId
@@ -915,7 +938,7 @@ export const GlassSlideToConfirm = defineComponent({
       e.preventDefault()
       if (input === 'drag' || (holds && e.repeat)) return
       clearHoldTimer()
-      nudged = true
+      stopHint()
       if (holds) {
         input = 'hold'
         hold = clamp(x.x / travel)
@@ -977,6 +1000,7 @@ export const GlassSlideToConfirm = defineComponent({
     root.addEventListener('blur', letGo)
     const io = new IntersectionObserver(([entry]) => {
       view.visible = entry.isIntersecting
+      hintInView.value = view.visible
       syncSpinner()
       // The thumb is glass at rest too: white, then the fill's colour once confirmed.
       if (view.visible) {
@@ -996,12 +1020,6 @@ export const GlassSlideToConfirm = defineComponent({
     ro.observe(root)
     // A font that has loaded draws the lit label anew: its kept picture is taken again on the next frame drawn.
     document.fonts?.addEventListener('loadingdone', forgetLit)
-    // The idle nudge: a small push the spring returns, until the thumb has been touched.
-    const nudge = setInterval(() => {
-      if (nudged || !live.value.hint || !usable() || input !== 'none' || !view.visible || reduced.matches || document.hidden) return
-      x.v = 8 * d
-      wake()
-    }, HINT_EVERY)
     measure()
     write()
     engine?.add(view)
@@ -1009,7 +1027,7 @@ export const GlassSlideToConfirm = defineComponent({
     return () => {
       engine?.remove(view)
       cancelAnimationFrame(raf)
-      clearInterval(nudge)
+      stopHint()
       bands.forEach((one) => one.cancel())
       ctx.clearRect(0, 0, canvas.width, canvas.height)
       io.disconnect()

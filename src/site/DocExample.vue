@@ -62,22 +62,39 @@ const icons:Record<string,string>={
 }
 const board=shallowRef('Spring launch'), boardName=shallowRef<HTMLInputElement>()
 const dialogOpen=shallowRef(false)
-const time=shallowRef(''),narrow=shallowRef(false)
-let narrowQuery:MediaQueryList|undefined, clockTimer:ReturnType<typeof setInterval>|undefined
+const time=shallowRef(''),clock=shallowRef<HTMLElement>(),narrow=shallowRef(false)
+let narrowQuery:MediaQueryList|undefined, stopClock:(()=>void)|undefined
 const syncNarrow=()=>{narrow.value=!!narrowQuery?.matches}
-const syncClock=()=>{time.value=new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',hourCycle:'h23'})}
 onMounted(()=>{
  if(props.example==='glass-accordion-basic'){
   narrowQuery=matchMedia('(width < 28rem)')
   syncNarrow()
   narrowQuery.addEventListener('change',syncNarrow)
  }
- if(props.example==='glass-slide-to-confirm-mirror'){
-  syncClock()
-  clockTimer=setInterval(syncClock,1000)
+ if(clock.value){
+  // This example shows minutes, not seconds. Re-read wall time on reveal
+  // and at each minute boundary, not while scrolled away or showing code.
+  // Construct the locale formatter once at mount, not on the first scroll.
+  const formatter=new Intl.DateTimeFormat([], {hour:'2-digit',minute:'2-digit',hourCycle:'h23'})
+  let visible=false, timer:number|undefined
+  const sync=()=>{
+   window.clearTimeout(timer)
+   if(!visible||document.hidden||!clock.value)return
+   const now=new Date()
+   time.value=formatter.format(now)
+   timer=window.setTimeout(sync,60000-(now.getTime()%60000))
+  }
+  const observer=new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;sync()})
+  observer.observe(clock.value)
+  document.addEventListener('visibilitychange',sync)
+  stopClock=()=>{
+   observer.disconnect()
+   document.removeEventListener('visibilitychange',sync)
+   window.clearTimeout(timer)
+  }
  }
 })
-onUnmounted(()=>{narrowQuery?.removeEventListener('change',syncNarrow);clearInterval(clockTimer)})
+onUnmounted(()=>{narrowQuery?.removeEventListener('change',syncNarrow);stopClock?.()})
 function focusBoard(e:Event){
  const field=boardName.value
  if(!field)return
@@ -193,7 +210,7 @@ function doTurn(){
       <svg aria-hidden="true" class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="13" r="7.5"/><path d="M12 8.5v5l3 1.5M5 3 2 6m17-3 3 3M6.5 19l-2 2m13-2 2 2"/></svg>
       <span><span class="font-light">Time to</span> <span class="font-display">wake up</span></span>
      </p>
-     <p class="mt-1 text-7xl font-semibold tracking-tight text-neutral-900 tabular-nums dark:text-white" :class="!time&&'invisible'">{{time||'00:00'}}</p>
+     <p ref="clock" class="mt-1 text-7xl font-semibold tracking-tight text-neutral-900 tabular-nums dark:text-white" :class="!time&&'invisible'">{{time||'00:00'}}</p>
     </div>
     <div class="flex w-full max-w-72 flex-col gap-3">
      <button type="button" class="h-24 w-full cursor-pointer rounded-full bg-orange-500 text-xl font-semibold text-orange-950 transition-transform duration-150 outline-none focus-visible:ring-2 focus-visible:ring-orange-700 focus-visible:ring-offset-2 focus-visible:ring-offset-stage dark:focus-visible:ring-orange-400 motion-safe:active:scale-[0.97]">Snooze</button>
