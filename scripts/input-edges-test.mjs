@@ -144,8 +144,43 @@ await checkComponentPage('scripts/fixtures/input-edges.mjs',async page=>{
  await page.mouse.move(box.x+box.width*.32,box.y+box.height*.86);await page.mouse.down()
  await page.mouse.move(box.x+box.width*.32,box.y+box.height*.60)
  await set({shown:false});await page.mouse.up();await settle();await turns([])
+ // Native pans outlive pointercancel, and touchend still targets the
+ // original card even if the parent has taken it out of the DOM.
+ const session=await page.context().newCDPSession(page)
+ for(const vertical of [false,true]){
+  await set({shown:true,index:1,ids,orientation:vertical?'vertical':'horizontal',clearTurns:true})
+  await viewport.scrollIntoViewIfNeeded();await checkSlide(1,vertical)
+  const b=await viewport.boundingBox()
+  const point=f=>({x:b.x+b.width*(vertical ? .3 : f),y:b.y+b.height*(vertical ? f : .3),id:1})
+  const touch=(type,f)=>session.send('Input.dispatchTouchEvent',{type,touchPoints:f===undefined?[]:[point(f)]})
+  const start=async()=>{
+   await touch('touchStart',.70);await touch('touchMove',.62);await touch('touchMove',.53)
+  }
+  const finish=async(cancel=false)=>{
+   for(const f of [.44,.33,.22,.10])await touch('touchMove',f)
+   await settle()
+   await turns([]) // even a mid-pan pause cannot commit
+   await touch(cancel?'touchCancel':'touchEnd')
+   await page.waitForTimeout(460) // receive the native snap and debounce
+  }
+  await start();await set({ids:[1,3,4]});await finish()
+  await checkSlide(1,vertical,3);await turns([])
+  await set({ids});await checkSlide(1,vertical)
+  await start();await set({index:0});await finish()
+  await checkSlide(0,vertical);await turns([])
+  await set({index:1});await checkSlide(1,vertical)
+  await start();await finish(true)
+  await checkSlide(1,vertical);await turns([])
+  await set({acceptTurn:false});await start();await finish()
+  await checkSlide(1,vertical);await turns([2])
+  await set({acceptTurn:true,clearTurns:true});await start();await finish()
+  await checkSlide(2,vertical);await turns([2])
+  await set({clearTurns:true});await start();await set({shown:false})
+  await touch('touchEnd');await settle();await turns([])
+ }
+ await session.detach()
 },{hasTouch:true})
-console.log('PASS: calendar boundaries, leap day, blocked dates, interruptible drags, checkbox submission, controlled slide interruptions, vetoes and embedded keyboard input')
+console.log('PASS: calendar boundaries, leap day, blocked dates, interruptible drags, checkbox submission, controlled slide interruptions, vetoes, native touch cancellation and embedded keyboard input')
 
 await checkComponentPage('scripts/fixtures/form-controls.mjs',async page=>{
  const read=()=>page.evaluate(()=>window.controls.read())

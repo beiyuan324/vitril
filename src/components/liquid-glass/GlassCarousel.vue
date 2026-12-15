@@ -41,7 +41,7 @@ function request(index:number){
  if(previous===index)return
  model.value=index
  void nextTick(()=>{
-  if(viewport.value&&!pointer&&model.value===previous)syncSelection(true)
+  if(viewport.value&&!pointer&&!touch&&model.value===previous)syncSelection(true)
  })
 }
 function go(i:number){
@@ -53,6 +53,7 @@ function go(i:number){
 // Native scrolling takes over immediately, even in the middle of a smooth
 // programmatic turn. Do not let an old debounced scroll undo a newer turn.
 function interrupt(){
+ settling=undefined
  heldUntil=0
  clearTimeout(scrollTimer)
 }
@@ -79,12 +80,47 @@ watch([model,()=>props.slides.length,vertical,()=>props.height,()=>props.slideSi
    dragging.value=false
    if(viewport.value?.hasPointerCapture(p.id))viewport.value.releasePointerCapture(p.id)
   }
-  syncSelection(changed||!!p)
+  if(touch)touch.stale=true
+  if(settling)settling='restore'
+  else syncSelection(changed||!!p||!!touch)
  },{flush:'post'})
+// Native panning cancels pointer events before the finger lifts. Touch
+// events keep their original target, even after a card leaves the DOM.
+let touch:{target:EventTarget;moved:boolean;stale:boolean}|undefined
+let settling:'commit'|'restore'|undefined
+function stopTouch(){
+ touch?.target.removeEventListener('touchend',touchEnd)
+ touch?.target.removeEventListener('touchcancel',touchEnd)
+ touch=undefined
+}
+function touchStart(e:TouchEvent){
+ if(e.touches.length!==1||!e.target)return
+ stopTouch()
+ touch={target:e.target,moved:false,stale:false}
+ e.target.addEventListener('touchend',touchEnd,{passive:true})
+ e.target.addEventListener('touchcancel',touchEnd,{passive:true})
+}
+function touchEnd(e:Event){
+ if((e as TouchEvent).targetTouches.length)return
+ const pan=touch
+ stopTouch()
+ if(!pan?.moved)return
+ settling=pan.stale||e.type==='touchcancel'?'restore':'commit'
+ scroll()
+}
 function scroll(){
+ if(touch){touch.moved=true;return}
  if(pointer?.didMove||performance.now()<heldUntil)return
  clearTimeout(scrollTimer)
- scrollTimer=setTimeout(()=>{
+ // An apparently quiet pan can still snap again. Prefer native scrollend;
+ // retain a fallback for browsers and cancelled pans that never emit it.
+ scrollTimer=setTimeout(finishScroll,settling?300:70)
+}
+function settlePan(){if(settling)finishScroll()}
+function finishScroll(){
+  clearTimeout(scrollTimer)
+  if(settling==='restore'){syncSelection(true);return}
+  settling=undefined
   const el=viewport.value;if(!el)return
   const mid=vertical.value?el.scrollTop+el.clientHeight/2:el.scrollLeft+el.clientWidth/2
   let smallest=Infinity, nearest=model.value
@@ -94,7 +130,6 @@ function scroll(){
    if(Math.abs(at-mid)<smallest){smallest=Math.abs(at-mid);nearest=i}
   })
   request(nearest)
- },70)
 }
 function coordinate(e:PointerEvent){return vertical.value?e.clientY:e.clientX}
 function startDrag(e:PointerEvent){
@@ -159,12 +194,12 @@ watch([playing,held,seen,pageVisible,()=>props.interval,reduced,()=>props.slides
  const id=setInterval(()=>go(model.value+1),Math.max(1000,ms))
  cleanup(()=>clearInterval(id))
 },{immediate:true})
-onScopeDispose(()=>{clearTimeout(scrollTimer);observer?.disconnect();motion?.removeEventListener('change',onMotion);if(typeof document!=='undefined')document.removeEventListener('visibilitychange',visibility)})
+onScopeDispose(()=>{stopTouch();clearTimeout(scrollTimer);observer?.disconnect();motion?.removeEventListener('change',onMotion);if(typeof document!=='undefined')document.removeEventListener('visibilitychange',visibility)})
 </script>
 <template>
  <section aria-roledescription="carousel" aria-label="Glass carousel" class="w-full" @pointerenter="held=true" @pointerleave="held=false">
   <div ref="viewport" tabindex="0" :class="['relative flex snap-mandatory gap-4 overflow-auto rounded-3xl [scrollbar-width:none] focus-visible:ring-2 focus-visible:ring-[#3291ff]',vertical?'snap-y flex-col':'snap-x flex-row',dragging&&'!snap-none cursor-grabbing select-none']"
-    :style="{height,paddingBlock:verticalPad,paddingInline:vertical?undefined:'calc((100% - '+slideSize+') / 2)'}" @scroll.passive="scroll" @wheel.passive="interrupt" @keydown="key" @pointerdown="startDrag" @pointermove="drag" @pointerup="release" @pointercancel="release" @lostpointercapture="release" @pointerleave="pointer && !dragging ? release($event) : undefined" @click.capture="blockFollowup">
+    :style="{height,paddingBlock:verticalPad,paddingInline:vertical?undefined:'calc((100% - '+slideSize+') / 2)'}" @scroll.passive="scroll" @scrollend.passive="settlePan" @touchstart.passive="touchStart" @wheel.passive="interrupt" @keydown="key" @pointerdown="startDrag" @pointermove="drag" @pointerup="release" @pointercancel="release" @lostpointercapture="release" @pointerleave="pointer && !dragging ? release($event) : undefined" @click.capture="blockFollowup">
     <article v-for="(item,i) in slides" :key="item.id" :aria-label="String(i+1)+' of '+slides.length" aria-roledescription="slide"
       :class="['relative flex shrink-0 snap-center flex-col justify-end overflow-hidden rounded-[28px] p-7 text-white transition-[scale,opacity] duration-300 motion-reduce:transition-none',fade&&model!==i&&'opacity-65',bend&&model!==i&&'scale-95']"
       :style="{flexBasis:slideSize,minHeight:vertical?'auto':'100%',background:item.color||'linear-gradient(135deg,#402986,#136ba5)'}">
