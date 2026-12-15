@@ -108,6 +108,20 @@ try {
    await go(path,path==='/docs/slide-to-confirm')
    if(path==='/'||path==='/docs/slide-to-confirm')await checkLabels()
   }
+  for(const path of ['/docs/checkbox','/docs/card']){
+   await go(path,true)
+   const boxes=page.getByRole('checkbox')
+   assert(await boxes.count()>0)
+   for(const box of await boxes.all()){
+    if(await box.getAttribute('aria-checked')==='false')await box.press('Space')
+    assert(await box.evaluate(el=>{
+     const mark=el.querySelector('[aria-hidden=true]')
+     return mark&&mark.clientWidth>0&&mark.clientHeight>0&&el.scrollWidth<=el.clientWidth+1&&el.scrollHeight<=el.clientHeight+1
+    }),path+' checkmark escapes its box')
+    await box.press('Space')
+    assert.equal(await box.getAttribute('aria-checked'),'false')
+   }
+  }
   await go('/docs/tabs',true)
   const range=page.getByRole('radiogroup',{name:'Range'}).first()
   assert.equal(await range.getAttribute('aria-orientation'),'vertical')
