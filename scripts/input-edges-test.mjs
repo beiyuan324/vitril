@@ -69,5 +69,40 @@ await checkComponentPage('scripts/fixtures/input-edges.mjs',async page=>{
  assert.equal(await accept.getAttribute('aria-checked'),'false')
  await page.locator('label').first().tap()
  assert.deepEqual((await state()).form,{when:'0001-02-28',accept:'on'})
+
+ const carousel=page.locator('[aria-roledescription=carousel]')
+ const viewport=carousel.locator(':scope > [tabindex="0"]')
+ const checkSlide=async (expected,vertical=false)=>{
+  const closest=await viewport.evaluate(async (el,vertical)=>{
+   await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))
+   const center=node=>{
+    const box=node.getBoundingClientRect()
+    return vertical?box.top+box.height/2:box.left+box.width/2
+   }
+   const distances=Array.from(el.children,node=>Math.abs(center(node)-center(el)))
+   return distances.indexOf(Math.min(...distances))
+  },vertical)
+  assert.equal(closest,expected,'The rendered slide must match the external value')
+  assert.equal((await state()).index,expected)
+  assert.equal(await carousel.locator('[aria-checked=true]').getAttribute('aria-label'),'Card '+(expected+1))
+ }
+ await checkSlide(2)
+ await set({index:1})
+ await checkSlide(1)
+ await viewport.press('Home')
+ const field=page.getByRole('textbox',{name:'Card 1'})
+ await field.focus()
+ await field.evaluate(el=>el.setSelectionRange(1,1))
+ await page.keyboard.press('ArrowRight')
+ assert.equal(await field.evaluate(el=>el.selectionStart),2,'Arrow keys belong to an input in a slide')
+ await checkSlide(0)
+ await set({orientation:'vertical'})
+ await viewport.press('ArrowDown')
+ await checkSlide(1,true)
+ await viewport.press('End')
+ await checkSlide(2,true)
+ await set({count:1})
+ await checkSlide(0,true)
+ for(const name of ['Previous slide','Next slide','Start slide rotation'])assert(await carousel.getByRole('button',{name}).isDisabled())
 },{hasTouch:true})
-console.log('PASS: calendar boundaries, leap day, blocked dates, interruptible drags, checkbox focus and submission')
+console.log('PASS: calendar boundaries, leap day, blocked dates, interruptible drags, checkbox submission, controlled slides and embedded keyboard input')

@@ -7,11 +7,22 @@ const props=withDefaults(defineProps<{slides:{id:string;title:string;description
  {orientation:'horizontal',height:'20rem',slideSize:'80%',interval:5000,loop:true})
 const viewport=shallowRef<HTMLDivElement>(), playing=shallowRef(props.autoplay===true), held=shallowRef(false)
 const seen=shallowRef(false), pageVisible=shallowRef(true), dragging=shallowRef(false)
+const reduced=shallowRef(false)
+let motion:MediaQueryList|undefined
+function onMotion(){reduced.value=!!motion?.matches}
 let observer:IntersectionObserver|undefined, ignoreUntil=0
 let pointer:{id:number;from:number;scroll:number;last:number;at:number;speed:number;didMove:boolean}|undefined
 function visibility(){pageVisible.value=!document.hidden}
 onMounted(()=>{
  visibility()
+ if(typeof matchMedia==='function'){
+  motion=matchMedia('(prefers-reduced-motion: reduce)')
+  onMotion()
+  motion.addEventListener('change',onMotion)
+ }
+ // The default first slide needs no measurement. Reading its offsets on
+ // mount would force layout even inside a skipped content-visibility section.
+ if(model.value!==0)syncSelection(true)
  document.addEventListener('visibilitychange',visibility)
  if(viewport.value){
   observer=new IntersectionObserver(([entry])=>seen.value=entry.isIntersecting,{threshold:.18})
@@ -20,21 +31,35 @@ onMounted(()=>{
 })
 const keys=computed(()=>props.slides.map((x,i)=>({value:String(i),label:String(i+1),'aria-label':x.title})))
 const selection=computed({get:()=>String(model.value),set:(v)=>{if(v!==null)go(Number(v))}})
-const reduced=()=>typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches
 const vertical=computed(()=>props.orientation==='vertical')
 let scrollTimer:ReturnType<typeof setTimeout>|undefined, heldUntil=0
 function go(i:number){
  const n=props.slides.length;if(!n)return
  const index=props.loop?((i%n)+n)%n:Math.min(n-1,Math.max(0,i))
- model.value=index
- heldUntil=performance.now()+650
- void nextTick(()=>{
-  const el=viewport.value, slide=el?.children[index] as HTMLElement|undefined
-  if(!el||!slide)return
-  if(vertical.value)el.scrollTo({top:slide.offsetTop-(el.clientHeight-slide.offsetHeight)/2,behavior:reduced()?'instant':'smooth'})
-  else el.scrollTo({left:slide.offsetLeft-(el.clientWidth-slide.offsetWidth)/2,behavior:reduced()?'instant':'smooth'})
- })
+ if(index!==model.value)model.value=index
+ else void nextTick(()=>syncSelection())
 }
+// Native scrolling takes over immediately, even in the middle of a smooth
+// programmatic turn. Do not let an old debounced scroll undo a newer turn.
+function interrupt(){
+ heldUntil=0
+ clearTimeout(scrollTimer)
+}
+function syncSelection(instant=false){
+ interrupt()
+ const n=props.slides.length
+ const index=n&&Number.isFinite(model.value)?Math.min(n-1,Math.max(0,Math.trunc(model.value))):0
+ if(index!==model.value)model.value=index
+ const el=viewport.value,slide=el?.children[index] as HTMLElement|undefined
+ if(!el||!slide)return
+ const behavior=instant||reduced.value?'instant':'smooth'
+ if(behavior==='smooth')heldUntil=performance.now()+650
+ if(vertical.value)el.scrollTo({left:0,top:slide.offsetTop-(el.clientHeight-slide.offsetHeight)/2,behavior})
+ else el.scrollTo({top:0,left:slide.offsetLeft-(el.clientWidth-slide.offsetWidth)/2,behavior})
+}
+watch([model,()=>props.slides.length,vertical,()=>props.height,()=>props.slideSize],
+ ([,n,axis,h,size],[,oldN,oldAxis,oldH,oldSize])=>syncSelection(n!==oldN||axis!==oldAxis||h!==oldH||size!==oldSize),
+ {flush:'post'})
 function scroll(){
  if(pointer?.didMove||performance.now()<heldUntil)return
  clearTimeout(scrollTimer)
@@ -52,10 +77,10 @@ function scroll(){
 }
 function coordinate(e:PointerEvent){return vertical.value?e.clientY:e.clientX}
 function startDrag(e:PointerEvent){
+ interrupt()
  if(e.pointerType!=='mouse'||e.button!==0||pointer||e.target instanceof Element&&e.target.closest('button,a,input,select,textarea'))return
  const el=viewport.value
  if(!el)return
- heldUntil=0
  const x=coordinate(e)
  pointer={id:e.pointerId,from:x,scroll:vertical.value?el.scrollTop:el.scrollLeft,last:x,at:e.timeStamp,speed:0,didMove:false}
 }
@@ -80,10 +105,11 @@ function release(e:PointerEvent){
  if(!p||!el||e.pointerId!==p.id)return
  pointer=undefined;dragging.value=false
  if(!p.didMove)return
+ if(e.type!=='pointerup'){go(model.value);return}
  ignoreUntil=performance.now()+250
  const current=vertical.value?el.scrollTop:el.scrollLeft
  const view=vertical.value?el.clientHeight:el.clientWidth
- const velocity=e.type==='pointerup'&&e.timeStamp-p.at<100?p.speed:0
+ const velocity=e.timeStamp-p.at<100?p.speed:0
  let nearest=model.value, distance=Infinity
  const aim=current+Math.max(-view,Math.min(view,velocity*145))+view/2
  for(const [i,node] of Array.from(el.children).entries()){
@@ -102,22 +128,22 @@ const verticalPad=computed(()=>{
  return pct!==undefined ? `calc(${props.height} * ${Math.max(0,1-pct)/2})` : `max(0px,calc((${props.height} - ${props.slideSize}) / 2))`
 })
 function key(e:KeyboardEvent){
- if((e.target as HTMLElement)?.closest('button'))return
+ if(e.target!==e.currentTarget||e.defaultPrevented||e.isComposing||e.metaKey||e.ctrlKey||e.altKey)return
  const prev=vertical.value?'ArrowUp':'ArrowLeft', next=vertical.value?'ArrowDown':'ArrowRight'
  if(![prev,next,'Home','End'].includes(e.key))return
  e.preventDefault();go(e.key==='Home'?0:e.key==='End'?props.slides.length-1:model.value+(e.key===next?1:-1))
 }
-watch([playing, held, seen, pageVisible, () => props.interval],([play,pause,visible,shown,ms],_,cleanup)=>{
- if(!play || pause || !visible || !shown || reduced())return
+watch([playing,held,seen,pageVisible,()=>props.interval,reduced,()=>props.slides.length],([play,pause,visible,shown,ms,still,count],_,cleanup)=>{
+ if(!play||pause||!visible||!shown||still||count<2)return
  const id=setInterval(()=>go(model.value+1),Math.max(1000,ms))
  cleanup(()=>clearInterval(id))
 },{immediate:true})
-onScopeDispose(()=>{clearTimeout(scrollTimer);observer?.disconnect();if(typeof document!=='undefined')document.removeEventListener('visibilitychange',visibility)})
+onScopeDispose(()=>{clearTimeout(scrollTimer);observer?.disconnect();motion?.removeEventListener('change',onMotion);if(typeof document!=='undefined')document.removeEventListener('visibilitychange',visibility)})
 </script>
 <template>
  <section aria-roledescription="carousel" aria-label="Glass carousel" class="w-full" @pointerenter="held=true" @pointerleave="held=false">
   <div ref="viewport" tabindex="0" :class="['relative flex snap-mandatory gap-4 overflow-auto rounded-3xl [scrollbar-width:none] focus-visible:ring-2 focus-visible:ring-[#3291ff]',vertical?'snap-y flex-col':'snap-x flex-row',dragging&&'!snap-none cursor-grabbing select-none']"
-    :style="{height,paddingBlock:verticalPad,paddingInline:vertical?undefined:'calc((100% - '+slideSize+') / 2)'}" @scroll.passive="scroll" @keydown="key" @pointerdown="startDrag" @pointermove="drag" @pointerup="release" @pointercancel="release" @pointerleave="pointer && !dragging ? release($event) : undefined" @click.capture="blockFollowup">
+    :style="{height,paddingBlock:verticalPad,paddingInline:vertical?undefined:'calc((100% - '+slideSize+') / 2)'}" @scroll.passive="scroll" @wheel.passive="interrupt" @keydown="key" @pointerdown="startDrag" @pointermove="drag" @pointerup="release" @pointercancel="release" @lostpointercapture="release" @pointerleave="pointer && !dragging ? release($event) : undefined" @click.capture="blockFollowup">
     <article v-for="(item,i) in slides" :key="item.id" :aria-label="String(i+1)+' of '+slides.length" aria-roledescription="slide"
       :class="['relative flex shrink-0 snap-center flex-col justify-end overflow-hidden rounded-[28px] p-7 text-white transition-[scale,opacity] duration-300 motion-reduce:transition-none',fade&&model!==i&&'opacity-65',bend&&model!==i&&'scale-95']"
       :style="{flexBasis:slideSize,minHeight:vertical?'auto':'100%',background:item.color||'linear-gradient(135deg,#402986,#136ba5)'}">
@@ -125,10 +151,10 @@ onScopeDispose(()=>{clearTimeout(scrollTimer);observer?.disconnect();if(typeof d
     </article>
   </div>
   <div class="mt-4 flex flex-wrap items-center justify-center gap-2">
-    <GlassButton size="sm" aria-label="Previous slide" :disabled="!loop&&model===0" @click="go(model-1)">←</GlassButton>
+    <GlassButton size="sm" aria-label="Previous slide" :disabled="slides.length<2||!loop&&model===0" @click="go(model-1)">←</GlassButton>
     <GlassTabs v-model="selection" :options="keys" size="sm" aria-label="Slides" />
-    <GlassButton size="sm" aria-label="Next slide" :disabled="!loop&&model===slides.length-1" @click="go(model+1)">→</GlassButton>
-    <GlassButton size="sm" :aria-label="playing?'Pause slide rotation':'Start slide rotation'" @click="playing=!playing">{{playing?'Ⅱ':'▶'}}</GlassButton>
+    <GlassButton size="sm" aria-label="Next slide" :disabled="slides.length<2||!loop&&model===slides.length-1" @click="go(model+1)">→</GlassButton>
+    <GlassButton size="sm" :aria-label="playing?'Pause slide rotation':'Start slide rotation'" :disabled="slides.length<2" @click="playing=!playing">{{playing?'Ⅱ':'▶'}}</GlassButton>
   </div>
  </section>
 </template>
