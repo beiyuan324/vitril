@@ -1,0 +1,42 @@
+/* Import only the tokens and utilities used by this library. No global
+   Tailwind Preflight, site styles, fonts or automatic project scanning. */
+@layer glass-theme, glass-base, components, glass-utilities;
+@import "tailwindcss/theme.css" layer(glass-theme);
+@import "tailwindcss/utilities.css" layer(glass-utilities) source(none);
+@source "../../src/components/liquid-glass";
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *, .dark, .dark *));
+@theme inline {
+  --color-muted: var(--muted, var(--lg-muted, #f3f3f5));
+}
+@layer glass-base {
+  :where([data-theme=dark], .dark) [data-lg-ui] { --lg-muted: #303035; }
+  :where([data-glass-host]) { position: relative; isolation: isolate; }
+  :root:not([data-glass-profile=optical]) [data-glass-host] { backdrop-filter: none !important; }
+  :where([data-lg-ui]) {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    border: 0 solid;
+    -webkit-tap-highlight-color: transparent;
+  }
+  :where([data-lg-ui]):where(input, button, textarea, select) {
+    font: inherit;
+    color: inherit;
+    letter-spacing: inherit;
+    background: transparent;
+    appearance: none;
+  }
+  :where([data-lg-ui]):where(svg, canvas) { display: block; vertical-align: middle; }
+}
+@media (forced-colors: active) {
+  [data-lg-ui].outline-none:focus-visible,
+  [data-glass-host]:has(> input:focus-visible) {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+  [data-lg-ui][role="spinbutton"].outline-none:focus-visible { outline-offset: -2px; }
+  [data-lg-ui][role="tab"][aria-selected="true"] {
+    text-decoration: underline 2px;
+    text-underline-offset: .25em;
+  }
+}

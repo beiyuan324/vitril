@@ -1,0 +1,20 @@
+{
+  "name": "@liquid-glass-local/vue",
+  "version": "0.0.0-dev.0",
+  "description": "Vue 3 liquid-glass controls, surfaces and overlays. Local development build.",
+  "private": true,
+  "license": "SEE LICENSE IN NOTICE.txt",
+  "type": "module",
+  "files": ["dist", "LICENSE", "NOTICE.txt"],
+  "module": "./dist/index.js",
+  "types": "./dist/types/index.d.ts",
+  "exports": {
+    ".": { "types": "./dist/types/index.d.ts", "import": "./dist/index.js" },
+    "./style.css": { "types": "./dist/style.css.d.ts", "default": "./dist/style.css" },
+    "./package.json": "./package.json"
+  },
+  "sideEffects": ["**/*.css"],
+  "peerDependencies": { "vue": "^3.5.47" },
+  "dependencies": { "reka-ui": "2.12.0" },
+  "publishConfig": { "access": "restricted" }
+}
