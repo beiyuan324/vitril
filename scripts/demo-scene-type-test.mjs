@@ -53,6 +53,25 @@ async function scene(page,id,size){
  await last.click()
  await page.locator('footer output').getByText('Layer 30',{exact:true}).waitFor()
 }
+async function carousel(page,id,size){
+ const gallery=page.getByRole('region',{name:'Glass carousel'})
+ const viewport=gallery.locator('div[tabindex="0"]').first()
+ await gallery.evaluate(el=>el.scrollIntoView({block:'end',behavior:'instant'}))
+ await gallery.getByRole('button',{name:'Next slide'}).click()
+ for(const [key,title] of [['','Mist'],['End','Night'],['Home','Spectrum']]){
+  if(key)await viewport.press(key)
+  await gallery.getByRole('radio',{name:title,checked:true}).waitFor()
+  await page.waitForFunction(label=>{
+   const text=[...document.querySelectorAll('[aria-roledescription=slide] h4')].find(h=>h.textContent===label)
+   const slide=text.closest('article'),r=slide.getBoundingClientRect(),f=slide.parentElement.getBoundingClientRect()
+   return r.left>=f.left-1&&r.right<=f.right+1
+  },title)
+  const slide=gallery.locator('article').filter({hasText:title})
+  assert.deepEqual(await slide.evaluate(clipped,[['h4,p','article']]),[],id+' '+title)
+  const [font,ratio]=await slide.evaluate(el=>[parseFloat(getComputedStyle(el.querySelector('h4')).fontSize),el.offsetWidth/el.parentElement.clientWidth])
+  assert(font>=size*1.125&&Math.abs(ratio-(size===16 ? .64 : 1))<.02,id+' '+title+' slide geometry: '+font+'px / '+ratio)
+ }
+}
 let browser
 try{
  browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH??await packaged.executablePath(),args:packaged.args})
@@ -72,8 +91,9 @@ try{
   assert.deepEqual(await page.evaluate(()=>[document.documentElement.dataset.theme,document.documentElement.scrollWidth,getComputedStyle(document.documentElement).fontSize]),[colorScheme,width,size+'px'])
   await page.emulateMedia({reducedMotion:'reduce'})
   await scene(page,id,size)
+  await carousel(page,id,size)
   await page.close()
  }
  assert.deepEqual(errors,[])
- console.log('PASS:',offline?'offline':'web','30 cards, enlarged type, live reduced motion, keyboard and pointer targets')
+ console.log('PASS:',offline?'offline':'web','30 cards and carousel, enlarged type, live reduced motion, keyboard and pointer targets')
 }finally{await browser?.close();await server?.close()}

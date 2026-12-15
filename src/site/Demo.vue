@@ -210,9 +210,9 @@ onScopeDispose(()=>{
        <GlassAccordion v-model="accordion" :items="examples" class="mt-4" />
        <GlassButton size="sm" class="mt-4" @click="batch">显示三条通知</GlassButton>
      </GlassCard>
-     <GlassCard class="demo-cell md:col-span-2">
+     <GlassCard class="demo-cell demo-gallery md:col-span-2">
        <h3>轮播与页面波纹</h3>
-       <GlassCarousel v-model="slide" :slides="slides" class="mt-4" fade bend>
+       <GlassCarousel v-model="slide" :slides="slides" slide-size="var(--demo-slide-width,80%)" class="mt-4 max-[20rem]:site-frame" fade bend>
         <template #default="{slide:item}">
          <h4 class="font-display text-[clamp(1.125rem,6.25vw,1.875rem)]">{{item.title}}</h4>
          <p class="mt-2 max-w-[40ch] text-sm">{{item.description}}</p>
@@ -243,6 +243,11 @@ onScopeDispose(()=>{
 @media(width < 40rem){
  .demo-sections{padding-inline:min(1.25rem,20px)}
  .demo-confirm-cell{padding-inline:min(1.1rem,18px)}
+}
+/* Keep the usual neighboring-slide preview until it would crowd out the title. */
+@media(width < 20rem){
+ .demo-gallery{--demo-slide-width:100%;padding-inline:18px}
+ .demo-gallery :deep(article){padding:16px}
 }
 .aurora,.aurora-alt{background:
  radial-gradient(ellipse at 18% 32%,#62cedd 0,transparent 47%),
