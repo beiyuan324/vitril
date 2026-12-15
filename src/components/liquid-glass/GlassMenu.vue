@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, provide } from 'vue'
+import { computed, provide, type Component, type VNode } from 'vue'
 import {
  DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuItemIndicator, DropdownMenuLabel,
  DropdownMenuPortal, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuRoot, DropdownMenuSeparator,
@@ -16,6 +16,12 @@ export type GlassMenuEntry =
  | {kind:'checkbox';id:string;label:string;checked:boolean;disabled?:boolean;change:(checked:boolean)=>void}
  | {kind:'radio';id:string;value:string;change:(value:string)=>void;items:{id:string;label:string;disabled?:boolean}[]}
  | {kind:'sub';id:string;label:string;items:{id:string;label:string;shortcut?:string;disabled?:boolean;destructive?:boolean;action?:()=>void}[]}
+// Consumers render the trigger via :is. Keep Reka's internal component
+// generics out of the public declaration, including under strict checking.
+defineSlots<{
+ anchor?: (props: { trigger: Component }) => VNode[]
+ trigger?: () => VNode[]
+}>()
 const props = withDefaults(defineProps<{
  label:string;items:GlassMenuEntry[];opening?:'morph'|'grow'|'stretch';over?:'center'|'edge';from?:GlassPopupFrom;
  side?:'bottom'|'top'|'left'|'right';align?:'start'|'center'|'end';sideOffset?:number;tempo?:GlassTempo;modal?:boolean
