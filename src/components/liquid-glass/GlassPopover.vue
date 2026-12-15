@@ -12,7 +12,7 @@ const popup = useGlassPopup({opening:'morph',from:props.from,tempo:() => props.t
 </script>
 <template>
   <PopoverRoot v-model:open="open">
-    <PopoverTrigger :disabled="disabled" data-glass-host class="inline-flex h-12 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full border border-black/10 bg-white/60 px-5 text-[15px] font-medium whitespace-nowrap text-neutral-900 outline-none select-none focus-visible:ring-2 focus-visible:ring-[#3291FF] focus-visible:ring-offset-2 dark:border-white/15 dark:bg-white/10 dark:text-white data-[glass-tone=dark]:text-white data-[glass-tone=light]:text-neutral-900">
+    <PopoverTrigger :disabled="disabled" data-glass-host class="inline-flex h-12 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full border border-black/10 bg-white/60 px-5 text-[15px] font-medium whitespace-nowrap text-neutral-900 outline-none select-none focus-visible:ring-2 focus-visible:ring-[#3291FF] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-40 forced-colors:disabled:opacity-100 forced-colors:disabled:border-dashed dark:border-white/15 dark:bg-white/10 dark:text-white data-[glass-tone=dark]:text-white data-[glass-tone=light]:text-neutral-900">
       <GlassPopupAnchor :popup="popup" />
       <span class="inline-flex items-center gap-[inherit]"><slot name="trigger"><GlassPopupText :text="label" /></slot></span>
     </PopoverTrigger>

@@ -92,5 +92,24 @@ await checkComponentPage('scripts/fixtures/layer-sessions.mjs',async page=>{
   assert.equal((await read())[id],false)
   await set({disabled:false})
  }
+
+ // A disabled trigger must not look clickable. Keep the system text color
+ // at full opacity in forced palettes and use a border cue instead.
+ const popover=button('Popover')
+ const appearance=()=>popover.evaluate(el=>{
+  const style=getComputedStyle(el)
+  return [style.cursor,Number(style.opacity),style.borderTopStyle]
+ })
+ for(const forcedColors of ['none','active']){
+  await page.emulateMedia({forcedColors})
+  const before=await popover.boundingBox()
+  assert.deepEqual(await appearance(),['pointer',1,'solid'])
+  await set({disabled:true})
+  const muted=forcedColors==='none'?['not-allowed',.4,'solid']:['not-allowed',1,'dashed']
+  assert.deepEqual(await appearance(),muted,forcedColors+' disabled Popover')
+  assert.deepEqual(await popover.boundingBox(),before)
+  await set({disabled:false})
+  assert.deepEqual(await appearance(),['pointer',1,'solid'])
+ }
 })
-console.log('PASS: dialog sessions, delayed open/close, IME cancellation, nested Escape and explicit focus handoff')
+console.log('PASS: dialog sessions, delayed open/close, IME cancellation, nested Escape, focus handoff and disabled Popover cues')
