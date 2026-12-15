@@ -79,7 +79,7 @@ function leave(){ if(!gesture?.active)gesture=null }
       <!-- Keep the lightweight box in layout across clicks. GlassLens still sees only the selected marker. -->
       <span v-if="!optical || o.value === model" aria-hidden="true"
         :data-glass-highlight="o.value === model ? '' : undefined"
-        :class="['absolute inset-0 rounded-full [[data-glass-moving]_&]:opacity-0',o.value === model ? highlightClassName : 'invisible']" />
+        :class="['absolute inset-0 rounded-full forced-colors:outline-2 forced-colors:-outline-offset-2 [[data-glass-moving]_&]:opacity-0',o.value === model ? highlightClassName : 'invisible']" />
       <span class="relative z-20"><slot name="option" :option="o">{{o.label}}</slot></span>
     </button>
     <input v-if="name && model !== null" type="hidden" :name="name" :value="model" />

@@ -208,6 +208,24 @@
   }
 }
 
+/* Forced colors suppress shadow-based focus rings. Restore outlines on
+   those controls only, without doubling the existing native outlines. */
+@media (forced-colors: active) {
+  :where(button, a, [role="slider"], [role="spinbutton"]).outline-none:focus-visible,
+  [data-glass-host]:has(> input:focus-visible) {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+  /* The reel's scrollport clips an outside outline at its top and bottom. */
+  [role="spinbutton"].outline-none:focus-visible {
+    outline-offset: -2px;
+  }
+  [role="tab"][aria-selected="true"] {
+    text-decoration: underline 2px;
+    text-underline-offset: .25em;
+  }
+}
+
 /* Press: 0.96 over 150ms, never when disabled. It carries the whole transition list, so it is
    the only transition utility an element needs. */
 @utility press {

@@ -111,10 +111,10 @@ function drawMark(ctx:CanvasRenderingContext2D, progress:number, cx:number, cy:n
   <div :data-theme="theme" class="inline-flex items-start gap-3">
     <button :id="id" type="button" role="checkbox" :aria-checked="model" :aria-label="label || undefined" :aria-describedby="description ? id+'-description' : undefined"
       :disabled="disabled" :style="{width:boxSize+'px',height:boxSize+'px',borderRadius:(shape==='circle' ? boxSize/2 : boxSize*.3)+'px'}"
-      class="relative shrink-0 cursor-pointer bg-muted disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3291FF]"
+      class="relative shrink-0 cursor-pointer bg-muted forced-colors:border forced-colors:border-[ButtonText] disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3291FF]"
       @click="model=!model" @pointerdown="pressed=true" @pointerup="pressed=false" @pointerleave="pressed=false" @pointercancel="pressed=false">
       <!-- Match drawMark above without inheriting the surrounding font metrics. -->
-      <svg v-if="model" aria-hidden="true" viewBox="0 0 100 100" class="absolute inset-0 size-full text-white" :style="{borderRadius:'inherit',background:color || '#3291FF'}">
+      <svg v-if="model" aria-hidden="true" viewBox="0 0 100 100" class="absolute inset-0 size-full text-white forced-colors:forced-color-adjust-none forced-colors:bg-[Highlight]! forced-colors:text-[color:HighlightText]" :style="{borderRadius:'inherit',background:color || '#3291FF'}">
         <path d="M23 52 42 70 79 30" fill="none" stroke="currentColor" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
       </svg>
       <canvas v-if="optical" ref="canvasRef" aria-hidden="true" class="pointer-events-none absolute" :style="{left:-MARGIN.x*unit+'px',top:-MARGIN.top*unit+'px',width:(BOX+MARGIN.x*2)*unit+'px',height:(BOX+MARGIN.top+MARGIN.bottom)*unit+'px'}" />

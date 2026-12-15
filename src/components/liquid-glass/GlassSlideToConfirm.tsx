@@ -1084,7 +1084,7 @@ export const GlassSlideToConfirm = defineComponent({
       <GlassStyles />
       <canvas ref={canvasRef} aria-hidden="true" style={{ position: 'absolute', zIndex: 30, maxWidth: 'none', pointerEvents: 'none', width: 0, height: 0 }} />
       {/* The track. Once confirmed its left edge retreats into the thumb, carrying the status text. */}
-      <span aria-hidden="true" data-glass-slide="track" class="absolute inset-y-0 right-0 left-0">
+      <span aria-hidden="true" data-glass-slide="track" class="absolute inset-y-0 right-0 left-0 forced-colors:rounded-full forced-colors:outline forced-colors:-outline-offset-1">
         <span data-glass-slide="bed" class="absolute inset-x-0 -inset-y-2 rounded-full bg-black/[0.06] dark:bg-white/[0.1]" style={{ clipPath: REST }} />
         {/* The success disc is rounded, not clipped: a clip-path leaves a dark seam on its edge. */}
         <span data-glass-slide="done" class={`absolute inset-0 rounded-full opacity-0 ${fillClassName}`} />
@@ -1125,7 +1125,7 @@ export const GlassSlideToConfirm = defineComponent({
       >
         <span
           data-glass-slide="disc"
-          class={`absolute inset-0 rounded-full bg-white shadow-[0_1px_2px_rgb(0_0_0/0.14),0_3px_8px_rgb(0_0_0/0.12)] [[data-glass-moving]_&]:opacity-0`}
+          class={`absolute inset-0 rounded-full bg-white shadow-[0_1px_2px_rgb(0_0_0/0.14),0_3px_8px_rgb(0_0_0/0.12)] forced-colors:outline-2 forced-colors:-outline-offset-2 [[data-glass-moving]_&]:opacity-0`}
         />
         <span data-glass-slide="mark" class={`relative flex ${mirror ? MARK_GLOW : ''}`}>
           <span data-glass-slide="glyph" class="flex">

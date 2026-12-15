@@ -181,8 +181,8 @@ function toggle(event: MouseEvent) {
     <button ref="button" :id="id" type="button" role="switch" :aria-readonly="readOnly || undefined" :aria-checked="model" :aria-label="label || undefined" :aria-describedby="description ? id+'-description' : undefined" :disabled="disabled"
       class="relative shrink-0 cursor-pointer touch-none rounded-full disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3291FF]"
       :style="{ width: w+'px', height:h+'px' }" @click="toggle" @keydown.space="space" @keyup.space="space" @pointerdown="onPointerDown" @pointermove="onPointerMove" @pointerup="onPointerUp" @pointercancel="onPointerUp" @lostpointercapture="onPointerUp">
-      <span aria-hidden="true" class="absolute inset-0 rounded-full transition-colors" :style="{background:model ? (color || '#3291FF') : 'var(--muted)'}" />
-      <span aria-hidden="true" class="absolute rounded-full bg-white shadow-sm transition-[left]" :style="{width:KNOB.w*unit+'px',height:KNOB.h*unit+'px',top:PAD*unit+'px',left:(PAD+(model ? travel : 0))*unit+'px'}" />
+      <span aria-hidden="true" class="glass-switch-track absolute inset-0 rounded-full transition-colors" :style="{background:model ? (color || '#3291FF') : 'var(--muted)'}" />
+      <span aria-hidden="true" class="glass-switch-thumb absolute rounded-full bg-white shadow-sm transition-[left]" :style="{width:KNOB.w*unit+'px',height:KNOB.h*unit+'px',top:PAD*unit+'px',left:(PAD+(model ? travel : 0))*unit+'px'}" />
       <canvas v-if="optical" ref="canvasRef" aria-hidden="true" class="pointer-events-none absolute"
        :style="{left: -MARGIN.x*unit+'px',top: -MARGIN.top*unit+'px',width:(TRACK.w+2*MARGIN.x)*unit+'px',height:(TRACK.h+MARGIN.top+MARGIN.bottom)*unit+'px'}" />
     </button>
@@ -193,3 +193,13 @@ function toggle(event: MouseEvent) {
     </label>
   </component>
 </template>
+<style>
+/* Preserve the user's palette on the two painted parts, not the label. */
+@media (forced-colors: active) {
+  .glass-switch-track, .glass-switch-thumb { forced-color-adjust: none; }
+  .glass-switch-track { background: ButtonFace !important; border: 1px solid ButtonText; transition: none; }
+  .glass-switch-thumb { background: ButtonText; box-shadow: none; }
+  [aria-checked="true"] > .glass-switch-track { background: Highlight !important; }
+  [aria-checked="true"] > .glass-switch-thumb { background: HighlightText; }
+}
+</style>
