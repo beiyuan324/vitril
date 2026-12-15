@@ -7,5 +7,6 @@ import tailwind from '@tailwindcss/vite'
 export default defineConfig({
   plugins: [vue(), jsx(), tailwind()],
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
+  build: { manifest: true },
   base: '/',
 })
