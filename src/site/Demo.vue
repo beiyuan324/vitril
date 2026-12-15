@@ -83,6 +83,33 @@ async function send(){
  say('Slide confirmed')
  toaster.add({type:'success',title:'Message sent'})
 }
+// Only inspect keyboard focus transfers with live notifications. On a short
+// screen the stack can otherwise cover the trigger after Escape or F6.
+function revealTrigger(event:FocusEvent){
+ const trigger=event.target
+ if(!toaster.items.value.length||!(trigger instanceof HTMLElement)||!trigger.matches('button[aria-haspopup=dialog]:focus-visible')
+   ||!matchMedia('(width < 48rem)').matches)return
+ requestAnimationFrame(()=>{
+  if(!trigger.matches('[aria-expanded=false]:focus-visible'))return
+  const stack=trigger.ownerDocument.querySelector<HTMLElement>('#liquid-glass-overlays > aside:not([aria-hidden=true])')
+  if(!stack)return
+  const a=trigger.getBoundingClientRect(),b=stack.getBoundingClientRect()
+  if(a.left>=b.right||b.left>=a.right||a.top>=b.bottom||b.top>=a.bottom)return
+  const below=innerHeight-a.bottom
+  stack.dataset.demoDock=below>a.top?'after':'before'
+  stack.style.setProperty('--demo-room',Math.floor(Math.max(a.top,below))+'px')
+  // A click moves focus on pointerdown. Keep the pressed target in place
+  // through click or cancellation. An explicit keyboard visit gets full space.
+  const release=(e:FocusEvent)=>{
+   if(e.relatedTarget instanceof Node&&stack.contains(e.relatedTarget))stack.addEventListener('focusout',release,{once:true})
+   else{
+    delete stack.dataset.demoDock
+    stack.style.removeProperty('--demo-room')
+   }
+  }
+  trigger.addEventListener('blur',release,{once:true})
+ })
+}
 function batch(){
  toaster.add({type:'default',title:'Background sync',description:'Drafts were synchronized.'})
  toaster.add({type:'error',title:'Upload needs attention',action:{label:'Retry',run:()=>toaster.add({type:'success',title:'Retry complete'})}})
@@ -195,7 +222,7 @@ onScopeDispose(()=>{
     <div class="demo-grid">
      <GlassCard class="demo-cell">
        <h3>菜单、子菜单和嵌套弹层</h3>
-       <div class="mt-4 flex flex-wrap items-center gap-2">
+       <div class="mt-4 flex flex-wrap items-center gap-2" @focusin="revealTrigger">
         <GlassDropdownMenu label="下拉菜单" opening="morph" :items="options" />
         <GlassMenu label="带子菜单" opening="grow" :items="options" />
         <GlassPopover label="Popover">
@@ -240,6 +267,21 @@ onScopeDispose(()=>{
  :global(#app:has(#layers [aria-haspopup][aria-expanded=true]) + #liquid-glass-overlays > aside:not(:focus-within)){
   z-index:39;
  }
+ /* Leave the 16px screen inset and an 8px focus gap. Use a single scroll
+    area here, even when the notification heading fills the available height. */
+ :global(#liquid-glass-overlays > aside[data-demo-dock]:not(:has(:focus-visible))){
+  max-height:calc(var(--demo-room) - 24px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - env(keyboard-inset-height,0px))!important;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+ }
+ :global(#liquid-glass-overlays > aside[data-demo-dock=after]:not(:has(:focus-visible))){
+  top:auto!important;
+  bottom:calc(16px + env(safe-area-inset-bottom,0px) + env(keyboard-inset-height,0px));
+ }
+ :global(#liquid-glass-overlays > aside[data-demo-dock]:not(:has(:focus-visible)) > [data-toast-list]){
+  flex:none;
+  overflow:visible;
+ }
 }
 /* At enlarged type a compact tile can outgrow a short screen. Keep the
    controls visible: reserve the two 16px insets, 26px of tile chrome, the
@@ -248,7 +290,7 @@ onScopeDispose(()=>{
  :global(#app:has(#layers) + #liquid-glass-overlays > aside:not([data-listed]) .liquid-toast-head[inert]){
   display:none;
  }
- :global(#app:has(#layers) + #liquid-glass-overlays > aside:not([data-listed]) [data-front] .liquid-toast-content > div){
+ :global(#app:has(#layers) + #liquid-glass-overlays > aside:not([data-listed],[data-demo-dock]:not(:has(:focus-visible))) [data-front] .liquid-toast-content > div){
   max-height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - env(keyboard-inset-height,0px) - 66px - 1lh);
   overflow-y:auto;
   touch-action:pan-y;
