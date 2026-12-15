@@ -259,7 +259,7 @@ onScopeDispose(()=>stopMotion?.())
      <div aria-hidden="true" class="mx-4 h-px bg-current/10"/>
      <div v-if="shown.chips.length>1" class="flex gap-1.5 overflow-x-auto px-3 pt-2.5 [scrollbar-width:none]">
       <button v-for="layer in shown.chips" :key="layer.value" data-glass-pick type="button" :aria-pressed="false"
-        class="inline-flex h-7 shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-current/10 px-2.5 text-[13px] outline-none hover:bg-current/15 focus-visible:outline-2 focus-visible:outline-[#3291FF]"
+        class="inline-flex h-7 shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-current/10 px-2.5 text-[13px] hover:bg-current/15 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#2078df] dark:focus-visible:outline-[#3291FF]"
         @click="pick(layer.value)"><slot name="icon" :layer="layer" />{{layer.label}}</button>
      </div>
      <!-- The input owns option focus via aria-activedescendant. Do not
