@@ -48,7 +48,7 @@ function forwarded(){const {class:_,style:__, ...rest}=attrs;return rest}
 </script>
 <template>
   <div ref="host" data-glass-host :style="[attrs.style as any,{height:styleSize.h+'px',paddingInline:styleSize.pad+'px'}]"
-    :class="['group/glass relative inline-flex shrink-0 cursor-text items-center gap-2 rounded-full has-[input:disabled]:cursor-not-allowed has-[input:disabled]:opacity-40',styleSize.txt,styleSize.ico,
+    :class="['glass-input-field group/glass relative inline-flex shrink-0 cursor-text items-center gap-2 rounded-full has-[input:disabled]:cursor-not-allowed has-[input:disabled]:opacity-40',styleSize.txt,styleSize.ico,
       !/(^|\s)!?(w-|max-w-full)/.test(String(attrs.class ?? '')) && 'w-72 max-w-full',material==='clear' && fallback,attrs.class]">
     <GlassLayer :material="material" :tint="tint" :blur="blur" :swell="false" :droplet="clearable ? (out ? 'apart' : 'merged') : 'none'" :optics="optics" />
     <span v-if="$slots.start" class="flex shrink-0 items-center whitespace-nowrap opacity-60 select-none"><slot name="start" /></span>
@@ -58,7 +58,7 @@ function forwarded(){const {class:_,style:__, ...rest}=attrs;return rest}
     <template v-if="clearable">
       <span aria-hidden="true" :class="['-ml-2 shrink-0 transition-[width] duration-300',ease]" :style="{width:(out ? styleSize.h*1.25-styleSize.pad/2 : 0)+'px'}" />
       <button type="button" data-glass-drop :disabled="!out" :aria-label="clearLabel" :aria-hidden="!out || undefined" :tabindex="out ? 0 : -1" :style="{width:styleSize.h+'px',height:styleSize.h+'px'}"
-        :class="['absolute top-1/2 -translate-y-1/2 grid cursor-pointer place-items-center rounded-full outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3291FF]',material==='clear'?'-right-px':'right-0',!out&&'pointer-events-none']" @pointerdown="armClear" @click="clear">
+        :class="['absolute top-1/2 -translate-y-1/2 grid cursor-pointer place-items-center rounded-full outline-none',material==='clear'?'-right-px':'right-0',!out&&'pointer-events-none']" @pointerdown="armClear" @click="clear">
         <span aria-hidden="true" :class="['grid place-items-center transition-[opacity,scale,filter]',ease,out?'scale-100 opacity-70 blur-none delay-150 duration-300':'scale-[.4] opacity-0 blur-[6px] duration-150 motion-reduce:scale-100 motion-reduce:blur-none']">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round"><path d="M7 7l10 10M17 7 7 17"/></svg>
         </span>
@@ -69,6 +69,13 @@ function forwarded(){const {class:_,style:__, ...rest}=attrs;return rest}
   </div>
 </template>
 <style>
+/* Outline the shell only while the editable field owns focus. Tabbing to
+   Clear moves the outline there instead of leaving two focus indicators. */
+.glass-input-field:has(> input:focus-visible),
+.glass-input-field > [data-glass-drop]:focus-visible {
+  outline: 2px solid var(--ring, #2788f5);
+  outline-offset: 2px;
+}
 .glass-input-error-enter-active{transition:transform .4s cubic-bezier(.16,1.3,.3,1),filter .2s,opacity .2s}
 .glass-input-error-leave-active{transition:transform .3s ease-out,filter .3s ease-out,opacity .3s ease-out}
 .glass-input-error-enter-from{transform:translateY(20px) scale(.9);filter:blur(4px);opacity:0}
