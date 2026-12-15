@@ -98,9 +98,23 @@ function change(id:Reel['id'],index:number){
  if(barred){emit('invalid',value);return}
  model.value=value
 }
+// Tab can leave a partially visible wheel where it is. After native focus
+// scrolling, reveal just that column and its ring within the horizontal reel.
+function revealColumn(event:FocusEvent){
+ const group=event.currentTarget,column=event.target
+ if(!(group instanceof HTMLElement&&column instanceof HTMLElement&&column.matches('[role=spinbutton]:focus-visible')))return
+ requestAnimationFrame(()=>{
+  if(document.activeElement!==column||column.hasAttribute('data-pressed')||group.scrollWidth<=group.clientWidth)return
+  const view=group.getBoundingClientRect(),cell=column.getBoundingClientRect()
+  const by=cell.width+8>view.width
+   ? (cell.left+cell.right-view.left-view.right)/2
+   : Math.min(0,cell.left-view.left-4)+Math.max(0,cell.right-view.right+4)
+  if(Math.abs(by)>.5)group.scrollLeft+=by
+ })
+}
 </script>
 <template>
-  <div role="group" class="relative isolate inline-flex max-w-full overflow-x-auto" :aria-label="label">
+  <div role="group" class="relative isolate inline-flex max-w-full overflow-x-auto" :aria-label="label" @focusin="revealColumn">
     <!-- Anchor the selection band to every column, not the scrollport.
          Its height follows the wheel lens even at enlarged default font sizes. -->
     <div class="relative flex shrink-0 px-2">
