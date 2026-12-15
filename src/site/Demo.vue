@@ -234,6 +234,13 @@ onScopeDispose(()=>{
 </template>
 <style scoped>
 .demo-lazy{content-visibility:auto;contain-intrinsic-size:auto 560px}
+/* Narrow screens put the notification stack over the open sheet. Keep it
+   beneath the scrim until the keyboard explicitly visits it with F6. */
+@media(width < 48rem){
+ :global(#app:has(#layers [aria-haspopup][aria-expanded=true]) + #liquid-glass-overlays > aside:not(:focus-within)){
+  z-index:39;
+ }
+}
 @media(max-height:10rem){
  main>nav{position:relative}
  main>div>section[id]{scroll-margin-top:0}
