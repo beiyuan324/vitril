@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, shallowRef, watch } from 'vue'
 import {
  DialogRoot, DialogTrigger, DialogPortal, DialogOverlay, DialogContent, DialogTitle, DialogDescription, DialogClose,
  AlertDialogRoot, AlertDialogTrigger, AlertDialogPortal, AlertDialogOverlay, AlertDialogContent, AlertDialogTitle, AlertDialogDescription, AlertDialogCancel,
@@ -10,9 +10,18 @@ import { SURFACE_CARD, popupTint } from './glass-popup'
 import type { GlassOptics } from './glass-layer'
 const props=withDefaults(defineProps<{
  trigger:string;title:string;description?:string;alert?:boolean;modal?:boolean;inline?:boolean;dim?:number;tint?:number;blur?:number;optics?:GlassOptics
- triggerSize?:'sm'|'md'|'lg'|'xl'; showTrigger?:boolean; trapFocus?:boolean; stack?:boolean
+ triggerSize?:'sm'|'md'|'lg'|'xl'; showTrigger?:boolean; disabled?:boolean; trapFocus?:boolean; stack?:boolean
 }>(),{modal:true,dim:.3,blur:10.25,showTrigger:true})
 const open=defineModel<boolean>('open',{default:false})
+// A footer may await a save before calling close. Only let its callback
+// dismiss the opening in which the save started, including across unmount.
+const closeThisOpening=shallowRef<() => void>(()=>{})
+watch(open,(visible,_,cleanup)=>{
+ if(!visible)return
+ let current=true
+ closeThisOpening.value=()=>{if(current&&open.value)open.value=false}
+ cleanup(()=>{current=false})
+},{flush:'sync',immediate:true})
 const emit=defineEmits<{openAutoFocus:[event:Event];closeAutoFocus:[event:Event]}>()
 const parts=computed(()=>props.alert
   ? {root:AlertDialogRoot,trigger:AlertDialogTrigger,portal:AlertDialogPortal,overlay:AlertDialogOverlay,content:AlertDialogContent,title:AlertDialogTitle,desc:AlertDialogDescription,close:AlertDialogCancel}
@@ -21,6 +30,12 @@ const glass=computed<GlassOptics>(() => ({...SURFACE_CARD.optics,...props.optics
   ...(props.optics?.borderColor ? {borderColor:props.optics.borderColor}:{}),
   ...(props.optics?.borderAlpha !== undefined ? {borderAlpha:props.optics.borderAlpha}:{}),...props.optics?.dark}}))
 function key(e:KeyboardEvent){
+ // Leave Escape's default action to the IME, not the layer's window listener.
+ if(e.isComposing){
+  if(e.key==='Escape')e.stopPropagation()
+  return
+ }
+ if(e.defaultPrevented)return
  if(e.metaKey && e.key==='.'){e.preventDefault();open.value=false;return}
  if(!props.trapFocus || props.modal || e.key!=='Tab')return
  const root=e.currentTarget as HTMLElement
@@ -35,7 +50,7 @@ function key(e:KeyboardEvent){
 <template>
   <component :is="parts.root" v-model:open="open" v-bind="alert ? {} : {modal}">
     <component v-if="showTrigger" :is="parts.trigger" as-child>
-      <GlassButton :size="triggerSize" icon-position="start">
+      <GlassButton :disabled="disabled" :size="triggerSize" icon-position="start">
         <template v-if="$slots['trigger-icon']" #icon><slot name="trigger-icon"/></template>
         <slot name="trigger">{{trigger}}</slot>
       </GlassButton>
@@ -55,7 +70,7 @@ function key(e:KeyboardEvent){
             <component :is="parts.desc" :class="description ? 'text-sm leading-relaxed opacity-70' : 'sr-only'">{{description || title}}</component>
             <slot />
             <div v-if="$slots.footer || $slots.close" :class="['flex gap-2.5',stack?'flex-col':'flex-wrap justify-end']">
-              <slot name="footer" :close="() => open=false" />
+              <slot name="footer" :close="closeThisOpening" />
               <component v-if="$slots.close" :is="parts.close" class="inline-flex h-12 cursor-pointer items-center justify-center rounded-full bg-current/10 px-5 text-[15px] font-semibold hover:bg-current/15"><slot name="close" /></component>
             </div>
           </div>

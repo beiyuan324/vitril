@@ -38,7 +38,7 @@
     "test:android:runner": "node scripts/android-runner-test.mjs",
     "test:selfcheck": "node scripts/selfcheck.mjs",
     "test:routes:reference": "node scripts/check-reference-routes.mjs",
-    "test:dialog": "node scripts/dialog-variants-test.mjs"
+    "test:dialog": "node scripts/dialog-variants-test.mjs && node scripts/layer-sessions-test.mjs"
   },
   "dependencies": {
     "@fontsource-variable/geist": "^5.3.1",
