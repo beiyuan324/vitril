@@ -110,8 +110,17 @@ onMounted(()=>{
  }
  paint()
 })
-watch(()=>props.value,(v)=>{if(index(Math.round(goal))!==v&&!drag)move(toAbsolute(v),'set',false,R.stagger*props.order);else paint()},{flush:'post'})
-watch(()=>props.entries,(next,prev)=>{
+watch(()=>props.value,v=>{
+ // A held contact belongs to the previous selection, not a replacement
+ // supplied by the parent. Normal commits already released their pointer.
+ if(drag)cancelDrag()
+ else if(index(Math.round(goal))!==v)move(toAbsolute(v),'set',false,R.stagger*props.order)
+ else paint()
+},{flush:'post'})
+watch([()=>props.entries,()=>props.values],([next,values],[prev,previousValues])=>{
+ // A different step or range can give the same index a new meaning.
+ // Relabeling the same numbers (e.g. changing locale) is safe.
+ if(drag&&(next.length!==prev.length||values?.some((n,i)=>n!==previousValues?.[i])))cancelDrag()
  if(next.length===prev.length&&next.every((entry,i)=>entry===prev[i]))return
  if(!drag){goal=body.x=toAbsolute(props.value);body.v=0}
  paint()
