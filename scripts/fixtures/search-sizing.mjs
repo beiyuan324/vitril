@@ -8,7 +8,7 @@ import '../../src/styles.css'
 const placeholder=shallowRef('Find')
 const profile=shallowRef('performance')
 const layers=[
- {value:'people',label:'People',items:[{value:'ada',label:'Ada'},{value:'grace',label:'Grace'}]},
+ {value:'people',label:'People',items:[{value:'ada',label:'Ada Lovelace'},{value:'grace',label:'Grace'}]},
  {value:'places',label:'Places',items:[{value:'tokyo',label:'Tokyo'},{value:'taipei',label:'Taipei'},{value:'london',label:'London'}]},
  {value:'projects',label:'Projects',items:[{value:'long',label:'Project '+('a long title '.repeat(12))}]},
 ]

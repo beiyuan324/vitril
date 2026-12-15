@@ -227,12 +227,14 @@ onScopeDispose(()=>stopMotion?.())
 </script>
 
 <template>
+ <!-- Match the 48px resting height and 56px layer step. Keep the outer
+      width and user-facing label sizes relative to the reader's type. -->
  <div :data-glass-arrive="arrive?'':undefined"
-  :class="['liquid-search relative h-12 w-80 max-w-full',showResults&&'z-20']"
+  :class="['liquid-search relative h-[48px] w-80 max-w-full',showResults&&'z-20']"
   @pointerenter="hovered=$event.pointerType==='mouse'" @pointerleave="hovered=false"
   @focusin="focused=true" @focusout="focused=Boolean(($event.currentTarget as Element).contains($event.relatedTarget as Node))">
   <div ref="host" data-glass-host :data-glass-tempo="tempo" :data-state="open?'open':'closed'"
-   :class="['absolute inset-x-0 top-0 h-12 cursor-text rounded-[24px] text-[16px] has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-[#3291ff]',
+   :class="['absolute inset-x-0 top-0 h-12 [--spacing:4px] cursor-text rounded-[24px] text-[16px] has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-[#3291ff]',
      material==='clear'&&['border border-black/10 text-neutral-900 shadow-sm backdrop-blur-md dark:border-white/15 dark:text-white data-[glass-tone=dark]:text-white data-[glass-tone=light]:text-neutral-900',
       showResults&&performanceGlass?'bg-white/97 dark:bg-neutral-900/97':'bg-white/70 dark:bg-neutral-900/70']]"
    @pointerdown="focusGlass">
@@ -275,9 +277,9 @@ onScopeDispose(()=>stopMotion?.())
       <div v-for="(row,i) in shown.rows" :id="listId+'-'+i" :key="row.key" role="option" :aria-selected="i===active" :aria-disabled="row.item.disabled||undefined"
        data-glass-item :data-highlighted="i===active?'':undefined" :data-disabled="row.item.disabled?'':undefined" :data-pending="pending===row.key?'':undefined"
        :class="rowClass" @pointermove="!row.item.disabled && (highlighted=row.key)" @mousedown.prevent @click="choose(i)">
-       <span aria-hidden="true" class="grid size-7 shrink-0 place-items-center"><slot name="icon" :layer="row.layer" :item="row.item" /></span>
+       <span aria-hidden="true" class="grid size-7 shrink-0 place-items-center max-[20rem]:empty:hidden"><slot name="icon" :layer="row.layer" :item="row.item" /></span>
        <span class="min-w-0 flex-1"><span class="block truncate text-[15px] leading-5 font-medium">{{row.item.label}}</span>
-        <span v-if="row.item.description" class="block truncate text-xs leading-4 opacity-60">{{row.item.description}}</span></span>
+        <span v-if="row.item.description" class="block truncate text-xs leading-[1rem] opacity-60">{{row.item.description}}</span></span>
        <span v-if="shown.root" class="shrink-0 pr-1 text-xs opacity-50">{{row.layer.label}}</span>
       </div>
       <div v-if="shown.empty" role="status" class="px-4 py-6 text-center text-sm opacity-60"><slot name="empty">{{empty}}</slot></div>

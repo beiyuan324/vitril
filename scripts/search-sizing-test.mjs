@@ -93,7 +93,34 @@ await checkComponentPage('scripts/fixtures/search-sizing.mjs',async page=>{
   await input.press('Backspace')
   await list.waitFor({state:'detached'})
   await input.blur()
-  console.log('PASS:',mode,'pointer hover, hit test, layer selection and dismissal')
+  // The host/spring budget is 48 CSS px, including at a larger browser
+  // default font. Fixed advances cannot accommodate 96px rem-based buttons.
+  await page.mouse.move(0,0)
+  const cdp=await page.context().newCDPSession(page)
+  await cdp.send('Page.setFontSizes',{fontSizes:{standard:32,fixed:26}})
+  await page.setViewportSize({width:320,height:852})
+  await input.focus()
+  await drops.nth(2).and(page.locator('[data-apart]')).waitFor()
+  assert.deepEqual(await drops.evaluateAll(items=>items.map(el=>[el.offsetWidth,el.offsetHeight])),[[48,48],[48,48],[48,48]],mode+' overlapping layers')
+  assert(await input.evaluate(el=>{
+   const r=el.getBoundingClientRect()
+   return el.offsetHeight===48&&[.25,.5,.75].every(y=>document.elementFromPoint(r.left+8,r.top+r.height*y)===el)
+  }),mode+' clipped input')
+  await input.fill(' ')
+  await page.setViewportSize({width:260,height:852})
+  await expanded(6)
+  assert(await list.evaluate(el=>{
+   const title=el.querySelector('[role=option] .truncate'),layer=title.parentElement.nextElementSibling
+   const box=el.closest('[data-glass-host]').getBoundingClientRect()
+   return el.getBoundingClientRect().bottom<=box.bottom+1&&title.clientWidth>=title.scrollWidth-1&&parseFloat(getComputedStyle(layer).fontSize)>=24
+  }),mode+' clipped options or shrunken category')
+  await input.press('Escape')
+  await list.waitFor({state:'detached'})
+  await input.blur()
+  await cdp.send('Page.setFontSizes',{fontSizes:{standard:16,fixed:13}})
+  await cdp.detach()
+  await page.setViewportSize({width:393,height:852})
+  console.log('PASS:',mode,'pointer hover, hit test, enlarged layout, layer selection and dismissal')
  }
  console.log('PASS: active widths, long placeholder and font changes, truncation and natural result heights')
 },{reducedMotion:'no-preference'})
