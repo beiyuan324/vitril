@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { exampleDialogFocus } from './exampleDialogFocus'
+import { exampleDialogFocus, vExamplePopoverFocus } from './exampleDialogFocus'
 import { computed, nextTick, onMounted, onScopeDispose, onUnmounted, shallowRef } from 'vue'
 import {
  GlassActionButton, GlassAccordion, GlassBadge, GlassButton, GlassButtonGroup, GlassButtonGroupItem, GlassButtonGroupSeparator, GlassButtonGroupText,
@@ -187,7 +187,11 @@ onScopeDispose(()=>{
        <div class="mt-4 flex flex-wrap items-center gap-2">
         <GlassDropdownMenu label="下拉菜单" opening="morph" :items="options" />
         <GlassMenu label="带子菜单" opening="grow" :items="options" />
-        <GlassPopover label="Popover"><p class="text-sm">里面再放一个原生 Vue 菜单。</p><GlassMenu label="内层菜单" :items="options" /><template #close>关闭</template></GlassPopover>
+        <GlassPopover label="Popover">
+         <p v-example-popover-focus class="text-sm">里面再放一个原生 Vue 菜单。</p>
+         <GlassMenu label="内层菜单" :items="options" />
+         <template #close>关闭</template>
+        </GlassPopover>
         <GlassDialog v-bind="exampleDialogFocus" v-model:open="opened" trigger="打开对话框" title="复杂弹层" description="可在模态框内打开选择器。也可以按 Esc 返回。">
           <GlassSelect v-model="role" label="对话框内角色" :options="roles" />
           <template #footer="{close}"><GlassButton material="tinted" class="bg-blue-600 text-white" @click="say('Dialog confirmed');close()">保存</GlassButton></template><template #close>取消</template>

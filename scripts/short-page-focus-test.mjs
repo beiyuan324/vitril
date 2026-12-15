@@ -82,6 +82,35 @@ try{
     await page.keyboard.press('Tab')
     await visible(page.locator('#layers').getByRole('button',{name}).first(),'chapter '+name)
    }
+
+   for(let i=0;i<2;i++)await page.keyboard.press('Shift+Tab')
+   const popover=page.locator('#layers').getByRole('button',{name:'Popover'}).first()
+   await visible(popover,'popover trigger')
+   const baseline=await page.evaluate(()=>scrollY)
+   await page.keyboard.press('Enter')
+   const panel=page.getByRole('dialog')
+   const menu=panel.getByRole('button',{name:'内层菜单'})
+   const dismiss=panel.getByRole('button',{name:'关闭'})
+   await visible(menu,'popover first action')
+   await page.keyboard.press('Enter')
+   const nested=page.getByRole('menu')
+   await nested.waitFor()
+   await page.keyboard.press('End')
+   await page.keyboard.press('Escape')
+   await nested.waitFor({state:'hidden'})
+   await visible(menu,'nested menu Esc return')
+   assert.equal(await page.evaluate(()=>scrollY),baseline,'nested menu scrolled the page')
+   for(const key of ['Tab','Shift+Tab']){
+    await page.keyboard.press(key)
+    await visible(dismiss,'popover close action')
+    await page.keyboard.press(key)
+    await visible(menu,'popover '+key+' wrap')
+    assert.equal(await page.evaluate(()=>scrollY),baseline,'popover scrolled the page')
+   }
+   await page.keyboard.press('Escape')
+   await panel.waitFor({state:'hidden'})
+   await visible(popover,'popover return')
+   assert.equal(await page.evaluate(()=>scrollY),baseline,'popover Escape scrolled the page')
   }
   if(scale===1){
    // Exercise Chromium's actual visual viewport zoom without changing the layout.

@@ -30,3 +30,10 @@ export const exampleDialogFocus={
   })
  }
 }
+
+// Both actions share the slot's scrollport. Listen there so reverse Tab can
+// also reveal the close button supplied by the popover itself.
+export const vExamplePopoverFocus={
+ mounted(node:HTMLElement){node.closest<HTMLElement>('[data-glass-list]')?.addEventListener('focusin',move)},
+ beforeUnmount(node:HTMLElement){node.closest<HTMLElement>('[data-glass-list]')?.removeEventListener('focusin',move)}
+}
