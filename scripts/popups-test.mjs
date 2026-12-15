@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import {spawn} from 'node:child_process'
 import {chromium} from 'playwright'
 import bundled from '@sparticuz/chromium'
+import {flatTextContrast} from './flat-text-contrast.mjs'
 
 // Check the painted, portaled surface. Neither page scrollWidth nor the closed
 // trigger's bounds reveal a popup translated off screen or painted dark on dark.
@@ -62,6 +63,17 @@ async function checkLargeMenu(browser,origin){
  }finally{await page.close()}
 }
 
+async function checkShortcut(page,menu,tag){
+ await page.keyboard.press('Home')
+ const first=menu.locator('[role=menuitem][data-highlighted]').filter({hasText:'Rename'})
+ await first.waitFor()
+ // List opacity transitions on entry. Measure its painted state, not a fade.
+ await menu.evaluate(el=>Promise.all(el.getAnimations({subtree:true})
+  .filter(a=>a instanceof CSSTransition).map(a=>a.finished.catch(()=>{}))).then(()=>null))
+ const [sample]=await first.getByText('⌘R',{exact:true}).evaluateAll(flatTextContrast)
+ assert(sample?.ratio>=4.5,tag+'highlighted shortcut contrast: '+sample?.ratio)
+}
+
 async function checkDemo(browser, origin, width, height, colorScheme){
  const page=await browser.newPage({viewport:{width,height},isMobile:true,hasTouch:true,colorScheme,reducedMotion:'reduce'})
  const errors=[]
@@ -83,6 +95,7 @@ async function checkDemo(browser, origin, width, height, colorScheme){
   await open(dropdown)
   const menu=page.getByRole('menu')
   await checkPanel(menu,tag+'dropdown')
+  await checkShortcut(page,menu,tag)
   await page.keyboard.press('End')
   await page.keyboard.press('ArrowRight')
   const submenu=menu.filter({has:page.getByRole('menuitem',{name:'Archive',exact:true})})

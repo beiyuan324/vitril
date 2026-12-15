@@ -29,6 +29,7 @@ const overlap=computed(()=>props.over??(props.opening==='morph'?'center':undefin
 const offset=computed(()=>props.sideOffset??(overlap.value?0:props.opening==='stretch'?12:8))
 const panel=computed(()=>({...state.value,...popupPlacement(overlap.value==='center' && props.sideOffset===undefined)}))
 const row = 'relative flex min-h-10 cursor-pointer items-center justify-between gap-3 rounded-xl px-3 text-sm outline-none select-none data-[highlighted]:bg-black/8 dark:data-[highlighted]:bg-white/12 forced-colors:data-[highlighted]:[outline:2px_solid_Highlight] forced-colors:data-[highlighted]:-outline-offset-2 data-[disabled]:cursor-not-allowed data-[disabled]:opacity-40'
+const shortcut = 'text-xs opacity-65 forced-colors:opacity-55 [[data-disabled]_&]:opacity-55'
 const trigger = 'inline-flex h-12 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full border border-black/10 bg-white/60 px-5 text-[15px] font-medium whitespace-nowrap text-neutral-900 outline-none select-none focus-visible:ring-2 focus-visible:ring-[#3291FF] focus-visible:ring-offset-2 dark:border-white/15 dark:bg-white/10 dark:text-white data-[glass-tone=dark]:text-white data-[glass-tone=light]:text-neutral-900'
 </script>
 <template>
@@ -60,14 +61,14 @@ const trigger = 'inline-flex h-12 shrink-0 cursor-pointer items-center justify-c
                 <DropdownMenuSubContent as-child :side-offset="14" :align-offset="-6" :collision-padding="8" sticky="always">
                   <GlassCard v-bind="SURFACE_CARD" :tint="popupTint()" data-glass-skip class="relative z-[60] min-w-[min(calc(var(--spacing)*44),calc(100vw-16px))] max-w-[calc(100vw-16px)] wrap-anywhere rounded-3xl p-1.5 outline-none">
                     <DropdownMenuItem v-for="choice in item.items" :key="choice.id" :disabled="choice.disabled" :class="row" @select="choice.action?.()">
-                      <span>{{choice.label}}</span><span v-if="choice.shortcut" class="text-xs opacity-55">{{choice.shortcut}}</span>
+                      <span>{{choice.label}}</span><span v-if="choice.shortcut" :class="shortcut">{{choice.shortcut}}</span>
                     </DropdownMenuItem>
                   </GlassCard>
                 </DropdownMenuSubContent>
               </DropdownMenuPortal>
             </DropdownMenuSub>
             <DropdownMenuItem v-else :class="[row,item.destructive&&'text-red-600 dark:text-red-400']" :disabled="item.disabled" data-glass-item :style="{'--glass-i':i}" @select="item.action?.()">
-              <span>{{item.label}}</span><span v-if="item.shortcut" class="text-xs opacity-55">{{item.shortcut}}</span>
+              <span>{{item.label}}</span><span v-if="item.shortcut" :class="shortcut">{{item.shortcut}}</span>
             </DropdownMenuItem>
           </template>
         </DropdownMenuGroup>
