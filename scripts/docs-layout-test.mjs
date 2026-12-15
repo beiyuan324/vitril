@@ -75,6 +75,14 @@ try {
   if(values.length!==count)failures.push(path+': expected '+count+' contrast samples, got '+values.length)
   for(const {label,ratio} of values)if(!label||!(ratio>=4.5))
    failures.push(path+': '+label+' contrast '+ratio.toFixed(2)+':1')
+  if(slug==='search'){
+   const {matches,fits}=await labels.evaluate(el=>{
+    const code=el.closest('[role=tabpanel]').parentElement.querySelector('pre code').textContent
+    return {matches:code.includes('placeholder="'+el.previousElementSibling.placeholder+'"'),fits:el.firstElementChild.offsetWidth<=el.clientWidth+1}
+   })
+   if(!matches)failures.push(path+': placeholder differs from the copyable example')
+   if(!fits)failures.push(path+': resting placeholder clipped')
+  }
   if(slug==='badge'){
    const clipped=await labels.evaluateAll(elements=>elements.filter(label=>label.scrollWidth>label.clientWidth+1).map(label=>label.innerText))
    if(clipped.length)failures.push(path+': clipped badge labels: '+clipped.join(', '))
