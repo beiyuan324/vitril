@@ -219,6 +219,10 @@ onScopeDispose(()=>{
 </template>
 <style scoped>
 .demo-lazy{content-visibility:auto;contain-intrinsic-size:auto 560px}
+@media(max-height:10rem){
+ main>nav{position:relative}
+ main>div>section[id]{scroll-margin-top:0}
+}
 .demo-kicker{margin-bottom:1rem;font-size:1.3rem;font-weight:650;letter-spacing:-.03em}
 .demo-grid{display:grid;gap:1rem}
 @media(min-width:768px){.demo-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}

@@ -11,7 +11,7 @@ let browser
 try{
  browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH??await packaged.executablePath(),args:packaged.args})
  const errors=[]
- for(const [w,h,scale,colorScheme]of [[568,240,1,'light'],[568,240,1,'dark'],[1280,800,2,'light'],[1136,480,2,'dark']]){
+ for(const [w,h,scale,colorScheme]of [[568,240,1,'light'],[568,240,1,'dark'],[1280,800,2,'light'],[1136,480,2,'dark'],[568,240,2,'light']]){
   const id=[w,h,scale,colorScheme].join('/')+' '
   const page=await browser.newPage({viewport:{width:w/scale,height:h/scale},deviceScaleFactor:scale,colorScheme,reducedMotion:'reduce'})
   page.setDefaultTimeout(5000)
@@ -74,6 +74,14 @@ try{
    await page.keyboard.press('Escape')
    await dialog.waitFor({state:'hidden'})
    await visible(open,name+' trigger return')
+  }
+  if(h/scale===120){
+   await page.goto(origin+'/demo',{waitUntil:'networkidle'})
+   await page.getByRole('navigation',{name:'演示章节'}).getByRole('link',{name:'浮层和内容'}).press('Enter')
+   for(const name of ['下拉菜单','带子菜单','Popover','打开对话框','外观']){
+    await page.keyboard.press('Tab')
+    await visible(page.locator('#layers').getByRole('button',{name}).first(),'chapter '+name)
+   }
   }
   if(scale===1){
    // Exercise Chromium's actual visual viewport zoom without changing the layout.

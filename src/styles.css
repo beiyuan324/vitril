@@ -208,6 +208,13 @@
   }
 }
 
+/* At 2x zoom on a short landscape screen, the fixed header allowance can
+   leave less room than a single button. Let the header scroll away instead. */
+@media (max-height: 10rem) {
+  html { scroll-padding-top: .5rem; }
+  header.site-frame { position: relative; }
+}
+
 /* Forced colors suppress shadow-based focus rings. Restore outlines on
    those controls only, without doubling the existing native outlines. */
 @media (forced-colors: active) {
