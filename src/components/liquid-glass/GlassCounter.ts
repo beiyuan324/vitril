@@ -271,7 +271,31 @@ export const GlassCounter = defineComponent({
     const reel = shallowRef<HTMLSpanElement | null>(null)
     const first = text.value
     const s: { text: string; value: number; cols: Column[] | null; raf: number } = { text: first, value: props.value, cols: null, raf: 0 }
+    const reduced = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null
+    let visible = true
+    let observer: IntersectionObserver | undefined
+    // Only the turn is optional. The visible digits and accessible text must stay
+    // current even while clipped, with nothing to replay when the counter returns.
+    function settle(rebuilt = false) {
+      cancelAnimationFrame(s.raf)
+      for (const c of s.cols ?? []) {
+        if (!rebuilt && c.done && c.pos === c.digit) continue
+        rest(c, c.digit)
+        c.done = true
+      }
+    }
+    const onMotion = () => { if (reduced?.matches) settle() }
     onMounted(() => {
+      reduced?.addEventListener('change', onMotion)
+      if (reel.value && typeof IntersectionObserver !== 'undefined') {
+        observer = new IntersectionObserver((entries) => {
+          const entry = entries[entries.length - 1]
+          if (!entry || entry.target !== reel.value) return
+          visible = entry.isIntersecting
+          if (!visible) settle()
+        })
+        observer.observe(reel.value)
+      }
       if (document.getElementById('glass-counter-css')) return
       const style = document.createElement('style')
       style.id = 'glass-counter-css'
@@ -279,7 +303,11 @@ export const GlassCounter = defineComponent({
       document.head.append(style)
     })
     watch([reel, text, () => props.value, () => props.follow], ([, text, value, follow]) => update(text, value, follow), { flush: 'post' })
-    onScopeDispose(() => cancelAnimationFrame(s.raf))
+    onScopeDispose(() => {
+      observer?.disconnect()
+      reduced?.removeEventListener('change', onMotion)
+      cancelAnimationFrame(s.raf)
+    })
     function update(text: string, value: number, follow: boolean) {
     const el = reel.value
     if (!el) return
@@ -288,14 +316,13 @@ export const GlassCounter = defineComponent({
       s.value = value
       return
     }
-    cancelAnimationFrame(s.raf)
     const previous = Array.from(s.text)
     const next = Array.from(text)
     const reuse = !!s.cols && previous.length === next.length &&
       next.every((ch, i) => isDigit(ch) ? isDigit(previous[i]) : ch === previous[i])
     // The same number of drums and the same separators can keep their DOM.
     // Snapshot motion before retargeting the existing column objects.
-    const before = reuse ? s.cols!.map(c => ({ ...c })) : s.cols
+    const before = !visible || reduced?.matches ? null : reuse ? s.cols!.map(c => ({ ...c })) : s.cols
     const cols = reuse ? s.cols! : buildColumns(el, text)
     if (reuse) next.filter(isDigit).forEach((ch, i) => {
       const c = cols[i]
@@ -303,15 +330,14 @@ export const GlassCounter = defineComponent({
       c.landAt = undefined
       c.landFrom = undefined
     })
+    const oldText = s.text
     const dir = follow && value < s.value ? -1 : 1
-    const oldDigits = s.text.replace(/\D/g, '')
     s.cols = cols
     s.text = text
     s.value = value
-    if (!before || matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      cols.forEach((c) => rest(c, c.digit))
-      return
-    }
+    if (!before) return settle(!reuse)
+    cancelAnimationFrame(s.raf)
+    const oldDigits = oldText.replace(/\D/g, '')
     const em = parseFloat(getComputedStyle(el).fontSize) || 16
     const o: Tokens = { offset: REEL.sideOffset * em, sideBlur: sideBlur(em), centerBlur: REEL.centerBlur * em, anticLift: REEL.anticLift * em }
     const now = performance.now()
