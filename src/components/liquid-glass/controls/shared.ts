@@ -1,6 +1,27 @@
-import { onMounted, onScopeDispose, shallowRef, type Ref } from 'vue'
+import { computed, onMounted, onScopeDispose, shallowRef, type Ref } from 'vue'
 
 export type Theme = 'light' | 'dark'
+
+// Vue matches aria-label, aria-labelledby and aria-describedby to these
+// camelized props, keeping them off the non-interactive layout wrapper.
+export type ToggleText = {
+  label?: string
+  description?: string
+  ariaLabel?: string
+  ariaLabelledby?: string
+  ariaDescribedby?: string
+}
+export function useToggleText(props: ToggleText, id: string) {
+  return computed(() => {
+    const labelledBy = props.ariaLabelledby || undefined
+    const label = props.ariaLabel || (labelledBy ? undefined : props.label || props.description || undefined)
+    // The visible description is part of the optional label. When that
+    // label is absent, its text can name the button but its id doesn't exist.
+    const detail = props.label && props.description ? id + '-description' : undefined
+    const describedBy = [props.ariaDescribedby, detail].filter(Boolean).join(' ') || undefined
+    return { label, labelledBy, describedBy }
+  })
+}
 
 // Native fieldsets suppress activation, but not pointer events on custom
 // tracks. Observe only actual ancestor groups, excluding their first legend.

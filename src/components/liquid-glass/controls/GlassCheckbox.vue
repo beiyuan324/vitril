@@ -4,13 +4,11 @@ import { roundRect, scaleOptics } from './glass/draw'
 import { PRESS, pressedLens, saturate, sliderOptics, stepSpring, type Spring } from './glass/physics'
 import type { GlassTokens } from './glass/tokens'
 import { useGlassCanvas } from './glass/useGlassCanvas'
-import type { Theme } from './shared'
+import { useToggleText, type Theme, type ToggleText } from './shared'
 
-export type CheckboxProps = {
+export type CheckboxProps = ToggleText & {
   checked?: boolean
   onChange?: (checked: boolean) => void
-  label?: string
-  description?: string
   theme?: Theme
   /** Colour of the box while checked: a hex, rgb() or named colour, not a CSS variable. Defaults to the kit's blue. */
   color?: string
@@ -36,6 +34,7 @@ const props = withDefaults(defineProps<Omit<CheckboxProps,'checked'|'onChange'>>
 const model = defineModel<boolean>({ default: true })
 const pressed = shallowRef(false)
 const id = useId()
+const text = useToggleText(props, id)
 const boxSize = computed(() => boxSizes[props.size])
 const unit = computed(() => boxSize.value/BOX)
 const sim = {fill:{x:model.value?1:0,v:0} as Spring,press:{x:0,v:0} as Spring}
@@ -110,7 +109,7 @@ function drawMark(ctx:CanvasRenderingContext2D, progress:number, cx:number, cy:n
 <template>
   <div :data-theme="theme" class="inline-flex items-start gap-3">
     <!-- A plain Tailwind install has no bg-muted token. The theme still wins over :where(). -->
-    <button :id="id" type="button" role="checkbox" :aria-checked="model" :aria-label="label || undefined" :aria-describedby="description ? id+'-description' : undefined"
+    <button :id="id" type="button" role="checkbox" :aria-checked="model" :aria-label="text.label" :aria-labelledby="text.labelledBy" :aria-describedby="text.describedBy"
       :disabled="disabled" :style="{width:boxSize+'px',height:boxSize+'px',borderRadius:(shape==='circle' ? boxSize/2 : boxSize*.3)+'px'}"
       class="relative shrink-0 cursor-pointer bg-muted [:where(&[aria-checked=false])]:bg-neutral-500 forced-colors:border forced-colors:border-[ButtonText] disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3291FF]"
       @click="model=!model" @pointerdown="pressed=true" @pointerup="pressed=false" @pointerleave="pressed=false" @pointercancel="pressed=false">
