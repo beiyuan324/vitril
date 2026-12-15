@@ -22,6 +22,35 @@ async function checkTabReveal(page,target,label){
  assert.fail(label+' not reached by Tab')
 }
 
+// Pause between repetitions: masking either side can hide both copies.
+async function checkFocusedBand(page,home,label){
+ await page.emulateMedia({reducedMotion:'no-preference'})
+ await page.goto(home)
+ const band=page.locator('#app[data-vue-ready=true] .band')
+ await band.waitFor()
+ await page.evaluate(()=>document.fonts.ready.then(()=>null))
+ await page.keyboard.press('Tab')
+ await page.keyboard.press('Tab')
+ await band.and(page.locator(':focus-visible')).waitFor()
+ const track=band.locator('.band-track')
+ const run=await track.evaluateHandle(el=>{const a=el.getAnimations()[0];a.currentTime=1800;return a})
+ assert.equal(await run.evaluate(a=>a.playState),'paused',label+' band did not pause')
+ const sample=()=>band.evaluate(el=>{
+  const text=el.querySelector('.band-still'),range=document.createRange()
+  range.selectNodeContents(text)
+  const r=range.getBoundingClientRect(),b=el.getBoundingClientRect()
+  return text.checkVisibility()&&r.width>0&&r.left>=b.left&&r.right<=b.right&&r.top>=b.top&&r.bottom<=b.bottom&&
+   [...el.querySelectorAll('.band-blur')].every(layer=>!layer.offsetWidth)
+ })
+ assert(await sample(),label+' focused message or outline is obscured')
+ await page.keyboard.press('Tab')
+ await page.waitForFunction(a=>a.playState==='running'&&a.currentTime>=1800,run)
+ await run.dispose()
+ await page.emulateMedia({reducedMotion:'reduce'})
+ assert(await sample(),label+' reduced-motion message is obscured')
+ assert.equal(await track.evaluate(el=>el.getAnimations().length),0)
+}
+
 const server=await preview({configFile:false,build:{outDir:process.argv[2]??'dist'},preview:{host:'127.0.0.1',port:0}})
 const origin='http://127.0.0.1:'+server.httpServer.address().port
 let browser
@@ -38,6 +67,7 @@ try{
   await page.route('**/*',r=>r.request().url().startsWith(origin+'/')?r.continue():r.abort())
   const session=await page.context().newCDPSession(page)
   await session.send('Page.setFontSizes',{fontSizes:{standard:32,fixed:26}})
+  await checkFocusedBand(page,origin+(prefix||'/'),label)
   await page.goto(origin+prefix+'/changelog')
   const filters=page.locator('#app[data-vue-ready=true] main button[aria-pressed]')
   const group=filters.first().locator('..')
@@ -79,5 +109,5 @@ try{
   await page.close()
  }
  assert.deepEqual(errors,[])
- console.log('PASS: EN/TR release filter markers and sponsor link focus at doubled fonts in light, dark and forced colors')
+ console.log('PASS: EN/TR home band, release filter markers and sponsor link focus at doubled fonts in light, dark and forced colors')
 }finally{await browser?.close();await server.close()}
