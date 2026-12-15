@@ -72,7 +72,7 @@ await checkComponentPage('scripts/fixtures/input-edges.mjs',async page=>{
 
  const carousel=page.locator('[aria-roledescription=carousel]')
  const viewport=carousel.locator(':scope > [tabindex="0"]')
- const checkSlide=async (expected,vertical=false)=>{
+ const checkSlide=async (expected,vertical=false,card=expected+1)=>{
   const closest=await viewport.evaluate(async (el,vertical)=>{
    await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))
    const center=node=>{
@@ -84,7 +84,7 @@ await checkComponentPage('scripts/fixtures/input-edges.mjs',async page=>{
   },vertical)
   assert.equal(closest,expected,'The rendered slide must match the external value')
   assert.equal((await state()).index,expected)
-  assert.equal(await carousel.locator('[aria-checked=true]').getAttribute('aria-label'),'Card '+(expected+1))
+  assert.equal(await carousel.locator('[aria-checked=true]').getAttribute('aria-label'),'Card '+card)
  }
  await checkSlide(2)
  await set({index:1})
@@ -104,8 +104,48 @@ await checkComponentPage('scripts/fixtures/input-edges.mjs',async page=>{
  await set({count:1})
  await checkSlide(0,true)
  for(const name of ['Previous slide','Next slide','Start slide rotation'])assert(await carousel.getByRole('button',{name}).isDisabled())
+ // Old pointer coordinates are invalid once the parent changes the
+ // controlled page or the card occupying it. No stale write on release.
+ const ids=[1,2,3,4],reordered=[1,3,2,4]
+ const turns=async expected=>assert.deepEqual((await state()).turns,expected)
+ const settle=()=>page.waitForTimeout(150) // include the 70 ms native scroll debounce
+ for(const vertical of [false,true]){
+  await set({orientation:vertical?'vertical':'horizontal',ids,index:1,clearTurns:true})
+  await viewport.scrollIntoViewIfNeeded();await checkSlide(1,vertical)
+  const b=await viewport.boundingBox()
+  const move=f=>page.mouse.move(b.x+b.width*(vertical?.32:f),b.y+b.height*(vertical?f:.3))
+  const begin=async()=>{
+   await move(.86);await page.mouse.down();await move(.7);await move(.66)
+   assert.equal(await viewport.evaluate(el=>getComputedStyle(el).scrollSnapType),'none')
+  }
+  const release=async()=>{
+   await move(.38);await move(.19);await page.waitForTimeout(115)
+   await page.mouse.up();await settle()
+  }
+  await begin();await set({index:3});await release()
+  await checkSlide(3,vertical);await turns([])
+  await set({index:1});await checkSlide(1,vertical)
+  await begin();await set({ids:reordered});await release()
+  await checkSlide(1,vertical,3);await turns([])
+  await set({ids});await settle()
+  await checkSlide(1,vertical);await turns([])
+  await set({acceptTurn:false})
+  await begin();await release()
+  await checkSlide(1,vertical);await turns([2])
+  await set({acceptTurn:true,clearTurns:true})
+  await begin();await release()
+  await checkSlide(2,vertical);await turns([2])
+  await set({clearTurns:true})
+  await begin();await set({count:1});await set({ids});await release()
+  await checkSlide(0,vertical);await turns([0])
+ }
+ await set({clearTurns:true})
+ const box=await viewport.boundingBox()
+ await page.mouse.move(box.x+box.width*.32,box.y+box.height*.86);await page.mouse.down()
+ await page.mouse.move(box.x+box.width*.32,box.y+box.height*.60)
+ await set({shown:false});await page.mouse.up();await settle();await turns([])
 },{hasTouch:true})
-console.log('PASS: calendar boundaries, leap day, blocked dates, interruptible drags, checkbox submission, controlled slides and embedded keyboard input')
+console.log('PASS: calendar boundaries, leap day, blocked dates, interruptible drags, checkbox submission, controlled slide interruptions, vetoes and embedded keyboard input')
 
 await checkComponentPage('scripts/fixtures/form-controls.mjs',async page=>{
  const read=()=>page.evaluate(()=>window.controls.read())

@@ -33,10 +33,21 @@ const keys=computed(()=>props.slides.map((x,i)=>({value:String(i),label:String(i
 const selection=computed({get:()=>String(model.value),set:(v)=>{if(v!==null)go(Number(v))}})
 const vertical=computed(()=>props.orientation==='vertical')
 let scrollTimer:ReturnType<typeof setTimeout>|undefined, heldUntil=0
+// A drag or native pan can move the viewport before a controlled parent
+// accepts the change. A veto must restore the committed page, not emit it
+// again when scroll snapping settles.
+function request(index:number){
+ const previous=model.value
+ if(previous===index)return
+ model.value=index
+ void nextTick(()=>{
+  if(viewport.value&&!pointer&&model.value===previous)syncSelection(true)
+ })
+}
 function go(i:number){
  const n=props.slides.length;if(!n)return
  const index=props.loop?((i%n)+n)%n:Math.min(n-1,Math.max(0,i))
- if(index!==model.value)model.value=index
+ if(index!==model.value)request(index)
  else void nextTick(()=>syncSelection())
 }
 // Native scrolling takes over immediately, even in the middle of a smooth
@@ -57,9 +68,19 @@ function syncSelection(instant=false){
  if(vertical.value)el.scrollTo({left:0,top:slide.offsetTop-(el.clientHeight-slide.offsetHeight)/2,behavior})
  else el.scrollTo({top:0,left:slide.offsetLeft-(el.clientWidth-slide.offsetWidth)/2,behavior})
 }
-watch([model,()=>props.slides.length,vertical,()=>props.height,()=>props.slideSize],
- ([,n,axis,h,size],[,oldN,oldAxis,oldH,oldSize])=>syncSelection(n!==oldN||axis!==oldAxis||h!==oldH||size!==oldSize),
- {flush:'post'})
+// The model is an index, not an ID. On reorder, prevent native scroll
+// snapping from following the old card and writing its new index upstream.
+watch([model,()=>props.slides.length,vertical,()=>props.height,()=>props.slideSize,()=>props.slides[model.value]?.id],
+ ([i,n,axis,h,size,id],[oldI,oldN,oldAxis,oldH,oldSize,oldId])=>{
+  const changed=n!==oldN||axis!==oldAxis||h!==oldH||size!==oldSize||(i===oldI&&id!==oldId)
+  const p=pointer
+  if(p){
+   pointer=undefined
+   dragging.value=false
+   if(viewport.value?.hasPointerCapture(p.id))viewport.value.releasePointerCapture(p.id)
+  }
+  syncSelection(changed||!!p)
+ },{flush:'post'})
 function scroll(){
  if(pointer?.didMove||performance.now()<heldUntil)return
  clearTimeout(scrollTimer)
@@ -72,7 +93,7 @@ function scroll(){
    const at=vertical.value?one.offsetTop+one.offsetHeight/2:one.offsetLeft+one.offsetWidth/2
    if(Math.abs(at-mid)<smallest){smallest=Math.abs(at-mid);nearest=i}
   })
-  model.value=nearest
+  request(nearest)
  },70)
 }
 function coordinate(e:PointerEvent){return vertical.value?e.clientY:e.clientX}
