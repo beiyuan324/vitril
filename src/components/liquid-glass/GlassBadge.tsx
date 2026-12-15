@@ -42,9 +42,11 @@ export const GlassBadge = defineComponent({
   setup(props) {
     // A paused marquee cuts a long label in half and repeats a short one.
     // The CSS profile needs only a single readable label, not a canvas or mask.
+    // Truncation also clips vertically. Keep a full text line for accents,
+    // without stretching the 22px pill to the height of a flex row.
     if (usesPerformanceGlass()) return () => (
       <span data-glass-host="" data-glass-badge=""
-        class="pointer-events-none inline-flex h-[22px] min-w-12 max-w-full items-center justify-center gap-1 rounded-full px-1.5 text-xs leading-none font-semibold tracking-[-0.01em] [:where(&)]:bg-[#0069c4] [:where(&)]:text-white">
+        class="pointer-events-none inline-flex h-[max(22px,1lh)] min-w-12 max-w-full items-center justify-center gap-1 rounded-full px-1.5 text-xs font-semibold tracking-[-0.01em] [:where(&)]:bg-[#0069c4] [:where(&)]:text-white">
         <GlassStyles />
         <span class="truncate">{props.text}</span>
         {props.dotColor && <span aria-hidden="true" class="size-1 shrink-0 rounded-full" style={{ background: props.dotColor }} />}
