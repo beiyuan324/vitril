@@ -33,6 +33,39 @@ async function contrastAcross(control){
  },png.toString('base64'))
 }
 
+// Forced colors flatten background-only highlights. Follow the active row
+// rather than aria-selected: a select retains its value until confirmation.
+async function checkRows(page,id){
+ const marker=async (row,name)=>{
+  await row.and(page.locator('[data-highlighted]')).waitFor()
+  const style=await row.evaluate(el=>{
+   const s=getComputedStyle(el)
+   return [s.outlineStyle,parseFloat(s.outlineWidth),parseFloat(s.outlineOffset)]
+  })
+  assert.deepEqual(style,['solid',2,-2],id+name+' needs an inset row marker')
+ }
+ const move=async (first,next,name)=>{
+  await marker(first,name)
+  await page.keyboard.press('ArrowDown')
+  await marker(next,name+' next')
+  assert(await first.evaluate(el=>!el.hasAttribute('data-highlighted')&&getComputedStyle(el).outlineStyle==='none'),id+name+' old marker remained')
+  await page.keyboard.press('Escape')
+  await first.waitFor({state:'hidden'})
+ }
+ const role=(type,name)=>page.getByRole(type,{name,exact:true})
+ await role('combobox','联想搜索').fill(' ')
+ await move(page.getByRole('option',{name:/Ada Lovelace/}),page.getByRole('option',{name:/Grace Hopper/}),'search')
+ await role('combobox','角色').press('Enter')
+ await role('option','Editor').waitFor()
+ await page.keyboard.press('Home')
+ await move(role('option','Editor'),role('option','Admin'),'select')
+ await role('button','带子菜单').press('Enter')
+ const rename=page.getByRole('menuitem',{name:/Rename/})
+ await rename.waitFor()
+ await page.keyboard.press('Home')
+ await move(rename,page.getByRole('menuitemcheckbox',{name:/Notifications/}),'menu')
+}
+
 try{
  browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH??await packaged.executablePath(),args:packaged.args})
  const errors=[]
@@ -120,6 +153,7 @@ try{
   await assertFocus(page.getByRole('textbox',{name:'项目标题'}),'text field',true)
   await focus(page.locator('button[role=combobox]').first(),'select')
   await focus(page.getByRole('spinbutton').first(),'date wheel')
+  await checkRows(page,id)
   await go(colorScheme==='dark'?'/tr/docs/button':'/docs/button')
   const tabs=page.locator('main [role=tablist]').first()
   const selected=tabs.getByRole('tab',{selected:true})
@@ -136,5 +170,5 @@ try{
   await page.close()
  }
  assert.deepEqual(errors,[])
- console.log('PASS: forced colors, 320/1280 light/dark: keyboard focus, selected markers, rendered switch and slider contrast, form and docs navigation')
+ console.log('PASS: forced colors, 320/1280 light/dark: keyboard focus, selected markers, rendered switch and slider contrast, active result rows, form and docs navigation')
 }finally{await browser?.close();await server.close()}

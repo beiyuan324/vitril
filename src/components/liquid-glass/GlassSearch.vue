@@ -28,7 +28,7 @@ const loading=computed(()=>waiting.value>0)
 const tempo=useGlassTempo(()=>props.tempo)
 const performanceGlass=usesPerformanceGlass()
 const surface=computed<GlassOptics>(()=>({outlineColor:'#000000',outlineAlpha:.13,outlineWidth:.85,inner:.25,reflection:.25,caustic:.25,rim:.75,mirror:.25,saturation:2,shadow:1.74,shadowSoftness:4.17,shadowOffset:1.82,shadowFlush:true,...props.optics}))
-const rowClass='flex min-h-11 cursor-pointer items-center gap-3 rounded-2xl px-2.5 py-1.5 outline-none select-none data-[disabled]:cursor-not-allowed data-[disabled]:opacity-40 data-[highlighted]:bg-current/10 data-[pending]:opacity-60'
+const rowClass='flex min-h-11 cursor-pointer items-center gap-3 rounded-2xl px-2.5 py-1.5 outline-none select-none data-[disabled]:cursor-not-allowed data-[disabled]:opacity-40 data-[highlighted]:bg-current/10 forced-colors:data-[highlighted]:[outline:2px_solid_Highlight] forced-colors:data-[highlighted]:-outline-offset-2 data-[pending]:opacity-60'
 const focusStyle={
  opacity:'clamp(0, (var(--glass-drop-out, 1) - .7) / .29, 1)',
  scale:'calc(.4 + .6 * clamp(0, (var(--glass-drop-out, 1) - .7) / .29, 1))',

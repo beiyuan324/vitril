@@ -28,7 +28,7 @@ provide(GlassPopupContext,popup)
 const overlap=computed(()=>props.over??(props.opening==='morph'?'center':undefined))
 const offset=computed(()=>props.sideOffset??(overlap.value?0:props.opening==='stretch'?12:8))
 const panel=computed(()=>({...state.value,...popupPlacement(overlap.value==='center' && props.sideOffset===undefined)}))
-const row = 'relative flex min-h-10 cursor-pointer items-center justify-between gap-3 rounded-xl px-3 text-sm outline-none select-none data-[highlighted]:bg-black/8 dark:data-[highlighted]:bg-white/12 data-[disabled]:cursor-not-allowed data-[disabled]:opacity-40'
+const row = 'relative flex min-h-10 cursor-pointer items-center justify-between gap-3 rounded-xl px-3 text-sm outline-none select-none data-[highlighted]:bg-black/8 dark:data-[highlighted]:bg-white/12 forced-colors:data-[highlighted]:[outline:2px_solid_Highlight] forced-colors:data-[highlighted]:-outline-offset-2 data-[disabled]:cursor-not-allowed data-[disabled]:opacity-40'
 const trigger = 'inline-flex h-12 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full border border-black/10 bg-white/60 px-5 text-[15px] font-medium whitespace-nowrap text-neutral-900 outline-none select-none focus-visible:ring-2 focus-visible:ring-[#3291FF] focus-visible:ring-offset-2 dark:border-white/15 dark:bg-white/10 dark:text-white data-[glass-tone=dark]:text-white data-[glass-tone=light]:text-neutral-900'
 </script>
 <template>

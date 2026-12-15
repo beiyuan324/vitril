@@ -57,7 +57,7 @@ function focusEmpty() {
         <GlassPopupSurface :popup="popup" />
         <SelectViewport :id="listId" @vue:mounted="focusEmpty" data-glass-list class="max-h-72 overflow-y-auto rounded-[18px] outline-none">
           <SelectItem v-for="(o,i) in options" :key="o.value" :value="o.value" :disabled="o.disabled" :style="{'--glass-i':i}"
-            class="relative flex h-10 cursor-pointer items-center rounded-2xl px-3.5 font-medium outline-none select-none data-[disabled]:cursor-not-allowed data-[disabled]:opacity-40 data-[highlighted]:bg-black/8 data-[state=checked]:font-semibold dark:data-[highlighted]:bg-white/12">
+            class="relative flex h-10 cursor-pointer items-center rounded-2xl px-3.5 font-medium outline-none select-none data-[disabled]:cursor-not-allowed data-[disabled]:opacity-40 data-[highlighted]:bg-black/8 data-[state=checked]:font-semibold dark:data-[highlighted]:bg-white/12 forced-colors:data-[highlighted]:[outline:2px_solid_Highlight] forced-colors:data-[highlighted]:-outline-offset-2">
             <SelectItemText>{{o.label}}</SelectItemText>
           </SelectItem>
         </SelectViewport>
