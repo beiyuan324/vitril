@@ -153,7 +153,7 @@ onScopeDispose(()=>{
      <GlassCard class="demo-cell">
       <h3>标签、玻璃卡片与数字滚轮</h3>
       <div class="mt-4 flex flex-wrap items-center gap-3">
-       <GlassTabs v-model="view" aria-label="View" :options="tabs" />
+       <GlassTabs v-model="view" class="max-[20rem]:site-frame" aria-label="View" :options="tabs" />
        <GlassCounter :value="brightness" follow class="rounded-full border border-border px-3 py-1 font-mono" />
       </div>
       <GlassCard class="mt-5 rounded-[20px] bg-sky-700 p-4 text-white" material="tinted"><strong>着色玻璃</strong><p class="mt-1 text-sm">改变滑块，上面的数字滚轮也会跟着变。</p></GlassCard>

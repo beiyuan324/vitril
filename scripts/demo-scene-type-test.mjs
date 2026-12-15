@@ -54,6 +54,24 @@ async function toolbar(page,id,size){
  await undo.click()
  await page.locator('footer output').getByText('Undo',{exact:true}).waitFor()
 }
+async function viewPicker(page,id){
+ const view=page.locator('#core').getByRole('radiogroup',{name:'View'})
+ const day=view.getByRole('radio',{name:'Day'}),month=view.getByRole('radio',{name:'Month'})
+ await view.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}))
+ await view.getByRole('radio',{name:'Week'}).press('End')
+ await month.and(page.locator(':focus-visible[aria-checked=true]')).waitFor()
+ for(const forcedColors of ['active','none']){
+  await page.emulateMedia({forcedColors})
+  assert.deepEqual(await view.evaluate(clipped,[['[role=radio]','.demo-cell']]),[],id+' view picker clipped')
+  assert(await month.evaluate(el=>{
+   const r=el.getBoundingClientRect()
+   return [r.left+4,(r.left+r.right)/2,r.right-4].every(x=>el.contains(document.elementFromPoint(x,(r.top+r.bottom)/2)))
+  }),id+' Month not clickable')
+ }
+ await day.click()
+ await month.click()
+ assert.equal(await month.getAttribute('aria-checked'),'true')
+}
 async function scene(page,id,size){
  const list=page.getByRole('region',{name:'渲染压力滚动区'})
  await page.getByRole('button',{name:'密度：8'}).press('Enter')
@@ -174,11 +192,12 @@ try{
   assert.deepEqual(await page.evaluate(()=>[document.documentElement.dataset.theme,document.documentElement.scrollWidth,getComputedStyle(document.documentElement).fontSize]),[colorScheme,width,size+'px'])
   await page.emulateMedia({reducedMotion:'reduce'})
   await toolbar(page,id,size)
+  await viewPicker(page,id)
   await scene(page,id,size)
   await carousel(page,id,size)
   await notifications(page,id,size)
   await page.close()
  }
  assert.deepEqual(errors,[])
- console.log('PASS:',offline?'offline':'web','toolbar, 30 cards, carousel and notifications, enlarged type, live reduced motion, keyboard and pointer targets')
+ console.log('PASS:',offline?'offline':'web','toolbar, View, 30 cards, carousel and notifications, enlarged type, live reduced motion, keyboard and pointer targets')
 }finally{await browser?.close();await server?.close()}
