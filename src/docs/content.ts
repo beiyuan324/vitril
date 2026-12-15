@@ -327,7 +327,7 @@ const EVERY_PAGE: DocPage[] = [
         code: `import { GlassButton } from '@/components/liquid-glass'
 
 export function Hero() {
-  return <GlassButton material="tinted" className="bg-sky-500 text-white">Get started</GlassButton>
+  return <GlassButton material="tinted" className="bg-sky-700 text-white">Get started</GlassButton>
 }`,
       },
       h('Dark mode', 'Karanlık mod'),
@@ -660,7 +660,7 @@ and do not modify the files in components/liquid-glass/.`,
         code: `import { GlassButton } from '@/components/liquid-glass'
 
 <GlassButton>Get started</GlassButton>
-<GlassButton material="tinted" className="bg-sky-500 text-white">Save</GlassButton>
+<GlassButton material="tinted" className="bg-sky-700 text-white">Save</GlassButton>
 <GlassButton asChild>
   <Link href="/docs">Read the docs</Link>
 </GlassButton>`,
@@ -678,8 +678,8 @@ and do not modify the files in components/liquid-glass/.`,
       {
         type: 'p',
         text: t(
-          'Colour tinted glass with a normal class such as `bg-sky-500`; the glass paints itself in that colour and adds light and shadow. A `border-*` class becomes the glass rim.',
-          'Renkli camı `bg-sky-500` gibi sıradan bir sınıfla boya; cam kendini o renge boyar, ışık ve gölge ekler. Bir `border-*` sınıfı camın kenarı olur.',
+          'Colour tinted glass with a normal class such as `bg-sky-700`; the glass paints itself in that colour and adds light and shadow. A `border-*` class becomes the glass rim.',
+          'Renkli camı `bg-sky-700` gibi sıradan bir sınıfla boya; cam kendini o renge boyar, ışık ve gölge ekler. Bir `border-*` sınıfı camın kenarı olur.',
         ),
       },
       { type: 'demo', id: 'glass-button-link', title: t('As a link (asChild)', 'Bağlantı olarak (asChild)') },

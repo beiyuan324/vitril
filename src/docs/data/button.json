@@ -68,7 +68,7 @@
     {
       "type": "code",
       "title": "app.tsx",
-      "code": "import { GlassButton } from '@/components/liquid-glass'\n\n<GlassButton>Get started</GlassButton>\n<GlassButton material=\"tinted\" className=\"bg-sky-500 text-white\">Save</GlassButton>\n<GlassButton asChild>\n  <Link href=\"/docs\">Read the docs</Link>\n</GlassButton>"
+      "code": "import { GlassButton } from '@/components/liquid-glass'\n\n<GlassButton>Get started</GlassButton>\n<GlassButton material=\"tinted\" className=\"bg-sky-700 text-white\">Save</GlassButton>\n<GlassButton asChild>\n  <Link href=\"/docs\">Read the docs</Link>\n</GlassButton>"
     },
     {
       "type": "h",
@@ -103,8 +103,8 @@
     {
       "type": "p",
       "text": {
-        "en": "Colour tinted glass with a normal class such as `bg-sky-500`; the glass paints itself in that colour and adds light and shadow. A `border-*` class becomes the glass rim.",
-        "tr": "Renkli camı `bg-sky-500` gibi sıradan bir sınıfla boya; cam kendini o renge boyar, ışık ve gölge ekler. Bir `border-*` sınıfı camın kenarı olur."
+        "en": "Colour tinted glass with a normal class such as `bg-sky-700`; the glass paints itself in that colour and adds light and shadow. A `border-*` class becomes the glass rim.",
+        "tr": "Renkli camı `bg-sky-700` gibi sıradan bir sınıfla boya; cam kendini o renge boyar, ışık ve gölge ekler. Bir `border-*` sınıfı camın kenarı olur."
       }
     },
     {

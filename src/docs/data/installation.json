@@ -86,7 +86,7 @@
     {
       "type": "code",
       "title": "app.tsx",
-      "code": "import { GlassButton } from '@/components/liquid-glass'\n\nexport function Hero() {\n  return <GlassButton material=\"tinted\" className=\"bg-sky-500 text-white\">Get started</GlassButton>\n}"
+      "code": "import { GlassButton } from '@/components/liquid-glass'\n\nexport function Hero() {\n  return <GlassButton material=\"tinted\" className=\"bg-sky-700 text-white\">Get started</GlassButton>\n}"
     },
     {
       "type": "h",

@@ -4,6 +4,7 @@ import { mkdir, writeFile } from 'node:fs/promises'
 import { setTimeout as wait } from 'node:timers/promises'
 import { chromium } from 'playwright'
 import packaged from '@sparticuz/chromium'
+import { flatTextContrast } from './flat-text-contrast.mjs'
 
 const origin='http://127.0.0.1:4213'
 const server=spawn(process.execPath,['node_modules/vite/bin/vite.js','preview','--host','127.0.0.1','--port','4213','--strictPort'],{stdio:'inherit'})
@@ -41,35 +42,6 @@ try{
     const geometry=await node.evaluate(el=>{
      const html=document.documentElement
      const section=el.getBoundingClientRect()
-     // Normalize modern CSS color syntax to sRGB and composite the actual
-     // flat backgrounds behind unselected tabs and the tinted sample.
-     const canvas=document.createElement('canvas')
-     canvas.width=canvas.height=1
-     const pixels=canvas.getContext('2d',{willReadFrequently:true})
-     function rgba(color){
-      pixels.clearRect(0,0,1,1)
-      pixels.fillStyle=color
-      pixels.fillRect(0,0,1,1)
-      return [...pixels.getImageData(0,0,1,1).data]
-     }
-     const luminance=rgb=>rgb.slice(0,3).map(c=>{
-      const x=c/255
-      return x<=0.04045?x/12.92:((x+0.055)/1.055)**2.4
-     }).reduce((sum,c,i)=>sum+c*[0.2126,0.7152,0.0722][i],0)
-     const contrast=label=>{
-      const layers=[]
-      for(let current=label;current;current=current.parentElement){
-       layers.push(rgba(getComputedStyle(current).backgroundColor))
-      }
-      const over=(below,[r,g,b,a])=>below.map((c,i)=>c*(1-a/255)+[r,g,b][i]*(a/255))
-      const background=layers.reverse().reduce(over,[255,255,255])
-      const foreground=over(background,rgba(getComputedStyle(label).color))
-      const l1=luminance(foreground),l2=luminance(background)
-      return {label:label.textContent.trim(),ratio:(Math.max(l1,l2)+0.05)/(Math.min(l1,l2)+0.05)}
-     }
-     const tabs=[...el.querySelectorAll('button[role="radio"][aria-checked="false"]:not(:disabled)')]
-      .filter(button=>button.closest('[role="radiogroup"][aria-label="View"],[role="radiogroup"][aria-label="Scene range"]')).map(contrast)
-     const tint=[...el.querySelectorAll('.demo-cell > [data-glass-host] > p')].map(contrast)
      const headings=[...el.querySelectorAll('[aria-roledescription="slide"] > :is(h3,h4)')]
       .map(heading=>({text:heading.textContent,width:heading.clientWidth,overflow:heading.scrollWidth-heading.clientWidth}))
      const pane=el.querySelector('[aria-label="渲染压力滚动区"]')
@@ -83,12 +55,14 @@ try{
       return [{tag:child.tagName,slot:child.getAttribute('data-slot'),label:child.getAttribute('aria-label'),
        class:String(child.getAttribute('class')??'').slice(0,120),overflow:Math.round(rect.right-section.right)}]
      }).sort((a,b)=>b.overflow-a.overflow).slice(0,10):undefined
-     return {suspects,tabs,tint,headings,pageOverflow:Math.max(0,html.scrollWidth-html.clientWidth),
+     return {suspects,headings,pageOverflow:Math.max(0,html.scrollWidth-html.clientWidth),
       sectionOverflow:Math.max(0,el.scrollWidth-el.clientWidth),width:Math.round(section.width),
       scrollOverflow:pane?Math.max(0,pane.scrollWidth-pane.clientWidth):0,
       cards:el.querySelectorAll('[data-scene-card]').length}
     })
-    measured.push({id,...geometry})
+    const tabs=await node.locator(':is([role="radiogroup"][aria-label="View"],[role="radiogroup"][aria-label="Scene range"]) button[role="radio"][aria-checked="false"]:not(:disabled)').evaluateAll(flatTextContrast)
+    const tint=await node.locator('.demo-cell > [data-glass-host] > p').evaluateAll(flatTextContrast)
+    measured.push({id,tabs,tint,...geometry})
     if(process.env.GLASS_STYLE_SCREENSHOTS==='1'){
      await page.screenshot({path:output+'/'+viewport.width+'-'+theme+'-'+id+'.png',animations:'disabled'})
     }

@@ -112,7 +112,7 @@ function doTurn(){
    <template v-if="variant('props')">
     <GlassButton size="lg">Clear</GlassButton>
     <GlassButton v-for="entry in ['blue','rose','white']" :key="entry" size="lg" material="tinted" :class="entry==='blue'?'bg-blue-600 text-white':entry==='rose'?'bg-rose-600 text-white':'border border-black/15 bg-white text-neutral-900'">{{entry}}</GlassButton>
-    <GlassButton v-for="scale in (['sm','md','lg','xl'] as const)" :key="scale" :size="scale" material="tinted" class="bg-emerald-600 text-white">{{scale}}</GlassButton>
+    <GlassButton v-for="scale in (['sm','md','lg','xl'] as const)" :key="scale" :size="scale" material="tinted" class="bg-emerald-700 text-white">{{scale}}</GlassButton>
     <GlassButton size="lg" icon-position="start"><template #icon>←</template>Back</GlassButton>
     <GlassButton size="lg" :pull="false">No pull</GlassButton>
    </template>
@@ -126,7 +126,7 @@ function doTurn(){
     <GlassButton size="lg" :tint=".15" icon-position="start">Play<template #icon>▶</template></GlassButton>
    </template>
   </div>
-  <GlassButton v-else-if="slug==='button'" :material="variant('tinted')?'tinted':'clear'" :class="[variant('tinted')&&'bg-sky-500 text-white',variant('corner')&&'rounded-xl']"
+  <GlassButton v-else-if="slug==='button'" :material="variant('tinted')?'tinted':'clear'" :class="[variant('tinted')&&'bg-sky-700 text-white',variant('corner')&&'rounded-xl']"
     :pull="!variant('scrim')" :as-child="variant('link')" :action="async()=>{if(!variant('link')){await wait();saved=!saved}}">
     <RouterLink v-if="variant('link')" to="/demo">Open demo</RouterLink><template v-else>{{saved?'Saved':'Save'}}</template>
   </GlassButton>
@@ -158,7 +158,7 @@ function doTurn(){
    </GlassTabs>
    <div class="w-44 rounded-2xl bg-black/[0.04] p-4 dark:bg-white/[0.06]">
     <p class="text-sm font-semibold text-neutral-900 dark:text-white"><span class="[&:lang(tr)]:hidden">{{toolState.label}}</span><span class="hidden [&:lang(tr)]:inline">{{toolState.tr}}</span></p>
-    <p class="mt-1 text-xs leading-relaxed text-neutral-500 dark:text-neutral-400"><span class="[&:lang(tr)]:hidden">{{toolState.hint}}</span><span class="hidden [&:lang(tr)]:inline">{{toolState.trHint}}</span></p>
+    <p class="mt-1 text-xs leading-relaxed text-neutral-600 dark:text-neutral-400"><span class="[&:lang(tr)]:hidden">{{toolState.hint}}</span><span class="hidden [&:lang(tr)]:inline">{{toolState.trHint}}</span></p>
    </div>
   </div>
   <GlassTabs v-else-if="slug==='tabs'" v-model="view" aria-label="Range" :options="tabs"/>
@@ -170,14 +170,14 @@ function doTurn(){
    </div>
    <div v-else-if="variant('dock')||variant('colors')||variant('palette')" :class="['flex max-w-full flex-wrap justify-center gap-3',variant('dock')&&'rounded-3xl border border-rail bg-background/70 p-4']">
     <div v-for="item in badgeColors" :key="item.title" :class="['relative flex min-w-16 flex-col items-center gap-2 rounded-xl border border-rail bg-background p-2',variant('palette')&&'p-4']">
-     <span v-if="!variant('palette')" :class="['grid size-10 place-items-center rounded-xl text-white',item.style]">{{item.title[0]}}</span>
+     <span v-if="!variant('palette')" :class="['grid size-10 place-items-center rounded-xl text-neutral-950',item.style]">{{item.title[0]}}</span>
      <span class="text-xs">{{item.title}}</span>
-     <GlassBadge :text="item.note" :dot-color="item.dot" :class="[item.style,!variant('palette')&&'absolute -right-2 -top-2 w-12']"/>
+     <GlassBadge :text="item.note" :dot-color="item.dot" :class="[item.style,'text-neutral-950',!variant('palette')&&'absolute -right-2 -top-2 w-12']"/>
     </div>
    </div>
    <div v-else-if="variant('inline')" class="grid w-full max-w-sm gap-3">
     <div v-for="item in badgeColors.slice(0,3)" :key="item.title" class="flex justify-between rounded-xl border border-rail bg-background px-4 py-3 text-sm">
-     <span>{{item.title}}</span><GlassBadge :text="item.note" :class="item.style" :dot-color="item.dot"/>
+     <span>{{item.title}}</span><GlassBadge :text="item.note" class="text-neutral-950" :class="item.style" :dot-color="item.dot"/>
     </div>
    </div>
    <GlassCard v-else-if="variant('product')" class="relative w-60 max-w-full p-5">
@@ -196,7 +196,7 @@ function doTurn(){
      <p class="mt-1 text-7xl font-semibold tracking-tight text-neutral-900 tabular-nums dark:text-white" :class="!time&&'invisible'">{{time||'00:00'}}</p>
     </div>
     <div class="flex w-full max-w-72 flex-col gap-3">
-     <button type="button" class="h-24 w-full cursor-pointer rounded-full bg-orange-500 text-xl font-semibold text-white transition-transform duration-150 outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2 motion-safe:active:scale-[0.97]">Snooze</button>
+     <button type="button" class="h-24 w-full cursor-pointer rounded-full bg-orange-500 text-xl font-semibold text-orange-950 transition-transform duration-150 outline-none focus-visible:ring-2 focus-visible:ring-orange-700 focus-visible:ring-offset-2 focus-visible:ring-offset-stage dark:focus-visible:ring-orange-400 motion-safe:active:scale-[0.97]">Snooze</button>
      <GlassSlideToConfirm size="xl" class="max-[23rem]:text-base!" :fill="false" mirror label="Slide to stop" success-label="Stopped" :reset-after="2600" :on-confirm="()=>{}" fill-class-name="bg-neutral-900 text-white dark:bg-white dark:text-neutral-900">
       <template #icon><span class="size-7 rounded-md bg-current"/></template>
      </GlassSlideToConfirm>

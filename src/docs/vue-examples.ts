@@ -35,7 +35,7 @@ const examples:Record<string,Example>={
 </GlassPopover>`},
  dialog:{imports:'GlassDialog, GlassButton',markup:`<GlassDialog trigger="Open dialog" title="Save your changes?" description="Choose how to proceed.">
   <template #footer="{ close }">
-    <GlassButton material="tinted" class="bg-[#0088ff] text-white" @click="close">Save</GlassButton>
+    <GlassButton material="tinted" class="bg-blue-600 text-white" @click="close">Save</GlassButton>
   </template>
   <template #close>Cancel</template>
 </GlassDialog>`},
@@ -80,9 +80,9 @@ const options = Object.keys(distance).map(value => ({ value, label: value[0].toU
  'glass-slide-to-confirm-mirror':{
   imports:'GlassSlideToConfirm',
   markup:`<div class="flex w-full max-w-72 flex-col gap-3">
-  <button type="button" class="h-24 rounded-full bg-orange-500 text-xl font-semibold text-white">Snooze</button>
+  <button type="button" class="h-24 rounded-full bg-orange-500 text-xl font-semibold text-orange-950">Snooze</button>
   <GlassSlideToConfirm
-    label="Slide to stop" size="xl" :fill="false" mirror
+    label="Slide to stop" size="xl" :fill="false" mirror class="max-[23rem]:text-base!"
     success-label="Stopped" :reset-after="2600"
     fill-class-name="bg-neutral-900 text-white dark:bg-white dark:text-neutral-900"
     :on-confirm="() => {}"
@@ -177,6 +177,7 @@ function choose(message: string, close: () => void) {
 }
 export function vueExampleFor(slug:string, variant?:string){
  let e=(variant && originalHeroes[variant])||examples[slug]||examples.button
+ if(variant==='glass-button-tinted')e={...e,markup:e.markup.replace('<GlassButton ', '<GlassButton material="tinted" class="bg-sky-700 text-white" ')}
  if(slug==='tabs'&&variant?.includes('vertical'))e={...e,markup:e.markup.replace('v-model="view"','v-model="view" orientation="vertical"')}
  if(slug==='accordion'&&variant?.includes('tiles'))e={...e,markup:e.markup.replace('variant="pills"','variant="tiles"')}
  if(slug==='slider'&&variant?.includes('colors'))e={...e,markup:e.markup.replace('label="Volume"','label="Volume" color="#c05bdd"')}

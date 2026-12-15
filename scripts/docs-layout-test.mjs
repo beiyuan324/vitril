@@ -3,9 +3,10 @@ import assert from 'node:assert/strict'
 import { preview } from 'vite'
 import { chromium } from 'playwright'
 import packaged from '@sparticuz/chromium'
+import { flatTextContrast } from './flat-text-contrast.mjs'
 
 const viewports=[[320,568],[393,852],[568,240],[768,900],[1280,800]]
-const examples=['tabs','card','badge','select','search','input','slide-to-confirm','accordion']
+const examples=['button','tabs','card','badge','select','search','input','slide-to-confirm','accordion']
 const server=await preview({configFile:false,preview:{host:'127.0.0.1',port:0}})
 const origin='http://127.0.0.1:'+server.httpServer.address().port
 let browser
@@ -57,6 +58,37 @@ try {
   }
  }
 
+ // Measure the examples' own foreground/background choices separately from
+ // the defaults. Exclude the decorative gradient scrim from flat-color checks.
+ async function checkContrast(slug,path){
+  const previews=page.locator('main .bg-stage')
+  const sample={
+   badge:[previews.locator('[data-glass-badge] .truncate').or(previews.getByText(/^[MS]$/)),27],
+   button:[previews.getByRole('button',{name:/^(?:Save|Clear|blue|rose|white|sm|md|lg|xl)$/}),11],
+   tabs:[previews.locator('[role=radiogroup][aria-orientation=vertical] + div p:last-child'),1],
+   'slide-to-confirm':[previews.getByRole('button',{name:'Snooze',exact:true}),1],
+  }[slug]
+  if(!sample)return
+  const [labels,count]=sample
+  const values=await labels.evaluateAll(flatTextContrast)
+  if(values.length!==count)failures.push(path+': expected '+count+' contrast samples, got '+values.length)
+  for(const {label,ratio} of values)if(!label||!(ratio>=4.5))
+   failures.push(path+': '+label+' contrast '+ratio.toFixed(2)+':1')
+  if(slug==='badge'){
+   const clipped=await labels.evaluateAll(elements=>elements.filter(label=>label.scrollWidth>label.clientWidth+1).map(label=>label.innerText))
+   if(clipped.length)failures.push(path+': clipped badge labels: '+clipped.join(', '))
+  }
+  if(slug==='slide-to-confirm'){
+   await previews.getByRole('slider',{name:'Slide to stop'}).press('Shift+Tab')
+   assert(await labels.evaluate(el=>{
+    const frame=el.closest('.bg-stage').getBoundingClientRect()
+    const box=el.getBoundingClientRect()
+    return el.matches(':focus-visible')&&getComputedStyle(el).boxShadow!=='none'&&
+     box.left>=frame.left+4&&box.right<=frame.right-4&&box.top>=frame.top+4&&box.bottom<=frame.bottom-4
+   }),'Snooze focus ring must be visible inside the preview')
+  }
+ }
+
  // Decorative grids intentionally extend beyond a stage. Check the actual
  // controls, labels and expanded content against the clipping rectangle.
  async function check(label){
@@ -93,6 +125,7 @@ try {
    await page.locator('#app[data-vue-ready=true] main .bg-stage').first().waitFor()
    assert.equal(await page.locator('html').getAttribute('data-theme'),theme)
    await check(path+' 320 resting')
+   await checkContrast(slug,path)
    const stage=page.locator('main .bg-stage').first()
    if(slug==='tabs'){
     for(const group of await page.locator('.bg-stage [role=radiogroup]').all()){
@@ -123,7 +156,7 @@ try {
   }
  }
  assert.deepEqual(failures,[])
- console.log('PASS: '+examples.length+' docs examples at '+viewports.length+' sizes in EN/light and TR/dark, including short-screen navigation, keyboard focus and expanded states')
+ console.log('PASS: '+examples.length+' docs examples at '+viewports.length+' sizes in EN/light and TR/dark, including label contrast, short-screen navigation, keyboard focus and expanded states')
 } finally {
  await browser?.close()
  await server.close()
