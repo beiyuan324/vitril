@@ -77,6 +77,14 @@ try {
   if(slug==='badge'){
    const clipped=await labels.evaluateAll(elements=>elements.filter(label=>label.scrollWidth>label.clientWidth+1).map(label=>label.innerText))
    if(clipped.length)failures.push(path+': clipped badge labels: '+clipped.join(', '))
+   const icons=previews.getByText(/^[MS]$/)
+   const clear=await icons.evaluateAll(items=>items.filter(icon=>{
+    const range=document.createRange()
+    range.selectNodeContents(icon)
+    const pill=icon.parentElement.querySelector('[data-glass-badge]').getBoundingClientRect()
+    return pill.bottom<=range.getBoundingClientRect().top+1
+   }).length)
+   if(clear!==8)failures.push(path+': only '+clear+'/8 initials clear their status badge')
   }
   if(slug==='slide-to-confirm'){
    await previews.getByRole('slider',{name:'Slide to stop'}).press('Shift+Tab')
@@ -126,6 +134,15 @@ try {
    assert.equal(await page.locator('html').getAttribute('data-theme'),theme)
    await check(path+' 320 resting')
    await checkContrast(slug,path)
+   if(slug==='badge'){
+    const cdp=await page.context().newCDPSession(page)
+    await cdp.send('Page.setFontSizes',{fontSizes:{standard:32,fixed:26}})
+    await check(path+' 320 enlarged')
+    assert.equal(await page.locator('html').evaluate(el=>getComputedStyle(el).fontSize),'32px')
+    await checkContrast(slug,path+' 320 enlarged')
+    await cdp.send('Page.setFontSizes',{fontSizes:{standard:16,fixed:13}})
+    await cdp.detach()
+   }
    const stage=page.locator('main .bg-stage').first()
    if(slug==='tabs'){
     for(const group of await page.locator('.bg-stage [role=radiogroup]').all()){

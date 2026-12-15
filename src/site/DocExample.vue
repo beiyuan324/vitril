@@ -204,9 +204,10 @@ function doTurn(){
    </div>
    <div v-else-if="variant('dock')||variant('colors')||variant('palette')" :class="['flex max-w-full flex-wrap justify-center gap-3',variant('dock')&&'rounded-3xl border border-rail bg-background/70 p-4']">
     <div v-for="item in badgeColors" :key="item.title" :class="['relative flex min-w-16 flex-col items-center gap-2 rounded-xl border border-rail bg-background p-2',variant('palette')&&'p-4']">
-     <span v-if="!variant('palette')" :class="['grid size-10 place-items-center rounded-xl text-neutral-950',item.style]">{{item.title[0]}}</span>
+     <!-- Scale the initial's tile with type, not the capped site gutters. Let the corner badge fit its word. -->
+     <span v-if="!variant('palette')" :class="['grid size-[max(40px,2.25rem)] place-items-center rounded-xl text-neutral-950',item.style]">{{item.title[0]}}</span>
      <span class="text-xs">{{item.title}}</span>
-     <GlassBadge :text="item.note" :dot-color="item.dot" :class="[item.style,'text-neutral-950',!variant('palette')&&'absolute -right-2 -top-2 w-12']"/>
+     <GlassBadge :text="item.note" :dot-color="item.dot" :class="[item.style,'text-neutral-950',!variant('palette')&&'absolute -right-2 -top-[min(.5rem,12px)]']"/>
     </div>
    </div>
    <div v-else-if="variant('inline')" class="grid w-full max-w-sm gap-3">
