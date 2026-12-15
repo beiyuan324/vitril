@@ -117,13 +117,20 @@ watch(rows,(current,previous)=>{
 },{flush:'post'})
 watch([host,body,textRoom,sizer],([h,b,r,s],_,cleanup)=>{
  if(!h)return
- const measure=()=>{
-  width.value=h.offsetWidth
-  bodyHeight.value=b?.offsetHeight??0
-  flow.value=r&&s&&s.offsetWidth>r.clientWidth+.5?s.offsetWidth:0
+ // The absolute host spans the fixed-height field. Observing the host
+ // itself would remeasure the list on every step of its height spring.
+ const frame=h.parentElement??h
+ const measure=(entries?:ResizeObserverEntry[])=>{
+  const changed=(target?:Element)=>!entries||entries.some(entry=>entry.target===target)
+  if(changed(frame))width.value=h.offsetWidth
+  if(changed(b))bodyHeight.value=b?.offsetHeight??0
+  if(changed(r)||changed(s)){
+   const text=s?.offsetWidth??0
+   flow.value=r&&s&&text>r.clientWidth+.5?text:0
+  }
  }
  const observer=new ResizeObserver(measure)
- for(const el of [h,b,r,s])if(el)observer.observe(el)
+ for(const el of [frame,b,r,s])if(el)observer.observe(el)
  measure()
  cleanup(()=>observer.disconnect())
 },{flush:'post'})

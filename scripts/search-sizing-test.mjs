@@ -1,0 +1,99 @@
+import assert from 'node:assert/strict'
+import {checkComponentPage} from './component-test-page.mjs'
+
+await checkComponentPage('scripts/fixtures/search-sizing.mjs',async page=>{
+ page.setDefaultTimeout(13000)
+ const host=page.locator('.liquid-search > [data-glass-host]')
+ const input=page.getByRole('combobox',{name:'Find'})
+ const list=page.locator('[role=listbox]')
+ const drops=host.locator('[data-glass-drop]')
+ const marquee=host.locator('[data-glass-marquee]')
+ async function fit(n){
+  await page.waitForFunction(n=>document.querySelectorAll('[data-glass-drop]').length===n,n)
+  assert.equal(await drops.count(),n)
+ }
+ async function matchingText(){
+  await page.waitForFunction(()=>{
+   const mark=document.querySelector('[data-glass-marquee]')
+   const sizer=mark?.previousElementSibling
+   return sizer&&sizer.offsetWidth>sizer.parentElement.clientWidth&&
+    mark.style.getPropertyValue('--glass-marquee-duration')===((sizer.offsetWidth+40)/44).toFixed(2)+'s'
+  })
+  return marquee.evaluate(el=>el.previousElementSibling.offsetWidth)
+ }
+ async function expanded(n){
+  await page.waitForFunction(n=>{
+   const body=document.querySelector('[role=listbox]')?.parentElement
+   const host=body?.closest('[data-glass-host]')
+   return host?.dataset.state==='open'&&body.querySelectorAll('[role=option]').length===n&&host.style.height===48+body.offsetHeight+'px'
+  },n)
+  return list.evaluate(el=>el.offsetHeight)
+ }
+ await fit(3)
+ assert.equal(await marquee.count(),0)
+ await page.evaluate(()=>window.searchSizing.setText('Look up contacts, addresses, recent projects and shared bookmarks'))
+ const normal=await matchingText()
+ await host.evaluate(el=>{el.style.font='26px monospace'})
+ await page.waitForFunction(before=>document.querySelector('[data-glass-marquee]')?.previousElementSibling.offsetWidth>before,normal)
+ assert.ok(await matchingText()>normal)
+ await host.evaluate(el=>el.style.removeProperty('font'))
+ await page.evaluate(()=>window.searchSizing.setText('Find'))
+ await marquee.waitFor({state:'detached'})
+ // With no placeholder, measuring the text room cannot reveal overflow.
+ await input.evaluate(el=>{
+  const room=el.parentElement
+  const get=Object.getOwnPropertyDescriptor(Element.prototype,'clientWidth').get
+  let reads=0
+  Object.defineProperty(room,'clientWidth',{configurable:true,get(){reads++;return get.call(this)}})
+  window.readsWithoutText=()=>{delete room.clientWidth;return reads}
+  window.searchSizing.setText('')
+ })
+ await page.setViewportSize({width:300,height:852})
+ await fit(2)
+ assert.equal(await page.evaluate(()=>window.readsWithoutText()),0,'Measured overflow with no placeholder')
+ await page.evaluate(()=>window.searchSizing.setText('Find'))
+ await page.setViewportSize({width:393,height:852})
+ await fit(3)
+ // Keep the same component and results mounted throughout the width changes.
+ await input.press('Space')
+ const full=await expanded(6)
+ for(const [width,n] of [[250,0],[300,2],[393,3]]){
+  await page.setViewportSize({width,height:852})
+  await fit(n)
+  await expanded(6)
+  assert.equal(await input.inputValue(),' ')
+ }
+ await input.fill('Project')
+ assert.ok(await expanded(1)<full)
+ const label=page.getByRole('option').locator('.truncate').first()
+ assert.ok(await label.evaluate(el=>el.scrollWidth>el.clientWidth),'The long result should exercise truncation')
+ assert.ok(await list.evaluate(el=>el.scrollWidth<=el.clientWidth+1))
+ await input.press('Escape')
+ await list.waitFor({state:'detached'})
+ await input.blur()
+ // Pointer-only entry must still reveal clickable droplets in both profiles.
+ for(const mode of ['performance','optical']){
+  await page.mouse.move(0,0)
+  if(mode==='optical'){
+   await page.evaluate(()=>window.searchSizing.optical())
+   await page.waitForFunction(()=>!!document.querySelector('[data-glass-ready] canvas')?.width)
+  }
+  await input.hover()
+  const places=page.getByRole('button',{name:'Places',exact:true})
+  await places.waitFor()
+  if(mode==='optical')await page.waitForFunction(()=>Number(document.querySelector('[data-glass-drop][aria-label=Places]')?.style.getPropertyValue('--glass-drop-out'))>.94)
+  await places.hover()
+  assert.ok(await places.evaluate(el=>{
+   const r=el.getBoundingClientRect()
+   return el.matches(':hover')&&el.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2))
+  }))
+  await places.click()
+  await expanded(3)
+  assert.deepEqual(await page.getByRole('option').allTextContents(),['Tokyo','Taipei','London'])
+  await input.press('Backspace')
+  await list.waitFor({state:'detached'})
+  await input.blur()
+  console.log('PASS:',mode,'pointer hover, hit test, layer selection and dismissal')
+ }
+ console.log('PASS: active widths, long placeholder and font changes, truncation and natural result heights')
+},{reducedMotion:'no-preference'})
