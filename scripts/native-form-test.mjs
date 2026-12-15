@@ -63,6 +63,37 @@ await checkComponentPage('scripts/fixtures/native-form.mjs',async p=>{
  await p.evaluate(()=>window.forms.a.set({naming:{}}))
  assert.deepEqual(await shell(),[true,'inline-flex'])
 
+ // While the finger is down, add/remove the label, drag past the edge,
+ // then release. A replacement button would lose the captured pointer.
+ const cdp=await p.context().newCDPSession(p)
+ const send=(type,point)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:point?[{...point,id:1}]:[]})
+ const named=visible=>visible?{label:'Activity'}:{}
+ for(const visible of [false,true])for(const action of ['on','off','cancel']){
+  const on=action==='off'
+  await p.evaluate(patch=>window.forms.a.set(patch),{notify:on,naming:named(visible)})
+  await clear()
+  const start=await compact.boundingBox()
+  const captured=()=>compact.evaluate(el=>el.hasPointerCapture(window.forms.a.pointer))
+  await compact.evaluate(el=>el.addEventListener('pointerdown',e=>{window.forms.a.pointer=e.pointerId},{once:true}))
+  await send('touchStart',{x:start.x+start.width*(on ? .8 : .2),y:start.y+start.height/2})
+  assert(await captured())
+  await p.evaluate(naming=>window.forms.a.set({naming}),named(!visible))
+  const next=await compact.boundingBox()
+  const stillHeld=await captured()
+  await send('touchMove',{x:start.x+start.width*(on ? .08 : .92),y:Math.max(start.y+start.height,next.y+next.height)+18})
+  assert.deepEqual((await read('a')).events,[])
+  await send(action==='cancel'?'touchCancel':'touchEnd')
+  await settle()
+  if(action==='cancel'){
+   assert.deepEqual((await read('a')).events,[])
+   await compact.tap()
+  }
+  assert.deepEqual((await read('a')).events,[['notify',!on]])
+  assert.equal(await compact.getAttribute('aria-checked'),String(!on))
+  assert(stillHeld)
+ }
+ await cdp.detach();await clear()
+
  await b.locator('label').filter({hasText:'b agree'}).click()
  assert.deepEqual((await read('a')).events,[])
  assert.deepEqual((await read()).events,[['checked',true]])
@@ -121,5 +152,5 @@ await checkComponentPage('scripts/fixtures/native-form.mjs',async p=>{
  assert.equal(await p.locator('#'+reason).textContent(),'b missing')
  await reset.click();await settle()
  assert.equal(await field('plain').getAttribute('aria-describedby'),null)
-})
-console.log('PASS: independent Vue forms, live toggle labels, native reset, vetoes, reassociated field owners, and validation feedback')
+},{hasTouch:true})
+console.log('PASS: independent Vue forms, live toggle labels and captured touch, native reset, vetoes, reassociated field owners, and validation feedback')
