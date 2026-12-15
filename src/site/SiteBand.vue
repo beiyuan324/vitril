@@ -21,7 +21,7 @@ function edge(side:'left'|'right',blur:number,index:number){
 </script>
 <template>
  <div class="relative z-[41] border-b border-rail">
-  <div class="relative mx-auto w-[calc(100%-2rem)] max-w-[1320px] sm:w-[calc(100%-3rem)] border-x border-rail">
+  <div class="relative mx-auto site-rails max-w-[1320px] border-x border-rail">
    <Rivets :at="['bl','br']"/>
    <a ref="band" href="https://ihh.org.tr/en/donate/palestine-gaza" rel="noreferrer" target="_blank" data-sweep-above
     class="band relative flex h-(--band) items-center overflow-hidden text-caption font-medium whitespace-nowrap text-foreground -outline-offset-2 [--edge:3rem] sm:[--edge:5rem]">

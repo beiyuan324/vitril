@@ -6,7 +6,7 @@ import { UI } from './ui'
 const route=useRoute(), locale=computed(()=>route.params.locale==='tr'?'tr':'en')
 </script>
 <template>
- <main class="mx-auto max-w-[1200px] border-x border-border px-6 py-14 sm:px-12">
+ <main class="site-frame mx-auto max-w-[1200px] border-x border-border px-6 py-14 sm:px-12">
   <h1 class="font-display text-5xl">Sponsors</h1>
   <p class="mt-4 max-w-2xl text-lead text-muted-foreground">Support the original Liquid Glass UI project and its maintainer.</p>
   <a :href="SPONSOR_URL" class="mt-6 inline-block rounded-full border border-border bg-muted px-5 py-2.5 text-sm">Become a sponsor ↗</a>

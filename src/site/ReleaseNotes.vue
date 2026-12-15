@@ -9,7 +9,7 @@ const filter=shallowRef('')
 const all=computed(()=> (releases as Release[]).map(r=>({...r,changes:r.changes.filter(c=>!filter.value||c.kind===filter.value)})).filter(r=>r.changes.length||!filter.value))
 </script>
 <template>
- <main class="mx-auto max-w-[1200px] border-x border-border px-6 py-14 sm:px-12">
+ <main class="site-frame mx-auto max-w-[1200px] border-x border-border px-6 py-14 sm:px-12">
   <header class="max-w-3xl"><h1 class="font-display text-5xl">{{UI[locale].changelog.title}}</h1><p class="mt-4 text-muted-foreground">Upstream release notes. The Vue port has its own compatibility and verification notes.</p></header>
   <div class="mt-7 flex flex-wrap gap-2">
    <button v-for="k in ['', 'new','improved','fixed','removed']" :key="k" type="button" :aria-pressed="k===filter" class="rounded-full border border-border px-3 py-1.5 text-ui aria-pressed:bg-muted" @click="filter=k">{{k||'All'}}</button>

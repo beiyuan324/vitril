@@ -153,6 +153,26 @@
   --color-input: var(--input);
 }
 
+/* Keep site gutters and control spacing bounded when a reader increases
+   their default type size. The text itself still follows rem. */
+@utility site-frame {
+  --spacing: min(.25rem, 4px);
+  overflow-wrap: anywhere;
+}
+@utility site-slide-label {
+  & [data-glass-slide="label"], & [data-glass-slide="copy"] {
+    white-space: normal;
+    text-align: center;
+    line-height: 1.15;
+  }
+}
+@utility site-rails {
+  width: calc(100% - min(2rem, 32px));
+  @media (min-width: 40rem) {
+    width: calc(100% - min(3rem, 48px));
+  }
+}
+
 @layer base {
   html {
     scroll-padding-top: 5rem;

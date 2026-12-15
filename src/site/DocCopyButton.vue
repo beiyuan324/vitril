@@ -59,7 +59,7 @@ async function copy(){
 </script>
 <template>
  <!-- Reserve the widest localized label so a result cannot reflow its siblings. -->
- <button v-bind="$attrs" class="inline-grid shrink-0 cursor-pointer justify-items-center" type="button" @click="copy">
+ <button v-bind="$attrs" class="inline-grid max-w-full shrink-0 cursor-pointer justify-items-center" type="button" @click="copy">
   <span v-for="(label,key) in labels" :key="key" class="col-start-1 row-start-1" :class="state!==key&&'invisible'">{{label}}</span>
  </button>
  <span role="status" class="sr-only">{{state==='idle'?'':labels[state]}}</span>

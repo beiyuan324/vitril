@@ -21,17 +21,17 @@ const drawer=shallowRef(false)
 function rememberLocale(){try{localStorage.setItem(LOCALE_KEY,locale.value==='tr'?'en':'tr')}catch{}}
 function theme(e:MouseEvent){if(e.currentTarget instanceof Element)turnTheme(scheme.value==='light'?'dark':'light',e.currentTarget)}
 const link='inline-flex items-center justify-center gap-1 rounded-full px-3 py-2 text-ui font-medium text-muted-foreground outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-[#3291ff]'
-const small='grid size-9 shrink-0 place-items-center rounded-lg text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-[#3291ff]'
+const small='grid size-9 shrink-0 place-items-center rounded-lg leading-none text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-[#3291ff]'
 </script>
 <template>
  <!-- The demo has its own sticky chapter bar. Let it replace this header
       rather than cover its links with a second top:0 stacking context. -->
- <header :class="[route.name==='demo'?'relative':'sticky top-0','z-40 h-16 border-b border-rail bg-background']">
-  <div class="relative mx-auto flex h-full w-[calc(100%-2rem)] max-w-[1320px] sm:w-[calc(100%-3rem)] items-center justify-between gap-2 border-x border-rail px-3 sm:px-5">
+ <header :class="[route.name==='demo'?'relative':'sticky top-0','site-frame z-40 h-16 border-b border-rail bg-background']">
+  <div class="relative mx-auto flex h-full site-rails max-w-[1320px] items-center justify-between gap-2 border-x border-rail px-3 sm:px-5">
    <Rivets :at="['bl','br']"/>
    <div class="relative flex h-11 shrink-0 items-center">
     <RouterLink :to="path()" aria-label="Liquid Glass UI"><svg viewBox="0 -3 505 350" fill="currentColor" aria-hidden="true" class="h-10 w-auto"><path v-for="d in LOGO_NAME" :key="d" :d="d"/><path v-for="d in LOGO_MARK" :key="d" :d="d" fill-rule="evenodd" clip-rule="evenodd"/></svg></RouterLink>
-    <RouterLink :to="path('/changelog')" class="absolute bottom-0 left-[1.875rem] whitespace-nowrap text-[.625rem] text-faint hover:text-foreground">v{{VERSION}} Beta</RouterLink>
+    <RouterLink :to="path('/changelog')" class="absolute bottom-0 left-[30px] whitespace-nowrap text-[.625rem] leading-none text-faint hover:text-foreground">v{{VERSION}} Beta</RouterLink>
    </div>
    <NavigationMenuRoot class="absolute left-1/2 hidden -translate-x-1/2 items-center rounded-full border border-border bg-background/70 px-1 py-0.5 shadow-sm lg:flex" aria-label="Main navigation">
     <NavigationMenuList class="flex items-center gap-1">
@@ -57,7 +57,7 @@ const small='grid size-9 shrink-0 place-items-center rounded-lg text-muted-foreg
     </NavigationMenuList>
    </NavigationMenuRoot>
    <div class="flex shrink-0 items-center gap-1">
-    <RouterLink to="/demo" :class="['hidden sm:inline-flex',link]">Demo</RouterLink>
+    <RouterLink to="/demo" :class="['max-sm:hidden!',link]">Demo</RouterLink>
     <RouterLink v-if="['home','docs','changelog','sponsors','lab'].includes(String(route.name))" :to="{name:route.name??'home',params:{...route.params,locale:locale==='tr'?'':'tr'}}"
       :hreflang="locale==='tr'?'en':'tr'" :class="[small,'text-caption']" @click="rememberLocale">{{locale==='tr'?'EN':'TR'}}</RouterLink>
     <a :href="REPO_URL" :class="[small,'hidden sm:grid']" aria-label="GitHub" target="_blank" rel="noreferrer">
@@ -67,11 +67,11 @@ const small='grid size-9 shrink-0 place-items-center rounded-lg text-muted-foreg
      <span class="dark:hidden" aria-hidden="true">☼</span><span class="hidden dark:inline" aria-hidden="true">☾</span>
     </button>
     <DialogRoot v-model:open="drawer">
-     <DialogTrigger :class="[small,'lg:hidden']" aria-label="Menu">☰</DialogTrigger>
+     <DialogTrigger :class="[small,'lg:hidden']" :aria-label="t.nav.menu">☰</DialogTrigger>
      <DialogPortal>
       <DialogOverlay class="fixed inset-0 z-50 bg-black/35"/>
-      <DialogContent class="fixed inset-y-0 right-0 z-[60] w-[min(20rem,100vw)] overflow-y-auto border-l border-rail bg-background p-5">
-       <div class="flex items-center justify-between"><DialogTitle class="font-display text-xl">Liquid Glass UI</DialogTitle><DialogClose :class="small" aria-label="Close menu">×</DialogClose></div>
+      <DialogContent class="site-frame fixed inset-y-0 right-0 z-[60] w-[min(20rem,100vw)] overflow-y-auto border-l border-rail bg-background p-5">
+       <div class="flex items-center justify-between"><DialogTitle class="font-display text-xl">Liquid Glass UI</DialogTitle><DialogClose :class="small" :aria-label="t.nav.close">×</DialogClose></div>
        <nav class="mt-4 grid gap-2"><RouterLink v-for="item in start" :key="item.slug" :to="docs()+(item.slug==='introduction'?'':'/'+item.slug)" :class="link" @click="drawer=false">{{item.title[locale]}}</RouterLink>
         <RouterLink :to="docs()" :class="link" @click="drawer=false">{{t.nav.allComponents}}</RouterLink>
         <RouterLink to="/demo" :class="link" @click="drawer=false">Demo</RouterLink>

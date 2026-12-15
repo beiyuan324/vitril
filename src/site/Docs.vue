@@ -49,7 +49,7 @@ const md=computed(()=>(locale.value==='tr'?'/tr':'')+'/docs/'+slug.value+'.md')
 const navGroups=computed(()=>['start','components'].map(group=>({group,items:navigation.filter(x=>x.group===group)})))
 </script>
 <template>
- <main class="relative mx-auto flex min-h-[calc(100dvh-4rem)] w-[calc(100%-2rem)] max-w-[1320px] gap-10 border-x border-rail px-4 sm:w-[calc(100%-3rem)] sm:px-6 lg:pl-0 xl:gap-14">
+ <main class="site-frame relative mx-auto flex min-h-[calc(100dvh-4rem)] site-rails max-w-[1320px] gap-10 border-x border-rail px-4 sm:px-6 lg:pl-0 xl:gap-14">
   <aside class="sticky top-16 hidden h-[calc(100dvh-4rem)] w-[248px] shrink-0 flex-col px-4 py-8 lg:flex">
    <nav aria-label="Documentation" class="flex min-h-0 flex-1 flex-col gap-7 overflow-y-auto overscroll-contain text-ui [scrollbar-width:thin]">
     <div class="flex flex-col gap-0.5"><h2 class="pb-2 pl-3 text-caption font-medium text-muted-foreground">Framework</h2>
@@ -67,11 +67,11 @@ const navGroups=computed(()=>['start','components'].map(group=>({group,items:nav
   <article :aria-busy="loading||undefined" class="mx-auto flex w-full max-w-[760px] min-w-0 flex-1 flex-col gap-5 py-10 md:py-14">
    <template v-if="page">
     <header class="flex flex-col gap-3 pb-3">
-      <div class="flex items-center justify-between gap-4">
+      <div class="flex flex-wrap items-center justify-between gap-4">
        <p class="font-mono text-caption text-faint">{{page.group==='components'? (locale==='tr'?'Bileşenler':'Components') : (locale==='tr'?'Başlarken':'Get started')}}</p>
        <div class="flex items-center gap-1.5">
-        <RouterLink v-if="before" :to="localized(before.slug==='introduction'?undefined:before.slug)" :aria-label="'Previous: '+before.title[locale]" class="grid size-7 place-items-center rounded-md border border-border text-faint hover:text-foreground">←</RouterLink>
-        <RouterLink v-if="after" :to="localized(after.slug)" :aria-label="'Next: '+after.title[locale]" class="grid size-7 place-items-center rounded-md border border-border text-faint hover:text-foreground">→</RouterLink>
+        <RouterLink v-if="before" :to="localized(before.slug==='introduction'?undefined:before.slug)" :aria-label="'Previous: '+before.title[locale]" class="grid size-[max(1.25em,28px)] place-items-center rounded-md border border-border leading-none text-faint hover:text-foreground">←</RouterLink>
+        <RouterLink v-if="after" :to="localized(after.slug)" :aria-label="'Next: '+after.title[locale]" class="grid size-[max(1.25em,28px)] place-items-center rounded-md border border-border leading-none text-faint hover:text-foreground">→</RouterLink>
        </div>
       </div>
       <h1 class="flex flex-wrap items-center gap-3 font-display text-[40px] leading-[1.05] tracking-[-0.01em] text-foreground">{{page.title[locale]}}</h1>
@@ -83,7 +83,7 @@ const navGroups=computed(()=>['start','components'].map(group=>({group,items:nav
       </div>
     </header>
     <details v-if="revision?.latest" class="rounded-xl border border-border bg-background p-3 text-ui">
-      <summary class="flex cursor-pointer items-center gap-2"><span>Latest change</span><span class="rounded-full bg-muted px-2 text-micro capitalize">{{revision.latest.kind}}</span><span class="font-mono text-micro text-faint">v{{revision.latest.version}}</span><span class="flex-1 truncate text-muted-foreground">{{revision.latest.text[locale]}}</span></summary>
+      <summary class="flex flex-wrap cursor-pointer items-center gap-2"><span>Latest change</span><span class="rounded-full bg-muted px-2 text-micro capitalize">{{revision.latest.kind}}</span><span class="font-mono text-micro text-faint">v{{revision.latest.version}}</span><span class="flex-1 truncate text-muted-foreground">{{revision.latest.text[locale]}}</span></summary>
       <p class="mt-3 text-muted-foreground">{{revision.latest.text[locale]}}</p>
     </details>
     <Example v-if="page.hero" :key="page.hero" :slug="page.slug" :example="page.hero" :locale="locale" :code="codeFor(page.hero)" :show-tempo="page.tempo" v-model:quick="quick" />
@@ -102,18 +102,18 @@ const navGroups=computed(()=>['start','components'].map(group=>({group,items:nav
       <Example :slug="page.slug" :example="block.id" :locale="locale" :code="codeFor(block.id)" v-model:quick="quick" />
      </section>
      <section v-else-if="block.type==='code'" class="mt-5 rounded-xl border border-border bg-muted p-4">
-      <div class="mb-2 flex justify-between gap-3 text-ui"><span>Vue example</span><DocCopyButton :locale="locale" :text="codeFor(block.title??'')"/></div>
+      <div class="mb-2 flex flex-wrap justify-between gap-3 text-ui"><span>Vue example</span><DocCopyButton :locale="locale" :text="codeFor(block.title??'')"/></div>
       <pre class="overflow-x-auto text-xs"><code>{{codeFor(block.title??'')}}</code></pre>
      </section>
      <section v-else-if="block.type==='install'" class="mt-6 rounded-xl border border-border bg-muted p-4">
       <p class="text-ui font-semibold">Vue 3 · Tailwind CSS 4</p>
       <p class="mt-2 text-body-sm">Use the Vue checkout, or copy the generated source registry entry into a Vue project. The upstream React shadcn registry installs React components instead.</p>
-      <div class="mt-2 flex justify-between gap-3"><code class="overflow-auto text-xs">npm ci &amp;&amp; npm run dev</code><DocCopyButton :locale="locale" text="npm ci &amp;&amp; npm run dev" class="text-ui"/></div><a :href="'/r/'+block.item+'.json'" class="mt-2 inline-block text-xs underline">Vue source registry JSON</a>
+      <div class="mt-2 flex flex-wrap justify-between gap-3"><code class="overflow-auto text-xs">npm ci &amp;&amp; npm run dev</code><DocCopyButton :locale="locale" text="npm ci &amp;&amp; npm run dev" class="text-ui"/></div><a :href="'/r/'+block.item+'.json'" class="mt-2 inline-block text-xs underline">Vue source registry JSON</a>
      </section>
      <dl v-else-if="block.type==='props'" class="mt-6 divide-y divide-border rounded-xl border border-border px-4">
-      <div v-for="row in block.rows" :key="row.name" class="grid gap-1 py-3 sm:grid-cols-[10rem_1fr]"><dt class="font-mono text-ui">{{row.name}}</dt><dd class="break-words text-body-sm text-muted-foreground">{{row.description[locale]}} <small v-if="row.default" class="font-mono">({{row.default}})</small></dd></div>
+      <div v-for="row in block.rows" :key="row.name" class="grid grid-cols-1 gap-1 py-3 sm:grid-cols-[10rem_minmax(0,1fr)]"><dt class="font-mono text-ui">{{row.name}}</dt><dd class="text-body-sm text-muted-foreground">{{row.description[locale]}} <small v-if="row.default" class="font-mono">({{row.default}})</small></dd></div>
      </dl>
-     <div v-else-if="block.type==='when'" class="mt-6 grid gap-4 sm:grid-cols-2">
+     <div v-else-if="block.type==='when'" class="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
       <div v-for="entry in [{label:'Use it for',items:block.use},{label:'Not for',items:block.avoid}]" :key="entry.label" class="rounded-xl border border-border p-4"><h3 class="font-semibold">{{entry.label}}</h3><ul class="mt-2 list-disc pl-4 text-body-sm text-muted-foreground"><li v-for="item in entry.items" :key="item[locale]">{{item[locale]}}</li></ul></div>
      </div>
     </template>

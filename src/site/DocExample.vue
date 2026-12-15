@@ -66,8 +66,10 @@ const time=shallowRef(''),clock=shallowRef<HTMLElement>(),narrow=shallowRef(fals
 let narrowQuery:MediaQueryList|undefined, stopClock:(()=>void)|undefined
 const syncNarrow=()=>{narrow.value=!!narrowQuery?.matches}
 onMounted(()=>{
- if(props.example==='glass-accordion-basic'){
-  narrowQuery=matchMedia('(width < 28rem)')
+ // Let the tabs change axis, including their keyboard and drag gestures,
+ // when a larger default font leaves too little space for a single row.
+ if(['glass-accordion-basic','glass-tabs-basic','glass-tabs-icons'].includes(props.example)){
+  narrowQuery=matchMedia(props.slug==='tabs'?'(width < 18rem)':'(width < 28rem)')
   syncNarrow()
   narrowQuery.addEventListener('change',syncNarrow)
  }
@@ -148,20 +150,20 @@ function doTurn(){
     <RouterLink v-if="variant('link')" to="/demo">Open demo</RouterLink><template v-else>{{saved?'Saved':'Save'}}</template>
   </GlassButton>
   <GlassActionButton v-else-if="slug==='action-button'" label="Publish" pending-label="Publishing…" success-label="Published" :on-action="wait" :reset-after="variant('reset')?1800:0"/>
-  <div v-else-if="example==='glass-tabs-basic'" class="flex max-w-full flex-col items-center gap-8">
-   <div class="text-center">
-    <p class="text-6xl font-semibold tracking-tight text-neutral-900 tabular-nums dark:text-white">
+  <div v-else-if="example==='glass-tabs-basic'" class="@container flex w-full flex-col items-center gap-8">
+   <div class="max-w-full text-center">
+    <p class="text-[min(3.75rem,35cqi)] leading-none font-semibold tracking-tight text-neutral-900 tabular-nums dark:text-white">
      <GlassCounter :value="distance[view as keyof typeof distance]" locales="en-US"/><span class="ml-1.5 text-2xl font-medium text-neutral-500">km</span>
     </p>
     <p class="mt-2 text-sm text-neutral-600 dark:text-neutral-400">Distance this {{view}}</p>
    </div>
-   <GlassTabs v-model="view" aria-label="Range" size="lg" class="max-[25rem]:[&_button]:px-2!" :options="rangeTabs"/>
+   <GlassTabs v-model="view" aria-label="Range" size="lg" :orientation="narrow?'vertical':'horizontal'" class="max-[25rem]:[&_button]:px-2!" :options="rangeTabs"/>
   </div>
   <div v-else-if="example==='glass-tabs-icons'" class="flex max-w-full flex-col items-center gap-8">
    <div aria-hidden="true" class="grid h-[120px] w-72 max-w-full content-start gap-2" :class="layoutState.columns">
     <span v-for="i in layoutState.blocks" :key="i" class="rounded-lg bg-black/10 dark:bg-white/10" :class="layoutState.height"/>
    </div>
-   <GlassTabs v-model="layout" aria-label="Layout" size="lg" class="max-[25rem]:[&_button]:px-2!" :options="layoutTabs">
+   <GlassTabs v-model="layout" aria-label="Layout" size="lg" :orientation="narrow?'vertical':'horizontal'" class="max-[25rem]:[&_button]:px-2!" :options="layoutTabs">
     <template #option="{option}"><span class="flex items-center gap-1.5"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path :d="icons[option.value]"/></svg>{{option.label}}</span></template>
    </GlassTabs>
   </div>
@@ -210,11 +212,11 @@ function doTurn(){
       <svg aria-hidden="true" class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="13" r="7.5"/><path d="M12 8.5v5l3 1.5M5 3 2 6m17-3 3 3M6.5 19l-2 2m13-2 2 2"/></svg>
       <span><span class="font-light">Time to</span> <span class="font-display">wake up</span></span>
      </p>
-     <p ref="clock" class="mt-1 text-7xl font-semibold tracking-tight text-neutral-900 tabular-nums dark:text-white" :class="!time&&'invisible'">{{time||'00:00'}}</p>
+     <p ref="clock" class="mt-1 text-[min(4.5rem,34cqi)] leading-none font-semibold tracking-tight text-neutral-900 tabular-nums dark:text-white" :class="!time&&'invisible'">{{time||'00:00'}}</p>
     </div>
     <div class="flex w-full max-w-72 flex-col gap-3">
      <button type="button" class="h-24 w-full cursor-pointer rounded-full bg-orange-500 text-xl font-semibold text-orange-950 transition-transform duration-150 outline-none focus-visible:ring-2 focus-visible:ring-orange-700 focus-visible:ring-offset-2 focus-visible:ring-offset-stage dark:focus-visible:ring-orange-400 motion-safe:active:scale-[0.97]">Snooze</button>
-     <GlassSlideToConfirm size="xl" class="max-[23rem]:text-base!" :fill="false" mirror label="Slide to stop" success-label="Stopped" :reset-after="2600" :on-confirm="()=>{}" fill-class-name="bg-neutral-900 text-white dark:bg-white dark:text-neutral-900">
+     <GlassSlideToConfirm size="xl" class="site-slide-label max-[23rem]:text-base!" :fill="false" mirror label="Slide to stop" success-label="Stopped" :reset-after="2600" :on-confirm="()=>{}" fill-class-name="bg-neutral-900 text-white dark:bg-white dark:text-neutral-900">
       <template #icon><span class="size-7 rounded-md bg-current"/></template>
      </GlassSlideToConfirm>
     </div>
