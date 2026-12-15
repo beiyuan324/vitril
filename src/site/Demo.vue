@@ -121,7 +121,7 @@ onScopeDispose(()=>{
    <div class="pointer-events-none absolute inset-0 opacity-35 dark:opacity-25" :class="changing?'aurora-alt':'aurora'" aria-hidden="true"/>
    <div class="relative">
     <p class="font-mono text-caption tracking-[.2em] text-neutral-600 dark:text-neutral-300">Vitril</p>
-    <h1 class="mt-4 font-display text-[clamp(2.8rem,8vw,6rem)] leading-none">液态玻璃实验台</h1>
+    <h1 class="mt-4 font-display text-[clamp(2.8rem,8vw,6rem)] leading-none break-keep wrap-anywhere max-[11rem]:-mx-2.5">液态<wbr>玻璃<wbr>实验台</h1>
     <p class="mt-4 max-w-[56ch] text-lead text-neutral-600 dark:text-neutral-300">同一套 Vue 组件，从单个按钮到多层弹窗、连续滚动、动态背景和高密度画布。</p>
     <div class="mt-7 flex flex-wrap items-center gap-2">
       <GlassButton size="sm" @click="toggleTheme">{{dark?'切换浅色':'切换深色'}}</GlassButton>
