@@ -79,6 +79,37 @@ await checkComponentPage('scripts/fixtures/popup-items.mjs',async page=>{
   await set({checkVisible:true})
  }
  assert.deepEqual((await read()).actions,['choose c','details true'])
+ // A submenu is portaled outside the parent list. Updating its choices
+ // must not strand keyboard users on body, a disabled row or another menu.
+ const move=page.getByRole('menuitem',{name:/Move/})
+ const subrow=name=>by('menuitem',name)
+ for(const stretch of [false,true]){
+  await set({stretch,submenu:true,names:'axbc',disable:'x'})
+  const before=(await read()).actions
+  await menu.press('Enter');await page.getByRole('menu').and(page.locator(':focus-within')).waitFor()
+  await key('End');await key('ArrowUp');await focus(move)
+  await key('ArrowRight');await subrow('Alpha').waitFor()
+  await key('Home');await focus(subrow('Alpha'))
+  await key('ArrowDown');await focus(subrow('Bravo'))
+  await set({names:'baxc'});await focus(subrow('Bravo'))
+  await set({names:'axbc'});await focus(subrow('Bravo'))
+  await set({disable:'xb'});await focus(subrow('Charlie'))
+  await set({names:'axb'});await focus(subrow('Alpha'))
+  await set({names:''});await focus(page.getByRole('menu',{name:/Move/}))
+  await set({names:'xab',disable:'x'});await focus(subrow('Alpha'))
+  await key('ArrowLeft');await focus(move)
+  await key('ArrowRight');await subrow('Alpha').waitFor()
+  await key('Home');await focus(subrow('Alpha'))
+  await set({submenu:false});await focus(subrow('Done'))
+  await key('Escape');await focus(menu)
+  assert.deepEqual((await read()).actions,before)
+  await set({submenu:true})
+  const press=el=>stretch?el.tap():el.click()
+  await press(menu);await press(move)
+  await press(subrow('Bravo'));await focus(menu)
+  assert.deepEqual((await read()).actions,[...before,'move b'])
+ }
+ await set({submenu:false,names:'axbc'})
  const initial=by('combobox','Default')
  await initial.press('Enter');await focus(option('Charlie'))
  await key('Home');await focus(option('Alpha'))
@@ -116,4 +147,4 @@ await checkComponentPage('scripts/fixtures/popup-items.mjs',async page=>{
  await form([['role','c'],['initial','a']])
  assert.deepEqual((await read()).changes,[...prior.changes,['SELECT','role','c']])
 },{hasTouch:true})
-console.log('PASS: controlled and named selections, nested disabled fieldsets, asynchronous options, nested Tab/Escape and live checkbox menu changes')
+console.log('PASS: controlled and named selections, nested disabled fieldsets, asynchronous options, nested Tab/Escape and live checkbox/submenu changes')
