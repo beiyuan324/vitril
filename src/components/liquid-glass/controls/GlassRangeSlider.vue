@@ -17,6 +17,10 @@ export type RangeSliderProps = {
   readOnly?: boolean
   readonly?: boolean
   label?: string
+  ariaLabel?: string
+  ariaLabelledby?: string
+  ariaDescribedby?: string
+  ariaValuetext?: string
   /** Submits the value with the form around it under this name. */
   name?: string
   theme?: Theme
@@ -251,8 +255,10 @@ function onKey(e:KeyboardEvent) {
     </div>
     <div class="flex items-center gap-4 text-neutral-500">
       <Icon v-if="startIcon !== 'none'" :name="startIcon" :size="Math.max(14,trackHeights[size]+4)" class="relative z-10" />
-      <div ref="areaRef" role="slider" :tabindex="disabled ? -1 : 0" :aria-disabled="disabled || undefined" :aria-readonly="readOnly || undefined" :aria-labelledby="label ? labelId : undefined" :aria-label="label ? undefined : 'Range'"
-        :aria-valuenow="current" :aria-valuemin="min" :aria-valuemax="max"
+      <div ref="areaRef" role="slider" :tabindex="disabled ? -1 : 0" :aria-disabled="disabled || undefined" :aria-readonly="readOnly || undefined"
+        :aria-labelledby="ariaLabelledby || (!ariaLabel && label ? labelId : undefined)"
+        :aria-label="ariaLabel || (ariaLabelledby || !label ? label || 'Range' : undefined)" :aria-describedby="ariaDescribedby"
+        :aria-valuenow="current" :aria-valuemin="min" :aria-valuemax="max" :aria-valuetext="ariaValuetext"
         class="relative flex-1 cursor-grab touch-pan-y rounded-full select-none active:cursor-grabbing aria-disabled:cursor-not-allowed aria-disabled:opacity-40 aria-readonly:cursor-default focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#3291FF]"
         :style="{height:areaH+'px'}" @keydown="onKey" @pointerdown="onPointerDown" @pointermove="onPointerMove" @pointerup="onPointerUp" @pointercancel="onPointerUp" @lostpointercapture="onPointerUp">
         <span aria-hidden="true" class="absolute left-0 right-0 top-1/2 -translate-y-1/2 rounded-full bg-muted [:where(&)]:bg-neutral-500 forced-colors:border forced-colors:border-[CanvasText]" :style="{height:trackHeights[size]+'px'}">
