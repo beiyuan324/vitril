@@ -35,6 +35,13 @@ try{
    }
   }
   await visit('/demo',async check=>{
+   const list=page.locator('[data-glass-accordion]').first()
+   const title=list.getByRole('button',{name:'外观',exact:true})
+   await list.getByRole('button',{name:'访问权限',exact:true}).press('Home')
+   await check(title,'pill title',true)
+   await page.keyboard.press('Enter')
+   await check(list.locator('[data-open] [data-glass-accordion-panel]'),'pill card',true)
+   await page.keyboard.press('Escape')
    const search=page.getByRole('combobox',{name:'联想搜索',exact:true})
    await search.fill(' ')
    const chips=page.locator('[data-glass-pick]')
@@ -44,6 +51,11 @@ try{
     await check(chips.nth(i),'search category '+i,true)
    }
    await page.keyboard.press('Tab')
+  })
+  await visit('/docs/accordion',async check=>{
+   const tiles=page.locator('[data-glass-accordion][data-variant=tiles]').first()
+   await tiles.getByRole('button',{name:'Appearance'}).press('End')
+   await check(tiles.getByRole('button',{name:'Notifications'}),'tile title')
   })
   await visit('/docs/dialog',async check=>{
    await page.getByRole('button',{name:'Spring launch',exact:true}).first().press('Enter')
@@ -59,5 +71,5 @@ try{
  }
  assert.deepEqual(errors,[])
  assert.deepEqual(failures,[])
- console.log('PASS: 32 keyboard outlines: Demo search categories and docs rename field at 320/1280, light/dark and forced colors')
+ console.log('PASS: 56 keyboard outlines: Demo pills, open card, search categories, docs tiles and rename field at 320/1280, light/dark and forced colors')
 }finally{await browser?.close();await server.close()}

@@ -136,7 +136,7 @@ const tileClasses='relative px-6 rounded-none first:rounded-t-[18px] last:rounde
     <span aria-hidden="true" class="pointer-events-none absolute inset-0 rounded-[inherit] shadow-[0_1px_2px_rgb(0_0_0/0.05)]" style="z-index:-2"/>
     <template v-if="variant==='tiles'">
      <AccordionHeader class="flex">
-      <AccordionTrigger data-glass-accordion-title @keydown="navigate" class="group flex flex-1 cursor-pointer items-start justify-between gap-4 rounded-lg py-2.5 text-left text-base font-semibold outline-none hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3291FF] disabled:cursor-not-allowed disabled:opacity-40">
+      <AccordionTrigger data-glass-accordion-title @keydown="navigate" class="group -mx-1 flex flex-1 cursor-pointer items-start justify-between gap-4 rounded-lg px-1 py-2.5 text-left text-base font-semibold hover:underline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#2078df] dark:focus-visible:outline-[#3291FF] disabled:cursor-not-allowed disabled:opacity-40">
        <span>{{item.label}}</span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="pointer-events-none mt-1 size-4 shrink-0 opacity-60 transition-transform duration-200 group-aria-expanded:rotate-180 motion-reduce:transition-none"><path d="m6 9 6 6 6-6"/></svg>
       </AccordionTrigger>
      </AccordionHeader>
@@ -147,13 +147,13 @@ const tileClasses='relative px-6 rounded-none first:rounded-t-[18px] last:rounde
     <div v-else data-glass-accordion-clip class="relative size-full overflow-hidden rounded-[inherit]">
      <AccordionHeader data-glass-accordion-heading class="liquid-accordion-heading flex rounded-[inherit]">
       <AccordionTrigger data-glass-accordion-title @keydown="navigate" :tabindex="picked(item.value)?-1:undefined"
-        class="liquid-accordion-label flex h-14 w-max origin-left cursor-pointer items-center gap-3 rounded-[inherit] ps-3.5 pe-8 text-left text-base font-medium whitespace-nowrap outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#3291FF] disabled:cursor-not-allowed disabled:opacity-40 rtl:origin-right">
+        class="liquid-accordion-label flex h-14 w-max origin-left cursor-pointer items-center gap-3 rounded-[inherit] ps-3.5 pe-8 text-left text-base font-medium whitespace-nowrap focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#2078df] dark:focus-visible:outline-[#3291FF] disabled:cursor-not-allowed disabled:opacity-40 rtl:origin-right">
        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="pointer-events-none size-7 shrink-0"><circle cx="12" cy="12" r="10"/><path d="M8 12h8M12 8v8"/></svg>
        {{item.label}}
       </AccordionTrigger>
      </AccordionHeader>
      <AccordionContent force-mount data-glass-accordion-panel tabindex="-1" :inert="!picked(item.value)" :aria-hidden="!picked(item.value)||undefined"
-       class="liquid-accordion-card w-max max-w-[min(25rem,calc(100cqw-1rem))] rounded-[inherit] outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#3291FF]">
+       class="liquid-accordion-card w-max max-w-[min(25rem,calc(100cqw-1rem))] rounded-[inherit] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#2078df] dark:focus-visible:outline-[#3291FF]">
       <div class="liquid-accordion-copy flex flex-col gap-3 p-7 text-base text-pretty">
        <h3 class="font-semibold">{{item.label}}</h3>
        <slot :item="item"><p>{{item.description}}</p></slot>
