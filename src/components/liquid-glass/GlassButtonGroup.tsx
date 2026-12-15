@@ -1,4 +1,4 @@
-import { cloneVNode, computed, defineComponent, inject, onScopeDispose, provide, shallowRef, type InjectionKey, type PropType, type Ref } from 'vue'
+import { cloneVNode, computed, defineComponent, inject, onScopeDispose, provide, shallowRef, watch, type InjectionKey, type PropType, type Ref } from 'vue'
 import { ToolbarButton, ToolbarRoot, ToolbarSeparator } from 'reka-ui'
 import { GlassLayer, followGlass, type GlassMaterial } from './glass-layer'
 import { GlassSwap } from './GlassSwap'
@@ -13,6 +13,22 @@ const pads={sm:12,md:14,lg:18}
 const gaps={sm:6,md:8,lg:8}
 const STACKED={shadowOffset:.35,shadowSoftness:.35}
 const Context:InjectionKey<{size:Ref<Size>;vertical:Ref<boolean>;disabled:Ref<boolean>}>=Symbol('Glass toolbar')
+// Reka's entry lookup uses the element id, which need not be the roving
+// item's internal id (especially for menu triggers and slotted links).
+function restoreEntry(event:Event){
+ if(event.defaultPrevented || !(event.target instanceof HTMLElement))return
+ const stop=event.target.querySelector<HTMLElement>('[data-reka-collection-item][tabindex="0"]')
+ if(!stop || stop.closest('[role="toolbar"]')!==event.target)return
+ stop.focus()
+ if(stop.ownerDocument.activeElement===stop)event.preventDefault()
+}
+function block(e:Event){
+ e.preventDefault()
+ e.stopImmediatePropagation()
+}
+function blockActivation(e:KeyboardEvent){
+ if(e.key==='Enter'||e.key===' ')block(e)
+}
 export const GlassButtonGroup=defineComponent({
  name:'GlassButtonGroup',inheritAttrs:false,
  props:{orientation:{type:String as PropType<'horizontal'|'vertical'>,default:'horizontal'},size:{type:String as PropType<Size>,default:'md'},
@@ -31,7 +47,7 @@ export const GlassButtonGroup=defineComponent({
      !nested&&'font-semibold whitespace-nowrap select-none',
      !nested&&props.material==='tinted'&&!/(^|\s)!?bg-/.test(own)&&'bg-white text-neutral-900',
      !nested&&props.material==='clear'&&'border border-black/10 bg-white/60 text-neutral-900 shadow-sm backdrop-blur-md dark:border-white/15 dark:bg-white/10 dark:text-white',attrs.class]
-   return <Frame {...attrs} {...(parent ? {role:'group'} : {orientation:props.orientation,loop:props.loop})} data-glass-host={nested?undefined:''}
+   return <Frame {...attrs} {...(parent ? {role:'group'} : {orientation:props.orientation,loop:props.loop,onEntryFocus:restoreEntry})} data-glass-host={nested?undefined:''}
       data-glass-tempo={props.tempo} data-glass-fill={popup&&props.material==='tinted'?'':undefined} class={classes}>
      {!nested&&(popup?<GlassPopupAnchor popup={popup}/>:<GlassLayer material={props.material} tint={props.tint} optics={vertical.value?STACKED:undefined}/>)}
      {nodes}
@@ -45,20 +61,40 @@ export const GlassButtonGroupItem=defineComponent({
  setup(props,{slots,attrs}){
   const group=inject(Context,null),open=shallowRef(false)
   let closing:ReturnType<typeof setTimeout> | undefined
+  let hovered=false
   onScopeDispose(()=>clearTimeout(closing))
+  watch(()=>!!props.reveal&&!props.asChild,reading=>{
+   if(!reading){clearTimeout(closing);hovered=false;open.value=false}
+  })
   function turn(e:Event,next:boolean,delay=0){
    if(!(e.currentTarget instanceof HTMLElement))return
    const el=e.currentTarget
    clearTimeout(closing)
-   const go=()=>{open.value=next;followGlass(el.closest('[role="toolbar"]')??el)}
+   if('pointerType' in e && e.pointerType!=='touch')hovered=next
+   const go=()=>{
+    if(!el.isConnected)return
+    const shown=next||hovered||el.matches(':focus-visible')
+    if(open.value===shown)return
+    open.value=shown
+    followGlass(el.closest('[role="toolbar"]')??el)
+   }
    if(delay)closing=setTimeout(go,delay);else go()
   }
   return ()=>{
    const Frame=group?ToolbarButton:'button',size=group?.size.value??'md',reading=!!props.reveal&&!props.asChild
    const css=['inline-flex shrink-0 cursor-pointer items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-[#3291FF] disabled:pointer-events-none disabled:opacity-40 aria-disabled:pointer-events-none aria-disabled:opacity-40 [&_svg]:shrink-0',
      items[size],reading&&'transition-[padding] duration-[320ms] ease-[cubic-bezier(0.4,0,0.6,1)] motion-reduce:transition-none',attrs.class]
+   // A disabled toolbar action must remain discoverable with the arrows,
+   // but neither its own handler nor a delegated link/menu may activate.
+   const locked=props.disabled||group?.disabled.value
    const controls={...attrs,class:css,style:[attrs.style,reading?{'--glass-gap':gaps[size]+'px',paddingInline:`calc(${pads[size]}px * max(var(--glass-open,0), ${open.value?1:0}))`}:null],
-    'aria-label':typeof attrs['aria-label']==='string'?attrs['aria-label']:props.reveal,disabled:props.disabled||group?.disabled.value}
+    'aria-label':typeof attrs['aria-label']==='string'?attrs['aria-label']:props.reveal,disabled:group?false:props.disabled,
+    ...(locked&&(group||props.asChild)?{
+     'aria-disabled':true,onClickCapture:block,onAuxclickCapture:block,onKeydownCapture:blockActivation,
+     // Don't forward an anchor's menu-opening ArrowDown. The toolbar still
+     // handles it as ordinary navigation when oriented vertically.
+     ...(attrs['aria-haspopup']==='menu'?{onKeydown:undefined}:{}),
+    }:{})}
    if(props.asChild){
     const node=slots.default?.()[0]
     if(!node)return null
