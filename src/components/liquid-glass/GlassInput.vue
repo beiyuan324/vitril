@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, shallowRef, useAttrs, useId, watch } from 'vue'
+import { computed, nextTick, onMounted, onScopeDispose, onUpdated, shallowRef, useAttrs, useId, watch } from 'vue'
 import { GlassLayer, type GlassMaterial, type GlassOptics } from './glass-layer'
 import { useFieldsetDisabled } from './controls/shared'
 defineOptions({inheritAttrs:false})
@@ -29,6 +29,48 @@ function clear(event:MouseEvent){
   input.value?.focus()
 }
 let running:Animation | undefined, timer:ReturnType<typeof setTimeout> | undefined
+// Native reset dispatches before restoring values, without input/change.
+// Capture the model before parent @reset handlers. Even a microtask can
+// run before the default action on a keyboard or pointer reset.
+let owner:HTMLFormElement|null|undefined, resetTask:ReturnType<typeof setTimeout>|undefined
+let resets:{event:Event;before:string}[]|undefined
+function reset(event:Event){
+  const field=input.value
+  if(event.defaultPrevented || !field || field.form!==event.target)return
+  const change={event,before:model.value}
+  if(resets){resets.push(change);return}
+  resets=[change]
+  resetTask=setTimeout(async()=>{
+    // A second, cancelled reset must not discard a completed first one.
+    const accepted=resets?.reverse().find(r=>!r.event.defaultPrevented && r.event.target===field.form)
+    resets=undefined
+    if(!accepted || field!==input.value)return
+    if(!props.invalid){clearTimeout(timer);running?.cancel();errorShown.value=false}
+    const text=field.value
+    if(model.value===accepted.before && text!==String(accepted.before??'')){
+      model.value=text
+      await nextTick()
+    }
+    // Honor controlled vetoes and transformations, never a stale update.
+    if(field===input.value && field.form===accepted.event.target && field.value===text && text!==String(model.value??'') && field.type!=='file')
+      field.value=model.value??''
+  },0)
+}
+function bindForm(){
+  const next=input.value?.form
+  if(owner===next)return
+  owner?.removeEventListener('reset',reset,true)
+  owner=next
+  owner?.addEventListener('reset',reset,true)
+}
+onMounted(bindForm)
+onUpdated(bindForm)
+onScopeDispose(()=>{
+  owner?.removeEventListener('reset',reset,true)
+  clearTimeout(resetTask)
+  clearTimeout(timer)
+  running?.cancel()
+})
 function showInvalid(){
   if(props.shake && !matchMedia('(prefers-reduced-motion: reduce)').matches && (!running || running.playState!=='running' || Number(running.currentTime)>60)){
     running?.cancel()

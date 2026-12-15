@@ -35,6 +35,10 @@ npm run perf
 
 This is a usable first Vue port, not a claim of 1:1 React API, pixel, or timing parity. The accordion uses the upstream pill and tile geometry and the search preserves original ranking, async results, completion and spring behavior. The public API still follows Vue conventions; date/time availability schemes, advanced toast presentation, and the experimental carousel and lab controls still have compatibility differences. The lab routes share a Vue tuning surface instead of porting every private lab control verbatim. The local build produces a Vue source registry under `/r/`; it does not publish to the upstream React registry. The documentation retains some upstream descriptions and marks the Vue code examples separately; use the Vue components and TypeScript declarations as the API source of truth.
 
+When several Vue apps share a document, set a different `app.config.idPrefix` for each app before rendering or mounting it (for example, `'billing'` and `'profile'`). Use the same prefix for a given app on the server and client so labels and ARIA references remain stable through hydration.
+
+A native form reset restores `GlassInput` from the browser's default value. For custom controls such as `GlassSelect`, `Checkbox` and `Switch`, `name` contributes to `FormData`; restore their `v-model` values in your form's `@reset` handler.
+
 See `PERFORMANCE.md` and `perf-report.json` for the test setup and results. The default performance profile uses translucent CSS and does not initialize WebGL. Desktop and mobile-emulated measurements are not physical-device results; no universal frame rate is implied.
 
 For an Android phone connected over USB, see [Android real-device testing](ANDROID-TEST.md). The hardware gate is separate from the desktop and emulation checks and validates the exact production output that was tested.
