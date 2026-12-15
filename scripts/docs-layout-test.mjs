@@ -114,7 +114,17 @@ try {
      const pad=item.matches('button,input,[role=radio]')?2:0
      if(r.left<box.left+pad-0.5||r.right>box.right-pad+0.5||r.top<box.top+pad-0.5||r.bottom>box.bottom-pad+0.5)
       errors.push('stage '+index+' clips '+name)
-     if(item.matches('h3,p')&&item.scrollWidth>item.clientWidth+1)errors.push('text overflows: '+name)
+     // A tile trigger extends 4px into each gutter for its inset focus ring.
+     // Its heading's scrollWidth includes that padding, not just the label.
+     if(item.matches('[data-glass-accordion][data-variant=tiles] h3:has(> [data-glass-accordion-title])')){
+      const trigger=item.querySelector(':scope > [data-glass-accordion-title]')
+      const label=trigger.querySelector(':scope > span')
+      const card=trigger.closest('[data-glass-accordion-item]')
+      const fits=(inner,outer)=>inner.left>=outer.left-.5&&inner.right<=outer.right+.5&&inner.top>=outer.top-.5&&inner.bottom<=outer.bottom+.5
+      if(!fits(trigger.getBoundingClientRect(),card.getBoundingClientRect()))errors.push('tile clips trigger: '+name)
+      if(trigger.scrollWidth>trigger.clientWidth+1||label.scrollWidth>label.clientWidth+1||!fits(label.getBoundingClientRect(),r))
+       errors.push('text overflows: '+name)
+     }else if(item.matches('h3,p')&&item.scrollWidth>item.clientWidth+1)errors.push('text overflows: '+name)
     }
     const slide=stage.querySelector('[data-glass-slide=label]')
     if(slide&&slide.scrollWidth>slide.clientWidth+1)errors.push('slide label does not fit')
