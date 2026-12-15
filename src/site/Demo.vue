@@ -28,11 +28,19 @@ const toaster=createToaster()
 // Cancel page-owned demo work on navigation. Resolve interrupted actions
 // without letting a late success recreate a notification on a disposed page.
 let disposed=false
-const delays=new Map<ReturnType<typeof setTimeout>,(completed:boolean)=>void>()
-const latency=(ms=420)=>new Promise<boolean>(resolve=>{
- if(disposed)return resolve(false)
- const id=setTimeout(()=>{delays.delete(id);resolve(true)},ms)
- delays.set(id,resolve)
+const delays=new Set<()=>void>()
+const latency=(ms=420,signal?:AbortSignal)=>new Promise<boolean>(resolve=>{
+ if(disposed||signal?.aborted)return resolve(false)
+ // A new query cancels its predecessor immediately, not after its timeout.
+ const finish=(completed:boolean)=>{
+  delays.delete(cancel)
+  signal?.removeEventListener('abort',cancel)
+  resolve(completed)
+ }
+ const cancel=()=>{clearTimeout(id);finish(false)}
+ const id=setTimeout(()=>finish(true),ms)
+ delays.add(cancel)
+ signal?.addEventListener('abort',cancel,{once:true})
 })
 const tabs=[{value:'day',label:'Day'},{value:'week',label:'Week'},{value:'month',label:'Month'}]
 const roles=[{value:'editor',label:'Editor'},{value:'admin',label:'Admin'},{value:'viewer',label:'Viewer'},{value:'archived',label:'Archived',disabled:true}]
@@ -50,7 +58,7 @@ const layers=[
  {value:'people',label:'人物',items:[{value:'ada',label:'Ada Lovelace',keywords:['programming']},{value:'grace',label:'Grace Hopper',keywords:['compiler']}]},
  {value:'places',label:'地点',items:[{value:'tokyo',label:'Tokyo'},{value:'taipei',label:'Taipei'},{value:'london',label:'London'}]},
  {value:'projects',label:'项目',items:[{value:'atlas',label:'Atlas'},{value:'glacier',label:'Glacier'},{value:'studio',label:'Studio'}],search:async(q:string,signal:AbortSignal)=>{
-   if(!await latency(250)||signal.aborted)return [];return q.toLowerCase().startsWith('a')?[{value:'aurora',label:'Aurora · async result'}]:[]
+   if(!await latency(250,signal)||signal.aborted)return [];return q.toLowerCase().startsWith('a')?[{value:'aurora',label:'Aurora · async result'}]:[]
  }},
 ]
 function say(text:string){message.value=text}
@@ -99,8 +107,7 @@ onMounted(()=>{
 onUnmounted(()=>window.removeEventListener('hashchange',syncChapter))
 onScopeDispose(()=>{
  disposed=true
- for(const [id,resolve] of delays){clearTimeout(id);resolve(false)}
- delays.clear()
+ for(const cancel of delays)cancel()
  toaster.clear()
  setGlassTempo('default')
 })
