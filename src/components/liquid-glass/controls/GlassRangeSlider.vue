@@ -245,7 +245,7 @@ function onKey(e:KeyboardEvent) {
         :aria-valuenow="current" :aria-valuemin="min" :aria-valuemax="max"
         class="relative flex-1 cursor-grab touch-pan-y rounded-full select-none active:cursor-grabbing aria-disabled:cursor-not-allowed aria-disabled:opacity-40 aria-readonly:cursor-default focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#3291FF]"
         :style="{height:areaH+'px'}" @keydown="onKey" @pointerdown="onPointerDown" @pointermove="onPointerMove" @pointerup="onPointerUp" @pointercancel="onPointerUp" @lostpointercapture="onPointerUp">
-        <span aria-hidden="true" class="absolute left-0 right-0 top-1/2 -translate-y-1/2 rounded-full bg-muted forced-colors:border forced-colors:border-[CanvasText]" :style="{height:trackHeights[size]+'px'}">
+        <span aria-hidden="true" class="absolute left-0 right-0 top-1/2 -translate-y-1/2 rounded-full bg-muted [:where(&)]:bg-neutral-500 forced-colors:border forced-colors:border-[CanvasText]" :style="{height:trackHeights[size]+'px'}">
           <span class="block h-full rounded-full forced-colors:forced-color-adjust-none forced-colors:bg-[Highlight]!" :style="{width: fraction*100+'%',background:color || '#3291FF'}" />
         </span>
         <span aria-hidden="true" class="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white shadow-sm forced-colors:border-2 forced-colors:border-[ButtonText]" :style="{left:'clamp('+REST.w*unit/2+'px, '+fraction*100+'%, calc(100% - '+REST.w*unit/2+'px))',width:REST.w*unit+'px',height:REST.h*unit+'px'}" />
