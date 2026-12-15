@@ -17,6 +17,10 @@ export type RangeSliderProps = {
   readOnly?: boolean
   readonly?: boolean
   label?: string
+  ariaLabel?: string
+  ariaLabelledby?: string
+  ariaDescribedby?: string
+  ariaValuetext?: string
   /** Submits the value with the form around it under this name. */
   name?: string
   theme?: Theme
@@ -59,7 +63,11 @@ const model = defineModel<number>({default:50})
 const clamp = (value:number) => Math.max(props.min,Math.min(props.max,Number.isFinite(value) ? value : props.min))
 const current = computed(() => clamp(model.value))
 const stepSize = computed(() => props.step > 0 && Number.isFinite(props.step) ? props.step : 1)
-const setCurrent = (value:number) => {model.value = clamp(+value.toFixed(10))}
+function setCurrent(value:number) {
+  const next = clamp(+value.toFixed(10))
+  model.value = next
+  return next
+}
 function syncBounds() {
   if (model.value !== current.value) model.value = current.value
 }
@@ -93,7 +101,8 @@ const length = computed(() => Math.max(areaW.value/unit.value,1))
 const areaH = computed(() => REST.h*unit.value+8)
 const fraction = computed(() => props.max > props.min ? saturate((current.value-props.min)/(props.max-props.min)) : 0)
 const sim = shallowRef({value:{x:fraction.value,v:0} as Spring,press:{x:0,v:0} as Spring,stretch:0,pressed:false})
-const drag = shallowRef<{id:number;startX:number;startFraction:number;before:number;moved:boolean}|null>(null)
+type Contact = { id:number; startX:number; startFraction:number; before:number; moved:boolean; tentative?:Set<number> }
+const drag = shallowRef<Contact|null>(null)
 const scale = computed(() => Math.min(1,Math.max(MIN_LENS,props.lensScale)) || 1)
 const full = computed(() => ({...sliderOptics,refraction:props.refraction,dispersion:props.dispersion,rimIntensity:props.rimIntensity,magnification:props.magnification}))
 const optics = computed(() => scale.value===1 ? full.value : scaleOptics(full.value,scale.value))
@@ -158,7 +167,19 @@ const held = computed(() => scale.value===1 ? LENS : {w:LENS.w*scale.value,h:LEN
   const setFraction = (f: number) => {
     const raw = saturate(f) * (props.max - props.min)
     const tick = stepSize.value
-    setCurrent(f >= 1 ? props.max : props.min + Math.round(raw / tick) * tick)
+    return setCurrent(f >= 1 ? props.max : props.min + Math.round(raw / tick) * tick)
+  }
+  function provision(d: Contact, fraction: number) {
+    const now = current.value
+    // A later parent or keyboard value becomes the rollback point, not a
+    // target an old contact is allowed to restore. Include earlier guesses
+    // from this contact: a controlled parent may acknowledge them late.
+    if (now !== d.before && !d.tentative?.has(now)) {
+      d.before = now
+      d.tentative?.clear()
+    }
+    const values = d.tentative ??= new Set()
+    values.add(setFraction(fraction))
   }
   const localX = (e: PointerEvent) => e.clientX - (e.currentTarget as HTMLDivElement).getBoundingClientRect().left
 
@@ -183,13 +204,10 @@ const held = computed(() => scale.value===1 ? LENS : {w:LENS.w*scale.value,h:LEN
     sim.value.pressed = true
     invalidate()
     const x = localX(e)
-    const before = current.value
-    let start = fraction.value
-    if (!onThumb(x)) {
-      start = x / areaW.value
-      setFraction(start)
-    }
-    drag.value = { id: e.pointerId, startX: e.clientX, startFraction: start, before, moved: false }
+    const jump = !onThumb(x)
+    const d: Contact = {id:e.pointerId,startX:e.clientX,startFraction:jump ? x / areaW.value : fraction.value,before:current.value,moved:false}
+    drag.value = d
+    if (jump) provision(d, d.startFraction)
     e.preventDefault()
   }
   const onPointerMove = (e: PointerEvent) => {
@@ -197,7 +215,11 @@ const held = computed(() => scale.value===1 ? LENS : {w:LENS.w*scale.value,h:LEN
     if (!d || e.pointerId !== d.id || locked.value) return
     const dx = e.clientX - d.startX
     if (Math.abs(dx) > 3) d.moved = true
-    setFraction(d.startFraction + dx / areaW.value)
+    const next = d.startFraction + dx / areaW.value
+    if (d.moved) {
+      d.tentative = undefined
+      setFraction(next)
+    } else provision(d, next)
   }
   function stopDrag() {
     const d = drag.value
@@ -211,8 +233,11 @@ const held = computed(() => scale.value===1 ? LENS : {w:LENS.w*scale.value,h:LEN
   const onPointerUp = (e: PointerEvent) => {
     const d = drag.value
     if (!d || e.pointerId !== d.id) return
-    // A touch the page took for a scroll leaves the value as it found it.
-    if (e.type === 'pointercancel' && !d.moved && !locked.value) setCurrent(d.before)
+    // A cancelled track tap undoes its tentative change, not an unrelated
+    // update. If a controlled parent is still waiting, send the rollback
+    // value so it can supersede the pending proposal.
+    if (e.type === 'pointercancel' && d.tentative && !locked.value &&
+      (current.value === d.before || d.tentative.has(current.value))) setCurrent(d.before)
     stopDrag()
   }
 
@@ -235,6 +260,9 @@ function onKey(e:KeyboardEvent) {
     default: return
   }
   e.preventDefault()
+  // A deliberate key takes over an uncommitted tap, even when both happen
+  // to choose the same number. Its value cannot belong to the old touch.
+  if (drag.value?.tentative) stopDrag()
   if (!delta) return setCurrent(e.key === 'Home' ? props.min : props.max)
   // The maximum can be between whole steps. Moving back from it should
   // visit the nearest tick, not skip over it; avoid decimal drift at ticks.
@@ -251,8 +279,10 @@ function onKey(e:KeyboardEvent) {
     </div>
     <div class="flex items-center gap-4 text-neutral-500">
       <Icon v-if="startIcon !== 'none'" :name="startIcon" :size="Math.max(14,trackHeights[size]+4)" class="relative z-10" />
-      <div ref="areaRef" role="slider" :tabindex="disabled ? -1 : 0" :aria-disabled="disabled || undefined" :aria-readonly="readOnly || undefined" :aria-labelledby="label ? labelId : undefined" :aria-label="label ? undefined : 'Range'"
-        :aria-valuenow="current" :aria-valuemin="min" :aria-valuemax="max"
+      <div ref="areaRef" role="slider" :tabindex="disabled ? -1 : 0" :aria-disabled="disabled || undefined" :aria-readonly="readOnly || undefined"
+        :aria-labelledby="ariaLabelledby || (!ariaLabel && label ? labelId : undefined)"
+        :aria-label="ariaLabel || (ariaLabelledby || !label ? label || 'Range' : undefined)" :aria-describedby="ariaDescribedby"
+        :aria-valuenow="current" :aria-valuemin="min" :aria-valuemax="max" :aria-valuetext="ariaValuetext"
         class="relative flex-1 cursor-grab touch-pan-y rounded-full select-none active:cursor-grabbing aria-disabled:cursor-not-allowed aria-disabled:opacity-40 aria-readonly:cursor-default focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#3291FF]"
         :style="{height:areaH+'px'}" @keydown="onKey" @pointerdown="onPointerDown" @pointermove="onPointerMove" @pointerup="onPointerUp" @pointercancel="onPointerUp" @lostpointercapture="onPointerUp">
         <span aria-hidden="true" class="absolute left-0 right-0 top-1/2 -translate-y-1/2 rounded-full bg-muted [:where(&)]:bg-neutral-500 forced-colors:border forced-colors:border-[CanvasText]" :style="{height:trackHeights[size]+'px'}">

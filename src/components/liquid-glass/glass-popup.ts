@@ -178,6 +178,12 @@ type Page = {
 
 const newPage = (): Page => ({ canvas: document.createElement('canvas'), ctx: null, key: '', at: 0, stale: true, fill: '', size: '', left: 0, top: 0, sx: 0, sy: 0, pinned: [], rigid: false, scrolled: false, timer: 0 })
 
+const noop = () => {}
+function cssPanel(el: HTMLElement | null | undefined) {
+  if (el) el.dataset.glassOff = ''
+  return noop
+}
+
 /** The shared physics and shape of one popup: the anchor's canvas and the surface's both draw it. */
 function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: GlassPopupFrom) {
   /** Its own tempo (the `tempo` prop), if it has one; else the page's (see GlassTempo in engine.ts). */
@@ -1452,10 +1458,7 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
     if (!canvas || !el) return () => {}
     const e = getGlassEngine()
     const ctx = e && canvas.getContext('2d')
-    if (!e || !ctx) {
-      el.dataset.glassOff = ''
-      return () => {}
-    }
+    if (!e || !ctx) return cssPanel(el)
     engine = e
     content = el
     holdEl = hold
@@ -1696,7 +1699,15 @@ export const GlassPopupText = defineComponent({
 })
 export function useGlassPopup({matchWidth=false, opening='stretch', from='top', tempo}: {
   matchWidth?:boolean; opening?:GlassPopupOpening; from?:GlassPopupFrom; tempo?:() => GlassTempo | undefined
-} = {}) {
+} = {}): GlassPopup {
+  // Like usePopupPresence, choose the rendering profile before mounting.
+  // CSS never binds an optical host: it needs the fallback surface marker,
+  // not a spring graph or a subscription to the optical tempo getter.
+  if (usesPerformanceGlass()) return {
+    setTrigger: () => noop,
+    setPanel: canvas => cssPanel(canvas?.parentElement),
+    setTempo: noop,
+  }
   const popup = createMorph(matchWidth, opening, from)
   watchEffect(() => popup.setTempo(tempo?.()))
   return popup

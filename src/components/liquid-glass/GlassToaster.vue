@@ -22,7 +22,7 @@ const expanded=computed(()=>props.expanded||listed.value&&items.value.length>1)
 const display=computed(()=>expanded.value?items.value:items.value.slice(0,3))
 const showHead=computed(()=>expanded.value&&items.value.length>1)
 const pointers=new Map<number,{id:number;x:number;y:number;t:number;axis?:'x'|'y'}>()
-const drag=shallowRef<{id:number;x:number;y:number}>()
+const drag=shallowRef<{id:number;x:number;y:number;touchPanY:boolean}>()
 const exits=new Map<number,{x:number;y:number}>()
 const arrivals=new Map<number,{met:boolean;delay:number}>()
 const entering=shallowRef<number>()
@@ -188,7 +188,7 @@ function move(e:PointerEvent){
  const x=e.clientX-p.x,y=e.clientY-p.y
  if(!p.axis && Math.max(Math.abs(x),Math.abs(y))<5)return
  p.axis??=Math.abs(x)>=Math.abs(y)?'x':'y'
- drag.value={id:p.id,x:p.axis==='x'?x:0,y:p.axis==='y'?y:0}
+ drag.value={id:p.id,x:p.axis==='x'?x:0,y:p.axis==='y'?y:0,touchPanY:e.pointerType==='touch'&&p.axis==='y'}
  if(region.value)followGlass(region.value)
 }
 function stop(e:PointerEvent){
@@ -254,6 +254,7 @@ const placement=computed(()=>{
    <div ref="stack" data-toast-list :class="expanded&&'min-h-0 overflow-x-hidden overflow-y-auto overscroll-contain'">
     <TransitionGroup name="liquid-toast" tag="div" :class="['relative flex gap-2',side==='bottom'?'flex-col-reverse':'flex-col']" @before-leave="beforeLeave">
      <GlassCard v-for="(item,i) in display" :key="item.id" :tint="tint??popupTint()" :blur="blur" :optics="glass" data-glass-skip
+       :data-toast-drag-y="drag?.id===item.id&&drag.touchPanY?'':undefined"
        :data-glass-toast="item.id" :data-front="i===0?'':undefined" :data-arriving="entering===item.id?'':undefined"
        :class="['liquid-toast-tile touch-pan-y rounded-[22px] overflow-hidden px-4 py-3 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#3291ff]',!expanded&&i>0&&'absolute inset-x-0 top-0 pointer-events-none']"
        :tabindex="expanded||i===0?0:-1"

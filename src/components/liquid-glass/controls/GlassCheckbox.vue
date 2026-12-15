@@ -108,10 +108,11 @@ function drawMark(ctx:CanvasRenderingContext2D, progress:number, cx:number, cy:n
 </script>
 <template>
   <div :data-theme="theme" class="inline-flex items-start gap-3">
-    <!-- A plain Tailwind install has no bg-muted token. The theme still wins over :where(). -->
+    <!-- A plain Tailwind install has no bg-muted token. The theme still wins over :where().
+         Mark the unchecked edge even when that themed fill matches the card. -->
     <button :id="id" type="button" role="checkbox" :aria-checked="model" :aria-label="text.label" :aria-labelledby="text.labelledBy" :aria-describedby="text.describedBy"
       :disabled="disabled" :style="{width:boxSize+'px',height:boxSize+'px',borderRadius:(shape==='circle' ? boxSize/2 : boxSize*.3)+'px'}"
-      class="relative shrink-0 cursor-pointer bg-muted [:where(&[aria-checked=false])]:bg-neutral-500 forced-colors:border forced-colors:border-[ButtonText] disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3291FF]"
+      class="relative shrink-0 cursor-pointer bg-muted [:where(&[aria-checked=false])]:bg-neutral-500 [&[aria-checked=false]]:ring-1 [&[aria-checked=false]]:ring-inset [&[aria-checked=false]]:ring-[color:var(--muted-foreground,#737373)] forced-colors:border forced-colors:border-[ButtonText] disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3291FF]"
       @click="model=!model" @pointerdown="pressed=true" @pointerup="pressed=false" @pointerleave="pressed=false" @pointercancel="pressed=false">
       <!-- Match drawMark above without inheriting the surrounding font metrics. -->
       <svg v-if="model" aria-hidden="true" viewBox="0 0 100 100" class="absolute inset-0 size-full text-white forced-colors:forced-color-adjust-none forced-colors:bg-[Highlight]! forced-colors:text-[color:HighlightText]" :style="{borderRadius:'inherit',background:color || '#3291FF'}">

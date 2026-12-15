@@ -930,7 +930,9 @@ export const GlassSlideToConfirm = defineComponent({
       wake()
     }
     const onKeyDown = (e: KeyboardEvent) => {
-      if (!usable()) return
+      // Browser shortcuts and an enclosing handler's claimed key are not
+      // deliberate confirmation. In particular Ctrl+End scrolls the page.
+      if (!usable() || e.defaultPrevented || e.isComposing || e.ctrlKey || e.altKey || e.metaKey) return
       const k = e.key
       const step = k === 'ArrowRight' || k === 'ArrowUp' ? 0.1 : k === 'ArrowLeft' || k === 'ArrowDown' ? -0.1 : k === 'PageUp' ? 0.25 : k === 'PageDown' ? -0.25 : 0
       const holds = k === ' ' || k === 'Enter'

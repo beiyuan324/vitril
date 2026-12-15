@@ -1,4 +1,4 @@
-import { cloneVNode, computed, defineComponent, inject, onScopeDispose, provide, shallowRef, watch, type InjectionKey, type PropType, type Ref } from 'vue'
+import { cloneVNode, computed, defineComponent, inject, onBeforeUnmount, onMounted, onScopeDispose, onUnmounted, provide, shallowRef, useId, watch, type InjectionKey, type PropType, type Ref } from 'vue'
 import { ToolbarButton, ToolbarRoot, ToolbarSeparator } from 'reka-ui'
 import { GlassLayer, followGlass, type GlassMaterial } from './glass-layer'
 import { GlassSwap } from './GlassSwap'
@@ -12,7 +12,42 @@ const rules={sm:'h-3.5',md:'h-4',lg:'h-5'}
 const pads={sm:12,md:14,lg:18}
 const gaps={sm:6,md:8,lg:8}
 const STACKED={shadowOffset:.35,shadowSoftness:.35}
-const Context:InjectionKey<{size:Ref<Size>;vertical:Ref<boolean>;disabled:Ref<boolean>}>=Symbol('Glass toolbar')
+// Shift+Tab takes the wrapper out of the tab order. If the current item
+// leaves, pass its roving id to the first surviving item in DOM order.
+// Don't control the whole toolbar on every key: only that item needs to render.
+function toolbarEntry(){
+ const live=new Map<string,Ref<string>>()
+ let pending:{root:HTMLElement;id:string}|undefined
+ onUnmounted(()=>{pending=undefined})
+ function recover(){
+  if(!pending)return
+  const {root,id}=pending
+  for(const item of root.querySelectorAll<HTMLElement>('[data-glass-toolbar-stop]:not(:disabled)')){
+   const stop=live.get(item.dataset.glassToolbarStop??'')
+   if(!stop||item.closest('[role="toolbar"]')!==root)continue
+   if(item.closest('[hidden],[inert]')||item.style.display==='none')continue
+   stop.value=id
+   pending=undefined
+   break
+  }
+ }
+ return ()=>{
+  const key=useId(),id=shallowRef(key),button=shallowRef<{$el:HTMLElement}>()
+  live.set(key,id)
+  onBeforeUnmount(()=>{
+   live.delete(key)
+   const item=button.value?.$el
+   if(item?.tabIndex!==0)return
+   const root=item.closest<HTMLElement>('[role="toolbar"]')
+   if(root)pending={root,id:id.value}
+   item.tabIndex=-1 // may remain in the DOM for a leave transition
+  })
+  onUnmounted(recover)
+  onMounted(recover) // including a previously empty toolbar
+  return {key,id,button}
+ }
+}
+const Context:InjectionKey<{size:Ref<Size>;vertical:Ref<boolean>;disabled:Ref<boolean>;entry:ReturnType<typeof toolbarEntry>}>=Symbol('Glass toolbar')
 // Reka's entry lookup uses the element id, which need not be the roving
 // item's internal id (especially for menu triggers and slotted links).
 function restoreEntry(event:Event){
@@ -36,7 +71,8 @@ export const GlassButtonGroup=defineComponent({
  setup(props,{slots,attrs}){
   const parent=inject(Context,null),popup=inject(GlassPopupContext,null)
   const size=computed(()=>props.size),vertical=computed(()=>props.orientation==='vertical'),disabled=computed(()=>props.disabled || parent?.disabled.value===true)
-  provide(Context,{size,vertical,disabled})
+  const entry=parent?.entry??toolbarEntry()
+  provide(Context,{size,vertical,disabled,entry})
   return ()=>{
    const nodes=slots.default?.()??[]
    const nested=nodes.some(node=>node.type===GlassButtonGroup)
@@ -60,6 +96,7 @@ export const GlassButtonGroupItem=defineComponent({
  props:{asChild:Boolean,reveal:String,disabled:Boolean,type:{type:String as PropType<'button'|'submit'|'reset'>,default:'button'}},
  setup(props,{slots,attrs}){
   const group=inject(Context,null),open=shallowRef(false)
+  const stop=group?.entry()
   let closing:ReturnType<typeof setTimeout> | undefined
   let hovered=false
   onScopeDispose(()=>clearTimeout(closing))
@@ -90,7 +127,9 @@ export const GlassButtonGroupItem=defineComponent({
    // A disabled toolbar action must remain discoverable with the arrows,
    // but neither its own handler nor a delegated link/menu may activate.
    const locked=props.disabled||group?.disabled.value
-   const controls={...attrs,class:css,style:[attrs.style,reading?{'--glass-gap':gaps[size]+'px',paddingInline:`calc(${pads[size]}px * max(var(--glass-open,0), ${open.value?1:0}))`}:null],
+   const controls={...attrs,
+    ...(stop?{ref:stop.button,tabStopId:stop.id.value,'data-glass-toolbar-stop':stop.key}:{}),
+    class:css,style:[attrs.style,reading?{'--glass-gap':gaps[size]+'px',paddingInline:`calc(${pads[size]}px * max(var(--glass-open,0), ${open.value?1:0}))`}:null],
     'aria-label':typeof attrs['aria-label']==='string'?attrs['aria-label']:props.reveal,disabled:group?false:props.disabled,
     ...(locked&&(group||props.asChild)?{
      'aria-disabled':true,onClickCapture:block,onAuxclickCapture:block,onKeydownCapture:blockActivation,

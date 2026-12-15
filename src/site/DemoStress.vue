@@ -125,7 +125,18 @@ function revealFocusedCard(event:FocusEvent) {
 }
 .stress-scroller > [data-stress-tabs-bar]{margin-top:var(--gap)}
 @supports selector(:has(*)) {
- .stress-frame:has(> .stress-scroller:focus-visible){outline:2px solid #3291ff;outline-offset:-2px}
+ /* An outline on the scrollport's parent repaints it on every keyboard
+    scroll. Keep the ring on a stationary box, just inside the frame's
+    1px border and 20px corners. The outline itself adds no scroll area. */
+ .stress-frame:has(> .stress-scroller:focus-visible)::before {
+  content:"";
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  border-radius:19px;
+  outline:2px solid #3291ff;
+  outline-offset:-1px;
+ }
  .stress-scroller:focus-visible{outline:none}
 }
 /* Observe only the glow's height. The wrapped toolbar can still be visible

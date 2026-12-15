@@ -10,6 +10,7 @@ import DemoStress from './DemoStress.vue'
 import { useTheme } from './theme'
 import type { GlassMenuEntry } from '../components/liquid-glass/GlassMenu.vue'
 import { setGlassTempo } from '../components/liquid-glass/engine'
+import { usesPerformanceGlass } from '../components/liquid-glass/render-budget'
 const nav=[['core','基础组件'],['forms','表单和手势'],['layers','浮层和内容'],['stress','渲染压力场景']]
 const section=shallowRef('core')
 function syncChapter(){
@@ -82,13 +83,42 @@ async function send(){
  say('Slide confirmed')
  toaster.add({type:'success',title:'Message sent'})
 }
+// Only inspect keyboard focus transfers with live notifications. On a short
+// screen the stack can otherwise cover the trigger after Escape or F6.
+function revealTrigger(event:FocusEvent){
+ const trigger=event.target
+ if(!toaster.items.value.length||!(trigger instanceof HTMLElement)||!trigger.matches('button[aria-haspopup=dialog]:focus-visible')
+   ||!matchMedia('(width < 48rem)').matches)return
+ requestAnimationFrame(()=>{
+  if(!trigger.matches('[aria-expanded=false]:focus-visible'))return
+  const stack=trigger.ownerDocument.querySelector<HTMLElement>('#liquid-glass-overlays > aside:not([aria-hidden=true])')
+  if(!stack)return
+  const a=trigger.getBoundingClientRect(),b=stack.getBoundingClientRect()
+  if(a.left>=b.right||b.left>=a.right||a.top>=b.bottom||b.top>=a.bottom)return
+  const below=innerHeight-a.bottom
+  stack.dataset.demoDock=below>a.top?'after':'before'
+  stack.style.setProperty('--demo-room',Math.floor(Math.max(a.top,below))+'px')
+  // A click moves focus on pointerdown. Keep the pressed target in place
+  // through click or cancellation. An explicit keyboard visit gets full space.
+  const release=(e:FocusEvent)=>{
+   if(e.relatedTarget instanceof Node&&stack.contains(e.relatedTarget))stack.addEventListener('focusout',release,{once:true})
+   else{
+    delete stack.dataset.demoDock
+    stack.style.removeProperty('--demo-room')
+   }
+  }
+  trigger.addEventListener('blur',release,{once:true})
+ })
+}
 function batch(){
  toaster.add({type:'default',title:'Background sync',description:'Drafts were synchronized.'})
  toaster.add({type:'error',title:'Upload needs attention',action:{label:'Retry',run:()=>toaster.add({type:'success',title:'Retry complete'})}})
  toaster.add({type:'success',title:'Layout saved',description:'The stack can be expanded or swiped.'})
 }
 async function doSweep(){
- const control=sweepControl.value?.querySelector('button')
+ // The CSS profile always uses the direct background swap. Don't measure
+ // an optical origin or start simulated work a wave cannot consume.
+ const control=usesPerformanceGlass()?null:sweepControl.value?.querySelector('button')
  const change=async()=>{if(disposed)return;changing.value=!changing.value;await nextTick()}
  if(!control||!sweepPage({ ...sweepFrom(control,'center'), colors:changing.value?['#1e5584','#11828a','#2aada3','#f9d395']:['#49378a','#9756a8','#e96c85','#f7b778'],work:latency(450),change}))await change()
 }
@@ -118,7 +148,7 @@ onScopeDispose(()=>{
    <div class="pointer-events-none absolute inset-0 opacity-35 dark:opacity-25" :class="changing?'aurora-alt':'aurora'" aria-hidden="true"/>
    <div class="relative">
     <p class="font-mono text-caption tracking-[.2em] text-neutral-600 dark:text-neutral-300">Vitril</p>
-    <h1 class="mt-4 font-display text-[clamp(2.8rem,8vw,6rem)] leading-none">液态玻璃实验台</h1>
+    <h1 class="mt-4 font-display text-[clamp(2.8rem,8vw,6rem)] leading-none break-keep wrap-anywhere max-[11rem]:-mx-2.5">液态<wbr>玻璃<wbr>实验台</h1>
     <p class="mt-4 max-w-[56ch] text-lead text-neutral-600 dark:text-neutral-300">同一套 Vue 组件，从单个按钮到多层弹窗、连续滚动、动态背景和高密度画布。</p>
     <div class="mt-7 flex flex-wrap items-center gap-2">
       <GlassButton size="sm" @click="toggleTheme">{{dark?'切换浅色':'切换深色'}}</GlassButton>
@@ -175,7 +205,12 @@ onScopeDispose(()=>{
        <form class="@container mt-4 grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4" @submit.prevent="validate">
         <GlassInput v-model="title" class="w-full min-w-0" aria-label="项目标题" placeholder="输入项目标题" required pattern=".*\S.*"
           :invalid="invalid" error="项目标题不能为空" @invalid.prevent="validate" @update:model-value="invalid=invalid && !$event.trim()" />
-        <GlassButton size="sm" type="submit" class="justify-self-start @max-[15rem]:mt-[calc(.75rem+16px)]">验证</GlassButton>
+        <div class="flex min-w-0 items-center justify-between gap-3 @max-[15rem]:mt-[calc(.75rem+16px)]">
+         <GlassButton size="sm" type="submit" class="shrink-0">验证</GlassButton>
+         <!-- The floating reason still auto-dismisses. Keep a visible status
+              next to the action; the input's description already announces it. -->
+         <span v-if="invalid" aria-hidden="true" class="pointer-events-none min-w-0 text-right text-xs font-semibold text-foreground">标题必填</span>
+        </div>
        </form>
        <GlassSearch class="mt-4" :layers="layers" label="联想搜索" placeholder="试试 Ada 或 Tokyo" :layers-after="600" :on-action="item=>say(item.label)" />
        <GlassSelect v-model="role" class="mt-4" label="角色" placeholder="选择角色" :options="roles" />
@@ -192,7 +227,7 @@ onScopeDispose(()=>{
     <div class="demo-grid">
      <GlassCard class="demo-cell">
        <h3>菜单、子菜单和嵌套弹层</h3>
-       <div class="mt-4 flex flex-wrap items-center gap-2">
+       <div class="mt-4 flex flex-wrap items-center gap-2" @focusin="revealTrigger">
         <GlassDropdownMenu label="下拉菜单" opening="morph" :items="options" />
         <GlassMenu label="带子菜单" opening="grow" :items="options" />
         <GlassPopover label="Popover">
@@ -231,6 +266,52 @@ onScopeDispose(()=>{
 </template>
 <style scoped>
 .demo-lazy{content-visibility:auto;contain-intrinsic-size:auto 560px}
+/* Narrow screens put the notification stack over the open sheet. Keep it
+   beneath the scrim until the keyboard explicitly visits it with F6. */
+@media(width < 48rem){
+ :global(#app:has(#layers [aria-haspopup][aria-expanded=true]) + #liquid-glass-overlays > aside:not(:focus-within)){
+  z-index:39;
+ }
+ /* Leave the 16px screen inset and an 8px focus gap. Use a single scroll
+    area here, even when the notification heading fills the available height. */
+ :global(#liquid-glass-overlays > aside[data-demo-dock]:not(:has(:focus-visible))){
+  max-height:calc(var(--demo-room) - 24px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - env(keyboard-inset-height,0px))!important;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+ }
+ :global(#liquid-glass-overlays > aside[data-demo-dock=after]:not(:has(:focus-visible))){
+  top:auto!important;
+  bottom:calc(16px + env(safe-area-inset-bottom,0px) + env(keyboard-inset-height,0px));
+ }
+ :global(#liquid-glass-overlays > aside[data-demo-dock]:not(:has(:focus-visible)) > [data-toast-list]){
+  flex:none;
+  overflow:visible;
+ }
+}
+/* At enlarged type a compact tile can outgrow a short screen. Keep the
+   controls visible: reserve the two 16px insets, 26px of tile chrome, the
+   8px row gap and one line for the buttons. Only the copy needs to scroll. */
+@media(width < 20rem) and (height < 12rem){
+ :global(#app:has(#layers) + #liquid-glass-overlays > aside:not([data-listed]) .liquid-toast-head[inert]){
+  display:none;
+ }
+ :global(#app:has(#layers) + #liquid-glass-overlays > aside:not([data-listed],[data-demo-dock]:not(:has(:focus-visible))) [data-front] .liquid-toast-content > div){
+  max-height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - env(keyboard-inset-height,0px) - 66px - 1lh);
+  overflow-y:auto;
+  touch-action:pan-y;
+  overscroll-behavior:contain;
+ }
+ /* Keep the scrollport under the finger until the browser commits to
+    vertical scrolling. The marker excludes mouse and horizontal drags. */
+ :global(#app:has(#layers) + #liquid-glass-overlays > aside:not([data-listed]) [data-front][data-toast-drag-y]){
+  transform:none!important;
+ }
+}
+/* Keep a wrapped chapter bar within the 5rem reserved for keyboard
+   scrolling. Tighten the gaps, not the text or the link line height. */
+@media(width < 13rem){
+ main>nav{padding:.25rem .5rem;gap:.25rem .5rem}
+}
 @media(max-height:10rem){
  main>nav{position:relative}
  main>div>section[id]{scroll-margin-top:0}
