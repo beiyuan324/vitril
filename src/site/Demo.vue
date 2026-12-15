@@ -205,7 +205,12 @@ onScopeDispose(()=>{
        <form class="@container mt-4 grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4" @submit.prevent="validate">
         <GlassInput v-model="title" class="w-full min-w-0" aria-label="项目标题" placeholder="输入项目标题" required pattern=".*\S.*"
           :invalid="invalid" error="项目标题不能为空" @invalid.prevent="validate" @update:model-value="invalid=invalid && !$event.trim()" />
-        <GlassButton size="sm" type="submit" class="justify-self-start @max-[15rem]:mt-[calc(.75rem+16px)]">验证</GlassButton>
+        <div class="flex min-w-0 items-center justify-between gap-3 @max-[15rem]:mt-[calc(.75rem+16px)]">
+         <GlassButton size="sm" type="submit" class="shrink-0">验证</GlassButton>
+         <!-- The floating reason still auto-dismisses. Keep a visible status
+              next to the action; the input's description already announces it. -->
+         <span v-if="invalid" aria-hidden="true" class="pointer-events-none min-w-0 text-right text-xs font-semibold text-foreground">标题必填</span>
+        </div>
        </form>
        <GlassSearch class="mt-4" :layers="layers" label="联想搜索" placeholder="试试 Ada 或 Tokyo" :layers-after="600" :on-action="item=>say(item.label)" />
        <GlassSelect v-model="role" class="mt-4" label="角色" placeholder="选择角色" :options="roles" />
