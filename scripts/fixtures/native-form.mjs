@@ -24,7 +24,7 @@ for(const key of ['a','b']){
    h(GlassInput,{name:'plain','aria-label':key+' plain',clearLabel:key+' clear plain',required:true,error:key+' missing',hideAfter:0,shake:false}),
    h('span',{id:key+'-title'},key+' title'),h('span',{id:key+'-hint'},key+' hint'),
    h(Checkbox,{label:key+' agree',description:key+' details',name:'agree',...bind('checked'),...state.naming}),
-   h(Switch,{label:key+' notify',description:key+' notifications',...state.naming}),
+   h(Switch,{label:key==='a'?'':key+' notify',description:key+' notifications',...state.naming}),
    h('button',{type:'reset'},key+' reset'),
   ]),
   state.show&&text('linked'),

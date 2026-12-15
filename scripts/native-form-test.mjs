@@ -30,7 +30,10 @@ await checkComponentPage('scripts/fixtures/native-form.mjs',async p=>{
  }))
  await names('b agree','b notify')
  assert.deepEqual(await descriptions(),[['b details'],['b notifications']])
+ const toggle=b.getByRole('switch')
+ await toggle.focus()
  await set({naming:{label:''}})
+ assert(await toggle.evaluate(node=>node===document.activeElement))
  assert.deepEqual(await descriptions(),[[],[]])
  await names('b details','b notifications')
  await set({naming:{label:'','aria-label':'named','aria-describedby':'b-hint'}})
@@ -45,7 +48,20 @@ await checkComponentPage('scripts/fixtures/native-form.mjs',async p=>{
  assert.equal(await b.locator('[aria-label="named"]:not(button),[aria-labelledby="b-title"]:not(button),[aria-describedby="b-hint"]:not(button)').count(),0)
  await set({naming:{}})
  await names('b agree','b notify')
+ assert(await toggle.evaluate(node=>node===document.activeElement))
  assert.deepEqual((await read()).events,[])
+
+ // The other app starts without a label. In ordinary inline flow, adding
+ // one must neither split the line nor replace the focused switch.
+ const compact=a.getByRole('switch')
+ await compact.focus()
+ const shell=()=>compact.evaluate(el=>[document.activeElement===el,getComputedStyle(el.parentElement).display])
+ assert.deepEqual(await shell(),[true,'inline-flex'])
+ await p.evaluate(()=>window.forms.a.set({naming:{label:'Activity'}}))
+ assert.deepEqual(await shell(),[true,'inline-flex'])
+ assert(await compact.evaluate(el=>el.labels[0].control===el))
+ await p.evaluate(()=>window.forms.a.set({naming:{}}))
+ assert.deepEqual(await shell(),[true,'inline-flex'])
 
  await b.locator('label').filter({hasText:'b agree'}).click()
  assert.deepEqual((await read('a')).events,[])

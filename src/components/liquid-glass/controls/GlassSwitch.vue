@@ -40,6 +40,9 @@ const props = withDefaults(defineProps<Omit<SwitchProps,'checked'|'onChange'>>()
 const model = defineModel<boolean>({ default: false })
 const id = useId()
 const text = useToggleText(props, id)
+// Changing the wrapper tag when an async label arrives would replace the
+// button, dropping keyboard focus and interrupting captured gestures.
+const wrapperTag = props.label ? 'div' : 'span'
 const button = shallowRef<HTMLButtonElement>()
 const grouped = useFieldsetDisabled(button)
 const disabled = computed(() => props.disabled || grouped.value)
@@ -176,7 +179,7 @@ function toggle(event: MouseEvent) {
 }
 </script>
 <template>
-  <component :is="label ? 'div' : 'span'" :data-theme="theme" :class="['inline-flex items-center gap-3',labelSide==='left' && 'flex-row-reverse']">
+  <component :is="wrapperTag" :data-theme="theme" :class="['inline-flex items-center gap-3',labelSide==='left' && 'flex-row-reverse']">
     <button ref="button" :id="id" type="button" role="switch" :aria-readonly="readOnly || undefined" :aria-checked="model" :aria-label="text.label" :aria-labelledby="text.labelledBy" :aria-describedby="text.describedBy" :disabled="disabled"
       class="relative shrink-0 cursor-pointer touch-none rounded-full disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3291FF]"
       :style="{ width: w+'px', height:h+'px' }" @click="toggle" @keydown.space="space" @keyup.space="space" @pointerdown="onPointerDown" @pointermove="onPointerMove" @pointerup="onPointerUp" @pointercancel="onPointerUp" @lostpointercapture="onPointerUp">
