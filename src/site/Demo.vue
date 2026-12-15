@@ -10,6 +10,7 @@ import DemoStress from './DemoStress.vue'
 import { useTheme } from './theme'
 import type { GlassMenuEntry } from '../components/liquid-glass/GlassMenu.vue'
 import { setGlassTempo } from '../components/liquid-glass/engine'
+import { usesPerformanceGlass } from '../components/liquid-glass/render-budget'
 const nav=[['core','基础组件'],['forms','表单和手势'],['layers','浮层和内容'],['stress','渲染压力场景']]
 const section=shallowRef('core')
 function syncChapter(){
@@ -88,7 +89,9 @@ function batch(){
  toaster.add({type:'success',title:'Layout saved',description:'The stack can be expanded or swiped.'})
 }
 async function doSweep(){
- const control=sweepControl.value?.querySelector('button')
+ // The CSS profile always uses the direct background swap. Don't measure
+ // an optical origin or start simulated work a wave cannot consume.
+ const control=usesPerformanceGlass()?null:sweepControl.value?.querySelector('button')
  const change=async()=>{if(disposed)return;changing.value=!changing.value;await nextTick()}
  if(!control||!sweepPage({ ...sweepFrom(control,'center'), colors:changing.value?['#1e5584','#11828a','#2aada3','#f9d395']:['#49378a','#9756a8','#e96c85','#f7b778'],work:latency(450),change}))await change()
 }
