@@ -34,7 +34,7 @@ const examples=[
 ]
 const slides=[
  {id:'s',title:'Spectrum',description:'移动背景与同屏半透明组件。',color:'radial-gradient(at 80% 10%,#fcb470,#7026a9 50%,#221a52)'},
- {id:'m',title:'Mist',description:'拖动滑片，或用带玻璃高亮的选择器定位。',color:'radial-gradient(at 20% 20%,#6bd8b4,#0c6691 52%,#111946)'},
+ {id:'m',title:'Mist',description:'拖动滑片，或用带玻璃高亮的选择器定位。',color:'radial-gradient(at 20% 20%,#6bd8b4,#0c6691 40%,#111946)'},
  {id:'n',title:'Night',description:'滚动、键盘、缩放和淡入淡出可一起测试。',color:'radial-gradient(at 90% 30%,#8a7dfa,#4b3894 49%,#181328)'},
 ]
 const layers=[
@@ -87,9 +87,9 @@ onScopeDispose(()=>{toaster.clear();setGlassTempo('default')})
   <header class="relative overflow-hidden border-b border-border px-5 pb-12 pt-16 sm:px-12 sm:pb-16">
    <div class="pointer-events-none absolute inset-0 opacity-35 dark:opacity-25" :class="changing?'aurora-alt':'aurora'" aria-hidden="true"/>
    <div class="relative">
-    <p class="font-mono text-caption tracking-[.2em] text-muted-foreground">LIQUID GLASS / VUE</p>
+    <p class="font-mono text-caption tracking-[.2em] text-neutral-600 dark:text-neutral-300">LIQUID GLASS / VUE</p>
     <h1 class="mt-4 font-display text-[clamp(2.8rem,8vw,6rem)] leading-none">液态玻璃实验台</h1>
-    <p class="mt-4 max-w-[56ch] text-lead text-muted-foreground">同一套组件，从单个按钮到多层弹窗、连续滚动、动态背景和高密度画布。</p>
+    <p class="mt-4 max-w-[56ch] text-lead text-neutral-600 dark:text-neutral-300">同一套组件，从单个按钮到多层弹窗、连续滚动、动态背景和高密度画布。</p>
     <div class="mt-7 flex flex-wrap items-center gap-2">
       <GlassButton size="sm" @click="toggleTheme">{{dark?'切换浅色':'切换深色'}}</GlassButton>
       <GlassButton size="sm" :aria-pressed="motion" @click="motion=!motion">背景动画：{{motion?'开':'关'}}</GlassButton>
@@ -126,7 +126,7 @@ onScopeDispose(()=>{toaster.clear();setGlassTempo('default')})
        <GlassTabs v-model="view" aria-label="View" :options="tabs" />
        <GlassCounter :value="brightness" follow class="rounded-full border border-border px-3 py-1 font-mono" />
       </div>
-      <GlassCard class="mt-5 rounded-[20px] bg-sky-500 p-4 text-white" material="tinted"><strong>着色玻璃</strong><p class="mt-1 text-sm">改变滑块，上面的数字滚轮也会跟着变。</p></GlassCard>
+      <GlassCard class="mt-5 rounded-[20px] bg-sky-700 p-4 text-white" material="tinted"><strong>着色玻璃</strong><p class="mt-1 text-sm">改变滑块，上面的数字滚轮也会跟着变。</p></GlassCard>
      </GlassCard>
     </div>
    </section>
@@ -167,7 +167,7 @@ onScopeDispose(()=>{toaster.clear();setGlassTempo('default')})
         <GlassPopover label="Popover"><p class="text-sm">里面再放一个原生 Vue 菜单。</p><GlassMenu label="内层菜单" :items="options" /><template #close>关闭</template></GlassPopover>
         <GlassDialog v-model:open="opened" trigger="打开对话框" title="复杂弹层" description="可在模态框内打开选择器。也可以按 Esc 返回。">
           <GlassSelect v-model="role" label="对话框内角色" :options="roles" />
-          <template #footer="{close}"><GlassButton material="tinted" class="bg-[#0088ff] text-white" @click="say('Dialog confirmed');close()">保存</GlassButton></template><template #close>取消</template>
+          <template #footer="{close}"><GlassButton material="tinted" class="bg-blue-600 text-white" @click="say('Dialog confirmed');close()">保存</GlassButton></template><template #close>取消</template>
         </GlassDialog>
        </div>
      </GlassCard>
@@ -178,7 +178,12 @@ onScopeDispose(()=>{toaster.clear();setGlassTempo('default')})
      </GlassCard>
      <GlassCard class="demo-cell md:col-span-2">
        <h3>轮播与页面波纹</h3>
-       <GlassCarousel v-model="slide" :slides="slides" class="mt-4" fade bend />
+       <GlassCarousel v-model="slide" :slides="slides" class="mt-4" fade bend>
+        <template #default="{slide:item}">
+         <h4 class="font-display text-[clamp(1.125rem,6.25vw,1.875rem)]">{{item.title}}</h4>
+         <p class="mt-2 max-w-[40ch] text-sm">{{item.description}}</p>
+        </template>
+       </GlassCarousel>
        <div ref="sweepControl" class="mt-5"><GlassButton @click="doSweep">触发全页波纹</GlassButton></div>
      </GlassCard>
     </div>
