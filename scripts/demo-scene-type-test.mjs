@@ -25,6 +25,35 @@ function clipped(root,pairs){
  }
  return errors
 }
+async function toolbar(page,id,size){
+ const bar=page.getByRole('toolbar',{name:'Formatting'})
+ const bold=bar.getByRole('button',{name:'Bold'}),undo=bar.getByRole('button',{name:'Undo'})
+ await bar.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}))
+ const measure=()=>undo.evaluate(el=>{
+  const r=el.getBoundingClientRect(),p=el.closest('.demo-cell').getBoundingClientRect()
+  const hit=[r.left+6,(r.left+r.right)/2,r.right-6].every(x=>el.contains(document.elementFromPoint(x,(r.top+r.bottom)/2)))
+  return {hit,inside:r.left>=p.left&&r.right<=p.right,font:parseFloat(getComputedStyle(el).fontSize),x:r.left,y:r.top,width:r.width}
+ })
+ const rest=await measure()
+ assert(rest.inside&&rest.hit,id+' initial Undo offscreen')
+ await bold.press('End')
+ await undo.and(page.locator(':focus-visible')).waitFor()
+ await undo.locator('span[aria-hidden=false]').waitFor()
+ for(const forcedColors of ['active','none']){
+  await page.emulateMedia({forcedColors})
+  const open=await measure()
+  assert(open.inside&&open.hit&&open.font>=size*.875,id+' revealed Undo offscreen')
+  if(size===32)assert.deepEqual(open,rest,id+' reveal moved its pointer target')
+  else assert(open.width>rest.width,id+' keep the normal single-row reveal')
+  assert.deepEqual(await undo.evaluate(clipped,[['span[aria-hidden=false]','button']]),[],id+' Undo text')
+ }
+ await page.keyboard.press('Home')
+ await bold.and(page.locator(':focus-visible')).waitFor()
+ await undo.hover()
+ await undo.locator('span[aria-hidden=false]').waitFor()
+ await undo.click()
+ await page.locator('footer output').getByText('Undo',{exact:true}).waitFor()
+}
 async function scene(page,id,size){
  const list=page.getByRole('region',{name:'渲染压力滚动区'})
  await page.getByRole('button',{name:'密度：8'}).press('Enter')
@@ -144,11 +173,12 @@ try{
   await page.evaluate(()=>document.fonts.ready.then(()=>null))
   assert.deepEqual(await page.evaluate(()=>[document.documentElement.dataset.theme,document.documentElement.scrollWidth,getComputedStyle(document.documentElement).fontSize]),[colorScheme,width,size+'px'])
   await page.emulateMedia({reducedMotion:'reduce'})
+  await toolbar(page,id,size)
   await scene(page,id,size)
   await carousel(page,id,size)
   await notifications(page,id,size)
   await page.close()
  }
  assert.deepEqual(errors,[])
- console.log('PASS:',offline?'offline':'web','30 cards, carousel and notifications, enlarged type, live reduced motion, keyboard and pointer targets')
+ console.log('PASS:',offline?'offline':'web','toolbar, 30 cards, carousel and notifications, enlarged type, live reduced motion, keyboard and pointer targets')
 }finally{await browser?.close();await server?.close()}

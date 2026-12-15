@@ -142,12 +142,12 @@ onScopeDispose(()=>{
        <GlassActionButton label="Publish" pending-label="Publishing…" success-label="Published" :on-action="publish" :reset-after="2400" />
        <GlassBadge text="New" />
       </div>
-      <GlassButtonGroup class="mt-5" aria-label="Formatting">
+      <GlassButtonGroup class="demo-toolbar mt-5 max-[20rem]:site-frame" aria-label="Formatting">
         <GlassButtonGroupItem aria-label="Bold" @click="say('Bold')"><strong>B</strong></GlassButtonGroupItem>
         <GlassButtonGroupItem aria-label="Italic" @click="say('Italic')"><i>I</i></GlassButtonGroupItem>
         <GlassButtonGroupSeparator />
         <GlassButtonGroupText>Type</GlassButtonGroupText>
-        <GlassButtonGroupItem reveal="Undo" @click="say('Undo')">↶</GlassButtonGroupItem>
+        <GlassButtonGroupItem class="max-[20rem]:col-span-full" reveal="Undo" @click="say('Undo')">↶</GlassButtonGroupItem>
       </GlassButtonGroup>
      </GlassCard>
      <GlassCard class="demo-cell">
@@ -243,6 +243,12 @@ onScopeDispose(()=>{
 @media(width < 40rem){
  .demo-sections{padding-inline:min(1.25rem,20px)}
  .demo-confirm-cell{padding-inline:min(1.1rem,18px)}
+}
+/* Reserve the reveal button's row before hover or focus, so the pointer
+   never has to chase a wrapping target as its word appears. */
+@media(width < 20rem){
+ .demo-toolbar{display:grid;grid-template-columns:1fr 1fr auto auto;row-gap:4px;border-radius:20px}
+ .demo-toolbar :deep(button){min-height:1.5em}
 }
 /* Keep the usual neighboring-slide preview until it would crowd out the title. */
 @media(width < 20rem){
