@@ -67,6 +67,8 @@ function move(e:PointerEvent) {
     root.value?.setPointerCapture(e.pointerId)
   }
 }
+// Touch starts with implicit capture on the label. During handoff its
+// lostpointercapture bubbles; only a loss on the group itself ends the drag.
 function end(e:PointerEvent) {
   if (!gesture || gesture.id !== e.pointerId) return
   const active=gesture.active
@@ -89,7 +91,7 @@ function leave(){ if(!gesture?.active)gesture=null }
     :class="['relative isolate inline-flex gap-1 bg-black/[0.05] p-1 dark:bg-white/[0.08]',vertical ? 'flex-col items-stretch' : 'items-center',
       !optical && (vertical ? 'touch-pan-x' : 'touch-pan-y'),
       !/(^|\s)!?rounded-/.test(String(attrs.class ?? '')) && (vertical ? stacked[size] : 'rounded-full')]"
-    @keydown="key" @pointerdown="down" @pointermove="move" @pointerup="end" @pointercancel="end" @pointerleave="leave" @lostpointercapture="end">
+    @keydown="key" @pointerdown="down" @pointermove="move" @pointerup="end" @pointercancel="end" @pointerleave="leave" @lostpointercapture.self="end">
     <GlassLens v-if="optical" :value="model" :orientation="orientation" />
     <button v-for="o in options" :key="o.value" :data-value="o.value" role="radio" type="button"
       :aria-checked="o.value === model" :aria-label="o['aria-label']" :disabled="o.disabled" :tabindex="o.value === current ? 0 : -1"
