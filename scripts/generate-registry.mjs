@@ -40,8 +40,8 @@ for(const [name,entry] of Object.entries(componentFiles)){
  const files=collect(entry)
  const dependencies=files.some(file=>file.content.includes("'reka-ui'"))?['reka-ui']:[]
  const item={$schema:schema,name,type:'registry:block',
-  title:name==='liquid-glass'?'Liquid Glass UI · Vue':name.split('-').map(x=>x[0].toUpperCase()+x.slice(1)).join(' '),
-  description:'Vue component source for the Liquid Glass UI port (MIT).',
+  title:name==='liquid-glass'?'Vitril':name.split('-').map(x=>x[0].toUpperCase()+x.slice(1)).join(' '),
+  description:'Vitril component source for Vue 3. Based on Liquid Glass UI (MIT).',
   dependencies, files}
  writeFileSync(dirnameOut+'/'+name+'.json',JSON.stringify(item)+'\n')
  registry.push({name,title:item.title,type:item.type,url:'/r/'+name+'.json'})

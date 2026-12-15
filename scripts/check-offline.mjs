@@ -14,6 +14,8 @@ try{
  await page.context().setOffline(true)
  await page.goto(single.url,{waitUntil:'domcontentloaded'})
  await page.getByRole('heading',{name:'液态玻璃实验台'}).waitFor({timeout:12000})
+ assert.equal(await page.title(),'Vitril · 交互演示')
+ assert.equal(await page.locator('main header p.font-mono').innerText(),'Vitril')
  await page.getByRole('heading',{name:/渲染压力场景/}).waitFor()
  await page.getByRole('button',{name:'密度：8',exact:true}).click()
  const scene=page.locator('[data-showcase-scene]')

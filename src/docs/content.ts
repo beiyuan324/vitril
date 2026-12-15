@@ -241,15 +241,15 @@ const EVERY_PAGE: DocPage[] = [
     group: 'start',
     title: t('Introduction', 'Giriş'),
     description: t(
-      'Glass components for React. Copy a file, get exactly what the demo shows.',
-      'React için cam bileşenleri. Dosyayı kopyala, demoda gördüğünün aynısını al.',
+      'Vitril brings liquid glass controls and surfaces to Vue 3.',
+      'Vitril, sıvı cam kontrollerini ve yüzeylerini Vue 3’e taşır.',
     ),
     blocks: [
       {
         type: 'p',
         text: t(
-          'Liquid Glass UI is a set of React components drawn in WebGL2. Each does one thing the others don\'t. There is no npm package: you copy the files into your project, and they are yours.',
-          'Liquid Glass UI, WebGL2 ile çizilen React bileşenleridir. Her biri, diğerlerinin yapmadığı tek bir işi yapar. npm paketi yok: dosyaları projene kopyalarsın ve artık senindir.',
+          'Vitril is a Vue 3 port of the original React project Liquid Glass UI. Copy components from the Vue registry. They use lightweight CSS by default, with optional WebGL2 effects.',
+          'Vitril, özgün React projesi Liquid Glass UI’ın Vue 3 uyarlamasıdır. Bileşenleri Vue kaydından kopyalayabilirsin. Varsayılan olarak hafif CSS kullanılır, WebGL2 efektleri isteğe bağlıdır.',
         ),
       },
       { type: 'index' },

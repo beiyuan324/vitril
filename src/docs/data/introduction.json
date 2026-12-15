@@ -6,15 +6,15 @@
     "tr": "Giriş"
   },
   "description": {
-    "en": "Glass components for React. Copy a file, get exactly what the demo shows.",
-    "tr": "React için cam bileşenleri. Dosyayı kopyala, demoda gördüğünün aynısını al."
+    "en": "Vitril brings liquid glass controls and surfaces to Vue 3.",
+    "tr": "Vitril, sıvı cam kontrollerini ve yüzeylerini Vue 3’e taşır."
   },
   "blocks": [
     {
       "type": "p",
       "text": {
-        "en": "Liquid Glass UI is a set of React components drawn in WebGL2. Each does one thing the others don't. There is no npm package: you copy the files into your project, and they are yours.",
-        "tr": "Liquid Glass UI, WebGL2 ile çizilen React bileşenleridir. Her biri, diğerlerinin yapmadığı tek bir işi yapar. npm paketi yok: dosyaları projene kopyalarsın ve artık senindir."
+        "en": "Vitril is a Vue 3 port of the original React project Liquid Glass UI. Copy components from the Vue registry. They use lightweight CSS by default, with optional WebGL2 effects.",
+        "tr": "Vitril, özgün React projesi Liquid Glass UI’ın Vue 3 uyarlamasıdır. Bileşenleri Vue kaydından kopyalayabilirsin. Varsayılan olarak hafif CSS kullanılır, WebGL2 efektleri isteğe bağlıdır."
       }
     },
     {

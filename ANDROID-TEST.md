@@ -1,4 +1,4 @@
-# Liquid Glass: Android 真机测试
+# Vitril: Android 真机测试
 
 真机测试使用手机上的 Chrome 和 GPU。桌面 Chromium 的手机尺寸模拟、关闭 WebGL 的回退测试、云电脑的 SwiftShader 数据都不是这项验收的替代品。
 

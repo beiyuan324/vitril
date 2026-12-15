@@ -1,54 +1,82 @@
-# Liquid Glass UI · Vue 3
+# Vitril
 
-A Vue 3 implementation based on [bilalgursen/liquid-glass](https://github.com/bilalgursen/liquid-glass) at commit `ce60ac1`, with the original MIT license and source attribution. The original React checkout was left intact. There is no React runtime in the Vue application.
+Vitril is a Vue 3 component library that uses translucent CSS by default and optional WebGL2 effects for glass refraction.
 
-## Run locally
+[Try the demo](#try-the-demo) · [Use the components](#use-the-components) · [Component map](DEMO-COVERAGE.md) · [Development](#development)
 
-Requires Node 20.19+ or 22.12+.
+## Try the demo
+
+From the repository root, use Node.js 24 and npm:
 
 ```sh
 npm ci
 npm run dev
 ```
 
-Open the address printed by Vite, then `/demo` for the interactive showroom. `/docs` has the Vue examples and the upstream documentation structure. Component exports live in `src/components/liquid-glass/index.ts`.
+Open the URL Vite prints and append `/demo`. Try dragging the confirmation slider halfway, opening a select inside a dialog, or switching from 8 to 30 cards while the background moves.
+
+- **Component examples:** visit `/docs` in English or `/tr/docs` in Turkish.
+- **Offline demo:** run `npm run build:demo` and open `../Vitril-Demo.html` in a browser. No server is required.
+
+## Use the components
+
+The `vitril` npm package is still in development and has not been published. Use the [Vue source](src/components/liquid-glass/) directly or start the local registry:
 
 ```sh
-npm run typecheck
 npm run build
-npm run smoke
-npm run test:demo
-npm run build:demo
-npm run perf
+npm run preview -- --host 127.0.0.1
 ```
 
-`build:demo` writes a self-contained HTML file next to the project. Open it in a browser; it needs no server or package installation. The production web build is in `dist/`; deploy behind an SPA fallback for deep links. All 58 English and Turkish production routes have prerendered HTML, including documentation, changelog, sponsors and 404.
+Open `/demo` on the preview server to try the production build, or browse the registry at `/r/index.json`.
 
-## What it includes
+In a Vue 3 project with Tailwind CSS 4 and the [Vue JSX plugin](vite.config.ts), give shadcn-vue the full URL of an entry on that server:
 
-- Vue-native Button, Action Button, Tabs, Badge, Slide to Confirm, Card, Button Group, Slider, Switch, Checkbox, Select, Dropdown Menu, Popover, Menu, Search, Input, Dialog, Accordion, Toaster, Date Reel, and page Sweep.
-- Carousel, which the upstream project parks from its main public catalog, plus the reusable layer, lens, counter, and popup primitives.
-- A dedicated showroom containing all named component families, combined forms, async success, validation, layered focus, popup nesting, an animated backdrop, nested scrolling, 8/30 card density, light/dark and reduced-motion paths.
-- Upstream WebGL shaders, page snapshots, core physics, and sweep source; known software rasterizers keep the optical path but cap backing resolution. Vue owns UI state and lifecycle; high-frequency drawing and springs do not trigger Vue component rerenders.
+| Path | Contents |
+| --- | --- |
+| `/r/button.json` | A single button and its supporting files |
+| `/r/liquid-glass.json` | The full library, including Reka UI as a dependency |
 
-## Compatibility limits
+The registry keeps the original `liquid-glass` paths for compatibility. After adding the full library, try this in `src/App.vue`:
 
-This is a usable first Vue port, not a claim of 1:1 React API, pixel, or timing parity. The accordion uses the upstream pill and tile geometry and the search preserves original ranking, async results, completion and spring behavior. The public API still follows Vue conventions; date/time availability schemes, advanced toast presentation, and the experimental carousel and lab controls still have compatibility differences. The lab routes share a Vue tuning surface instead of porting every private lab control verbatim. The local build produces a Vue source registry under `/r/`; it does not publish to the upstream React registry. The documentation retains some upstream descriptions and marks the Vue code examples separately; use the Vue components and TypeScript declarations as the API source of truth.
+```vue
+<script setup lang="ts">
+import { ref } from 'vue'
+import { RangeSlider, Switch } from './components/liquid-glass'
 
-When several Vue apps share a document, set a different `app.config.idPrefix` for each app before rendering or mounting it (for example, `'billing'` and `'profile'`). Use the same prefix for a given app on the server and client so labels and ARIA references remain stable through hydration.
+const muted = ref(false)
+const volume = ref(40)
+</script>
 
-A native form reset restores `GlassInput` from the browser's default value. For custom controls such as `GlassSelect`, `Checkbox` and `Switch`, `name` contributes to `FormData`; restore their `v-model` values in your form's `@reset` handler.
+<template>
+  <Switch v-model="muted" label="Mute" />
+  <RangeSlider v-model="volume" label="Volume" :disabled="muted" />
+</template>
+```
 
-`GlassActionButton` defaults to `type="button"`. With `type="submit"`, `onAction` can run even if native validation blocks submission. Pending and success states do not prevent another native submit. Validate and prevent duplicate requests in the form’s `@submit` handler.
+See the [Vue exports](src/components/liquid-glass/index.ts) and [demo source](src/site/Demo.vue) for more examples. To enable refraction, call `setGlassRendering('optical')` before mounting the app.
 
-See `PERFORMANCE.md` and `perf-report.json` for the test setup and results. The default performance profile uses translucent CSS and does not initialize WebGL. Desktop and mobile-emulated measurements are not physical-device results; no universal frame rate is implied.
+## Development
 
-For an Android phone connected over USB, see [Android real-device testing](ANDROID-TEST.md). The hardware gate is separate from the desktop and emulation checks and validates the exact production output that was tested.
+| Command | What it checks |
+| --- | --- |
+| `npm run typecheck` | TypeScript and Vue templates |
+| `npm run test:selfcheck` | Production build, interactions, offline fallback and simulated touch on Linux |
+| `npm run test:demo:layout` | Light and dark layouts at four widths, after a build |
 
-Without an attached phone, run `npm run test:selfcheck` in the Linux test environment. It builds from source and verifies the production routes, component interaction, offline fallback and simulated touch. It generates its offline test page under the ignored `.visual/selfcheck/` directory, and does not replace the normal offline demo. Run `npm run perf:demo` and `npm run check:readiness` separately for the cloud stress report. The 55–60 fps comparison is diagnostic, not a prerequisite for the [ten-hour review or release](ACCEPTANCE.md).
+See [performance measurements](PERFORMANCE.md) and [Android testing](ANDROID-TEST.md) for separate browser and device checks. Emulation does not establish a frame rate on a physical phone.
 
-If the pinned React reference was also built, `npm run test:routes:reference` verifies they generate the same prerendered URLs. URL equivalence is separate from visual or behavioral parity.
+<details>
+<summary>Forms, hydration and compatibility</summary>
 
-### Vue source registry
+- Native reset restores `GlassInput`. Reset `v-model` yourself for `GlassSelect`, `Checkbox` and `Switch`.
+- `GlassActionButton` defaults to `type="button"`. For submit buttons, validate and guard against duplicate requests in the form's `@submit` handler. The action can run even when native validation blocks submission.
+- If several Vue apps share one document, assign each a distinct `app.config.idPrefix`. Match the server and client prefixes for each app.
+- The [58 prerendered routes](ACCEPTANCE.md) match the React project’s URL structure. Component APIs follow Vue conventions. The carousel is experimental.
 
-After `npm run build`, run `npm run preview -- --host 127.0.0.1`. In a Vue 3 app with Tailwind CSS 4, a `src/` layout, and the Vue JSX plugin configured, point shadcn-vue at `http://127.0.0.1:4173/r/liquid-glass.json` (whole library) or a specific component entry. These files are generated locally and are not linked to a public deployment.
+</details>
+
+## Credits and license
+
+Vitril is based on [Liquid Glass UI by Bilal Abdullah Gürşen](https://github.com/bilalgursen/liquid-glass) at commit `ce60ac1`. See the [MIT license](LICENSE) and [font notices](THIRD_PARTY_NOTICES.txt).
+
+[GlassCounter](src/components/liquid-glass/GlassCounter.ts) adapts an animation from [Transitions.dev](https://github.com/Jakubantalik/transitions.dev/blob/main/LICENSE). Permission to redistribute that code in a component library has not been verified.
