@@ -1,4 +1,10 @@
-type Example = { imports:string; setup?:string; markup:string }
+// The single-component registry includes these modules, but not the full index.
+const toastImports = [
+ "import GlassButton from '@/components/liquid-glass/GlassButton.vue'",
+ "import GlassToaster from '@/components/liquid-glass/GlassToaster.vue'",
+ "import { toast } from '@/components/liquid-glass/toast'",
+]
+type Example = { imports:string|string[]; setup?:string; markup:string }
 const examples:Record<string,Example>={
  button:{imports:'GlassButton',setup:"const saved = ref(false)",markup:`<GlassButton :action="async () => { saved = !saved }">
   {{ saved ? 'Saved' : 'Save' }}
@@ -45,8 +51,8 @@ const examples:Record<string,Example>={
 </GlassInput>`},
  search:{imports:'GlassSearch',setup:"const layers = [{ value: 'people', label: 'People', items: [{ value: 'ada', label: 'Ada Lovelace' }] }, { value: 'cities', label: 'Cities', items: [{ value: 'tokyo', label: 'Tokyo' }] }]",markup:`<GlassSearch label="Search" placeholder="People or places" :layers="layers" />`},
  accordion:{imports:'GlassAccordion',setup:"const open = ref<string | string[]>()\nconst items = [{ value: 'style', label: 'Appearance', description: 'Set your theme.' }, { value: 'notice', label: 'Notifications', description: 'Choose when to be notified.' }]",markup:`<GlassAccordion v-model="open" :items="items" variant="pills" />`},
- toast:{imports:'GlassButton, GlassToaster, toast',markup:`<GlassButton @click="toast.success('Saved', { description: 'All changes are current.' })">
-  Save changes
+ toast:{imports:toastImports,markup:`<GlassButton size="lg" @click="toast('Changes saved', { description: 'Your changes are ready.' })">
+  Notify
 </GlassButton>
 <GlassToaster />`},
  'date-reel':{imports:'GlassDateReel',setup:"const date = ref('2026-12-14T09:30')",markup:`<GlassDateReel v-model="date" aria-label="Send at" :minute-step="5" :hour-cycle="24" />`},
@@ -62,6 +68,38 @@ function turn() {
  carousel:{imports:'GlassCarousel',setup:"const slides = [{ id: 'first', title: 'Morning' }, { id: 'second', title: 'Night' }]",markup:`<GlassCarousel :slides="slides" fade />`},
 }
 const originalHeroes:Record<string,Example>={
+ 'glass-toast-types':{
+  imports:toastImports,
+  setup:`const types = ['success', 'info', 'warning', 'error'] as const
+function upload() {
+  // Replace this short simulation with your own upload promise.
+  const work = new Promise<void>(done => setTimeout(done, 400))
+  void toast.promise(work, {
+    loading: 'Uploading photos…',
+    success: { title: 'Photos uploaded', description: '12 photos added to Summer trip' },
+    error: 'Upload failed',
+  }).catch(() => {})
+}`,
+  markup:`<GlassButton v-for="type in types" :key="type"
+  @click="toast.add({ type, title: type[0].toUpperCase() + type.slice(1) })">
+  {{ type[0].toUpperCase() + type.slice(1) }}
+</GlassButton>
+<GlassButton @click="upload">Promise</GlassButton>
+<GlassToaster side="bottom" />`,
+ },
+ 'glass-toast-custom':{
+  imports:toastImports,
+  setup:`const status = ref('')
+function message() {
+  toast('New message', {
+    description: 'A new message from the design team.',
+    action: { label: 'Reply', onAction: () => { status.value = 'Replying to the design team' } },
+  })
+}`,
+  markup:`<GlassButton @click="message">New message</GlassButton>
+<span v-if="status" role="status">{{ status }}</span>
+<GlassToaster side="bottom" align="center" />`,
+ },
  'glass-tabs-basic':{
   imports:'GlassCounter, GlassTabs',
   setup:`const range = ref('week')
@@ -182,6 +220,7 @@ export function vueExampleFor(slug:string, variant?:string){
  if(slug==='accordion'&&variant?.includes('tiles'))e={...e,markup:e.markup.replace('variant="pills"','variant="tiles"')}
  if(slug==='slider'&&variant?.includes('colors'))e={...e,markup:e.markup.replace('label="Volume"','label="Volume" color="#c05bdd"')}
  if(slug==='dialog'&&variant?.includes('alert')&&!originalHeroes[variant])e={...e,markup:e.markup.replace('trigger="Open dialog"','trigger="Open alert" alert')}
- const imports=[e.setup?.includes('ref')?"import { ref } from 'vue'":'',`import { ${e.imports} } from '@/components/liquid-glass'`].filter(Boolean).join('\n')
+ const modules=Array.isArray(e.imports)?e.imports.join('\n'):`import { ${e.imports} } from '@/components/liquid-glass'`
+ const imports=[e.setup?.includes('ref')?"import { ref } from 'vue'":'',modules].filter(Boolean).join('\n')
  return ['<script setup lang="ts">',imports,e.setup?'\n'+e.setup:'','</'+'script>','', '<template>',e.markup.split('\n').map(line=>'  '+line).join('\n'),'</template>'].filter((line,i)=>line||i!==2).join('\n')
 }

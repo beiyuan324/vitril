@@ -40,7 +40,9 @@ const loading=computed(()=>!page.value&&!failed.value&&hasDoc(slug.value))
 // A failed module import can be cached. Reload the prerendered page rather
 // than asking the same JS context to retry its failed dependency.
 function reload(){window.location.reload()}
-function codeFor(entry:string){return vueExampleFor(page.value?.slug??'button',entry)}
+function codeFor(entry:string,source?:string){
+ return entry.endsWith('.vue') && source ? source : vueExampleFor(page.value?.slug??'button',entry)
+}
 const revision=computed(()=>(news as Record<string,{badge:string|null;latest:{kind:string;version:string;text:{en:string;tr:string}}|null}>)[slug.value])
 const index=computed(()=>navigation.findIndex(x=>x.slug===slug.value))
 const before=computed(()=>navigation[index.value-1])
@@ -83,8 +85,9 @@ const navGroups=computed(()=>['start','components'].map(group=>({group,items:nav
       </div>
     </header>
     <details v-if="revision?.latest" class="rounded-xl border border-border bg-background p-3 text-ui">
-      <summary class="flex flex-wrap cursor-pointer items-center gap-2"><span>Latest change</span><span class="rounded-full bg-muted px-2 text-micro capitalize">{{revision.latest.kind}}</span><span class="font-mono text-micro text-faint">v{{revision.latest.version}}</span><span class="flex-1 truncate text-muted-foreground">{{revision.latest.text[locale]}}</span></summary>
+      <summary class="flex flex-wrap cursor-pointer items-center gap-2"><span>{{page.slug==='toast'?(locale==='tr'?'React sürüm notu':'Upstream React release'):'Latest change'}}</span><span class="rounded-full bg-muted px-2 text-micro capitalize">{{revision.latest.kind}}</span><span class="font-mono text-micro text-faint">v{{revision.latest.version}}</span><span class="flex-1 truncate text-muted-foreground">{{revision.latest.text[locale]}}</span></summary>
       <p class="mt-3 text-muted-foreground">{{revision.latest.text[locale]}}</p>
+      <p v-if="page.slug==='toast'" class="mt-3">{{locale==='tr'?'Vue sürümünde ayrı kuyruklar birbirinin bildirimlerini temizlemez.':'In Vue, separate queues do not clear each other’s notifications.'}}</p>
     </details>
     <Example v-if="page.hero" :key="page.hero" :slug="page.slug" :example="page.hero" :locale="locale" :code="codeFor(page.hero)" :show-tempo="page.tempo" v-model:quick="quick" />
     <template v-for="(block,i) in page.blocks" :key="i">
@@ -102,8 +105,8 @@ const navGroups=computed(()=>['start','components'].map(group=>({group,items:nav
       <Example :slug="page.slug" :example="block.id" :locale="locale" :code="codeFor(block.id)" v-model:quick="quick" />
      </section>
      <section v-else-if="block.type==='code'" class="mt-5 rounded-xl border border-border bg-muted p-4">
-      <div class="mb-2 flex flex-wrap justify-between gap-3 text-ui"><span>Vue example</span><DocCopyButton :locale="locale" :text="codeFor(block.title??'')"/></div>
-      <pre class="overflow-x-auto text-xs"><code>{{codeFor(block.title??'')}}</code></pre>
+      <div class="mb-2 flex flex-wrap justify-between gap-3 text-ui"><span>Vue example</span><DocCopyButton :locale="locale" :text="codeFor(block.title??'',block.code)"/></div>
+      <pre class="overflow-x-auto text-xs"><code>{{codeFor(block.title??'',block.code)}}</code></pre>
      </section>
      <section v-else-if="block.type==='install'" class="mt-6 rounded-xl border border-border bg-muted p-4">
       <p class="text-ui font-semibold">Vue 3 · Tailwind CSS 4</p>

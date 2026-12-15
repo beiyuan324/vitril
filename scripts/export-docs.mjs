@@ -6,7 +6,7 @@ const {vueExampleFor}=await import('data:text/javascript;base64,'+Buffer.from(ou
 const nav=JSON.parse(readFileSync('src/docs/data/navigation.json','utf8'))
 const changes=JSON.parse(readFileSync('src/docs/data/releases.json','utf8'))
 const fence=String.fromCharCode(96).repeat(3)
-const vueSample=(slug,variant)=>fence+'vue\n'+vueExampleFor(slug,variant)+'\n'+fence
+const vueSample=(slug,variant,source)=>fence+'vue\n'+(source&&variant?.endsWith('.vue')?source:vueExampleFor(slug,variant))+'\n'+fence
 const et=(s)=>String(s??'').replace(/\|/g,'\\|').replace(/\r?\n/g,' ')
 const langTitle={en:'Liquid Glass UI · Vue',tr:'Liquid Glass UI · Vue'}
 const localNotes={
@@ -21,9 +21,20 @@ function textFor(block,lang,page){
   case 'list':return block.items.map(x=>'- '+x[lang]).join('\n')
   case 'when':return '### Use it for\n'+block.use.map(x=>'- '+x[lang]).join('\n')+'\n\n### Not for\n'+block.avoid.map(x=>'- '+x[lang]).join('\n')
   case 'demo':return '### '+(block.title?.[lang]??'Vue example')+'\n\n'+vueSample(page.slug,block.id)
-  case 'code':return vueSample(page.slug,block.title??'')
-  case 'install':return 'Vue source registry: [/r/'+block.item+'.json](/r/'+block.item+'.json). Use Vue 3.5, Tailwind CSS 4 and the Vue JSX plugin.'
-  case 'props':return '| Upstream property | Type | Default | Notes |\n| --- | --- | --- | --- |\n'+block.rows.map(row=>[row.name,row.type,row.default,row.description[lang]].map(et).join(' | ')).join('\n')
+  case 'code':return vueSample(page.slug,block.title??'',block.code)
+  case 'install':{
+   const link='[/r/'+block.item+'.json](/r/'+block.item+'.json)'
+   if(block.item==='toast')return lang==='tr'
+    ? 'Vue kaynak kaydı: '+link+'. Vue 3.5, Tailwind CSS 4 ve reka-ui kullanın.'
+    : 'Vue source registry: '+link+'. Use Vue 3.5, Tailwind CSS 4 and reka-ui.'
+   return 'Vue source registry: '+link+'. Use Vue 3.5, Tailwind CSS 4 and the Vue JSX plugin.'
+  }
+  case 'props':{
+   const header=page.slug==='toast'
+    ? (lang==='tr'?'| Vue API | Tür | Varsayılan | Açıklama |':'| Vue API | Type | Default | Notes |')
+    :'| Upstream property | Type | Default | Notes |'
+   return header+'\n| --- | --- | --- | --- |\n'+block.rows.map(row=>[row.name,page.slug==='toast'?'`'+row.type+'`':row.type,row.default,row.description[lang]].map(et).join(' | ')).join('\n')
+  }
   case 'index':return nav.filter(x=>x.group==='components').map(x=>'- ['+x.title[lang]+']('+x.slug+'.md)').join('\n')
   case 'frameworks':return 'Vue 3; upstream React original available separately.'
   default:return ''

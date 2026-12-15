@@ -295,12 +295,12 @@
     },
     "name": "GlassToaster",
     "description": {
-      "en": "News that arrives on the page: the page leans in towards the place where a toast is about to stand, the toast comes up out of it, and a ripple runs out as the page lets go. Toasts pile up behind the newest one; press the pile and it opens into a list under a header of glass buttons that shows less or clears it. Each toast is swiped away.",
-      "tr": "Sayfaya gelen haber: sayfa, bildirimin duracağı yere doğru içe bükülür, bildirim oradan çıkar ve sayfa kendini bırakırken dışarı bir dalga yayılır. Bildirimler en yenisinin arkasında yığılır; yığına basınca, daha az gösteren ya da hepsini temizleyen cam butonlu bir başlığın altında listeye açılır. Her bildirim kaydırılarak gönderilir."
+      "en": "Show a short message without moving focus. Expand the stack to read earlier notifications, undo an action or dismiss an item.",
+      "tr": "Odağı değiştirmeden kısa bir mesaj gösterin. Önceki bildirimleri okumak, bir işlemi geri almak veya bir bildirimi kapatmak için listeyi açın."
     },
     "signature": {
-      "en": "The page leans in towards one place, and a toast comes up out of it.",
-      "tr": "Sayfa bir noktaya doğru içe bükülür ve bildirim oradan çıkar."
+      "en": "Show progress and its result in one notification.",
+      "tr": "İlerlemeyi ve sonucu aynı bildirimde gösterin."
     }
   },
   {
