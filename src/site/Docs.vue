@@ -18,16 +18,28 @@ const route = useRoute()
 const locale = computed(() => route.params.locale === 'tr' ? 'tr' : 'en')
 const localized = (slug?: string) => ({name:'docs',params:{locale:route.params.locale || '',slug:slug || ''}})
 const page = shallowRef<DocPage>()
+const failed=shallowRef(false)
 const slug = computed(() => typeof route.params.slug==='string'&&route.params.slug ? route.params.slug : 'introduction')
 page.value=readInitialDoc(slug.value)
 onServerPrefetch(async()=>{page.value=await loadDoc(slug.value)})
 watch(slug, (s,_,cleanup)=>{
- if(typeof document==='undefined' || page.value?.slug===s)return
+ if(typeof document==='undefined')return
+ failed.value=false
+ if(page.value?.slug===s)return
+ if(!hasDoc(s)){page.value=undefined;return}
  let stale=false
  cleanup(()=>{stale=true})
  page.value=readInitialDoc(s)
- if(!page.value)void loadDoc(s).then(item=>{if(!stale)page.value=item})
+ if(!page.value)void loadDoc(s).then(item=>{
+  if(stale)return
+  page.value=item
+  failed.value=!item
+ },()=>{if(!stale)failed.value=true})
 },{immediate:true})
+const loading=computed(()=>!page.value&&!failed.value&&hasDoc(slug.value))
+// A failed module import can be cached. Reload the prerendered page rather
+// than asking the same JS context to retry its failed dependency.
+function reload(){window.location.reload()}
 function codeFor(entry:string){return vueExampleFor(page.value?.slug??'button',entry)}
 const revision=computed(()=>(news as Record<string,{badge:string|null;latest:{kind:string;version:string;text:{en:string;tr:string}}|null}>)[slug.value])
 const index=computed(()=>navigation.findIndex(x=>x.slug===slug.value))
@@ -52,7 +64,7 @@ const navGroups=computed(()=>['start','components'].map(group=>({group,items:nav
    </nav>
    <RouterLink :to="(locale==='tr'?'/tr':'')+'/changelog'" class="mt-4 flex items-center justify-between rounded-xl border border-border bg-background p-3 text-ui">What's new <span aria-hidden="true">›</span></RouterLink>
   </aside>
-  <article class="mx-auto flex w-full max-w-[760px] min-w-0 flex-1 flex-col gap-5 py-10 md:py-14">
+  <article :aria-busy="loading||undefined" class="mx-auto flex w-full max-w-[760px] min-w-0 flex-1 flex-col gap-5 py-10 md:py-14">
    <template v-if="page">
     <header class="flex flex-col gap-3 pb-3">
       <div class="flex items-center justify-between gap-4">
@@ -107,7 +119,15 @@ const navGroups=computed(()=>['start','components'].map(group=>({group,items:nav
     </template>
     <RouterLink to="/demo" class="mt-10 inline-block underline">Open the all-components demo →</RouterLink>
    </template>
-   <template v-else-if="!hasDoc(slug)"><h1 class="font-display text-5xl">{{locale==='tr'?'Sayfa bulunamadı':'Page not found'}}</h1><RouterLink :to="localized()" class="mt-6 inline-block underline">{{UI[locale].nav.allComponents}}</RouterLink></template>
+   <p v-else-if="loading" role="status" class="text-body text-muted-foreground [overflow-wrap:anywhere]">{{UI[locale].docs.loading}}</p>
+   <div v-else class="[overflow-wrap:anywhere]">
+    <template v-if="failed">
+     <p role="alert" class="text-body">{{UI[locale].docs.loadFailed}}</p>
+     <button type="button" class="mt-4 block cursor-pointer underline" @click="reload">{{UI[locale].docs.reload}}</button>
+    </template>
+    <h1 v-else class="font-display text-5xl">{{UI[locale].notFound.title}}</h1>
+    <RouterLink :to="localized()" class="mt-4 inline-block underline">{{UI[locale].nav.allComponents}}</RouterLink>
+   </div>
   </article>
  </main>
 </template>

@@ -10,7 +10,7 @@ export function makeRouter(history: RouterHistory = createWebHistory()) {
     { path: '/demo', name: 'demo', component: () => import('./site/Demo.vue') },
     { path: '/:locale(tr)?', name: 'home', component: Home },
     { path: '/:locale(tr)?/docs/:slug?', name: 'docs', component: () => import('./site/Docs.vue') },
-    { path: '/:pathMatch(.*)*', name: 'missing', component: () => import('./site/NotFound.vue') },
+    { path: '/:locale(tr)?/:pathMatch(.*)*', name: 'missing', component: () => import('./site/NotFound.vue') },
   ],
   scrollBehavior: (to, _from, saved) => saved ?? (to.hash ? {el: to.hash} : {top: 0}),
  })
