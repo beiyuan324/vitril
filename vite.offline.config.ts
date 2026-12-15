@@ -5,6 +5,6 @@ import tailwind from '@tailwindcss/vite'
 export default defineConfig({
  plugins:[vue(),jsx(),tailwind()],
  publicDir:false,base:'./',
- build:{outDir:'dist-offline',cssCodeSplit:false,modulePreload:false,assetInlineLimit:1e7,
+ build:{outDir:'dist-offline',cssCodeSplit:false,modulePreload:false,assetsInlineLimit:1e7,
  rollupOptions:{input:'demo-offline.html',output:{inlineDynamicImports:true}}},
 })

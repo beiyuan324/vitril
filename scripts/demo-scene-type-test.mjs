@@ -1,5 +1,5 @@
 // Real default-font changes, not a page transform. Pass --offline after build:demo
-// to check the same scene with no network and the system font fallback.
+// to check the same scene with no network and its embedded fonts.
 import assert from 'node:assert/strict'
 import {pathToFileURL} from 'node:url'
 import {preview} from 'vite'
