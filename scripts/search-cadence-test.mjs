@@ -20,9 +20,14 @@ try{
  const search=page.locator('.liquid-search'),field=search.getByRole('combobox',{name:'联想搜索'})
  await field.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}))
  await page.evaluate(()=>document.fonts.ready.then(()=>null))
- const now=Date.now()
- await page.clock.install({time:new Date(now)})
- await page.clock.pauseAt(new Date(now+2000))
+ // Hold wall time while the driver sends pauseAt, even if it stalls
+ // longer than the two-second lead. Then Date follows the manual ticks.
+ const start=new Date('2026-01-01T12:00:00Z')
+ const paused=new Date(start.getTime()+2000)
+ await page.clock.install({time:start})
+ await page.clock.setFixedTime(start)
+ await page.clock.pauseAt(paused)
+ await page.clock.setSystemTime(paused)
  const run=ms=>page.clock.runFor(ms)
  const read=()=>search.evaluate(root=>{
   const host=root.querySelector('[data-glass-host]'),input=root.querySelector('input')
