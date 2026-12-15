@@ -6,7 +6,7 @@ const toastImports = [
 ]
 type Example = { imports:string|string[]; setup?:string; markup:string }
 const examples:Record<string,Example>={
- button:{imports:'GlassButton',setup:"const saved = ref(false)",markup:`<GlassButton :action="async () => { saved = !saved }">
+ button:{imports:["import GlassButton from '@/components/liquid-glass/GlassButton.vue'"],setup:"const saved = ref(false)",markup:`<GlassButton :action="async () => { saved = !saved }">
   {{ saved ? 'Saved' : 'Save' }}
 </GlassButton>`},
  'action-button':{imports:'GlassActionButton',setup:"const publish = () => new Promise<void>(resolve => setTimeout(resolve, 450))",markup:`<GlassActionButton
@@ -14,7 +14,7 @@ const examples:Record<string,Example>={
   :on-action="publish" :reset-after="1800"
 />`},
  tabs:{imports:'GlassTabs',setup:"const view = ref('week')\nconst options = [{ value: 'week', label: 'Week' }, { value: 'month', label: 'Month' }]",markup:`<GlassTabs v-model="view" aria-label="View" :options="options" />`},
- badge:{imports:'GlassBadge',markup:`<GlassBadge text="New" dot-color="#ffd60a" class="bg-rose-600" />`},
+ badge:{imports:["import { GlassBadge } from '@/components/liquid-glass/GlassBadge'"],markup:`<GlassBadge text="New" dot-color="#ffd60a" class="bg-rose-600" />`},
  card:{imports:'GlassCard',markup:`<GlassCard class="w-64 p-5">
   <h2 class="font-semibold">Glass card</h2>
   <p>Frosted glass bends what sits behind it.</p>
@@ -30,7 +30,7 @@ const examples:Record<string,Example>={
 </GlassButtonGroup>`},
  slider:{imports:'RangeSlider',setup:'const volume = ref(50)',markup:`<RangeSlider v-model="volume" label="Volume" :min="0" :max="100" />`},
  switch:{imports:'Switch',setup:'const enabled = ref(false)',markup:`<Switch v-model="enabled" label="Notifications" />`},
- checkbox:{imports:'Checkbox',setup:'const checked = ref(true)',markup:`<Checkbox v-model="checked" label="Remember this device" />`},
+ checkbox:{imports:["import Checkbox from '@/components/liquid-glass/controls/GlassCheckbox.vue'"],setup:'const checked = ref(true)',markup:`<Checkbox v-model="checked" label="Remember this device" />`},
  select:{imports:'GlassSelect',setup:"const role = ref<string | null>(null)\nconst roles = [{ value: 'admin', label: 'Admin' }, { value: 'editor', label: 'Editor' }]",markup:`<GlassSelect v-model="role" label="Role" placeholder="Pick a role" :options="roles" />`},
  'dropdown-menu':{imports:'GlassDropdownMenu',setup:"const items = [{ id: 'share', label: 'Share' }, { id: 'rename', label: 'Rename' }]",markup:`<GlassDropdownMenu label="Actions" :items="items" over="center" />`},
  menu:{imports:'GlassMenu',setup:"const items = [{ id: 'move', kind: 'sub' as const, label: 'Move to…', items: [{ id: 'archive', label: 'Archive' }] }]",markup:`<GlassMenu label="Actions" :items="items" side="bottom" />`},
@@ -213,8 +213,10 @@ function choose(message: string, close: () => void) {
  },
 
 }
+// Installation and layout guides use the whole library, not the Button registry.
+const guideExample:Example={...examples.button,imports:'GlassButton'}
 export function vueExampleFor(slug:string, variant?:string){
- let e=(variant && originalHeroes[variant])||examples[slug]||examples.button
+ let e=(variant && originalHeroes[variant])||examples[slug]||guideExample
  if(variant==='glass-button-tinted')e={...e,markup:e.markup.replace('<GlassButton ', '<GlassButton material="tinted" class="bg-sky-700 text-white" ')}
  if(slug==='tabs'&&variant?.includes('vertical'))e={...e,markup:e.markup.replace('v-model="view"','v-model="view" orientation="vertical"')}
  if(slug==='accordion'&&variant?.includes('tiles'))e={...e,markup:e.markup.replace('variant="pills"','variant="tiles"')}
