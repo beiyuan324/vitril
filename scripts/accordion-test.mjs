@@ -71,9 +71,13 @@ try{
  const moving=animated.locator('[data-glass-accordion][data-variant=tiles]').first()
  const title=moving.getByRole('button',{name:'Appearance',exact:true})
  await title.scrollIntoViewIfNeeded()
- const now=Date.now()
- await animated.clock.install({time:new Date(now)})
- await animated.clock.pauseAt(new Date(now+1000))
+ // Pin wall time until pauseAt completes: a slow driver must not outrun
+ // the pause target. Then let Date advance with the manual timer ticks.
+ const start=new Date('2026-01-01T12:00:00Z')
+ await animated.clock.install({time:start})
+ await animated.clock.setFixedTime(start)
+ await animated.clock.pauseAt(start)
+ await animated.clock.setSystemTime(start)
  await moving.evaluate(el=>{
   const host=el.querySelector('[data-glass-accordion-item=first]')
   window.tileRoute={before:0,late:0}
