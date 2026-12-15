@@ -2,89 +2,78 @@
 
 [简体中文](README.md) · [English](README.en.md) · **日本語**
 
-Vitril は、Vue 3 向けのリキッドガラス風コンポーネントライブラリです。標準では CSS で半透明の質感を表現し、必要に応じて WebGL2 による屈折効果も有効にできます。
+**Vue 3 向けのリキッドガラス風コンポーネントライブラリ。** スイッチやスライダーは `v-model` で操作でき、ダイアログの中にセレクトボックスを配置することもできます。標準では CSS で半透明の質感を表現し、必要に応じて WebGL2 による屈折効果を有効にできます。
 
-[デモを試す](#try-the-demo) · [コンポーネントを使う](#use-the-components) · [コンポーネント一覧](DEMO-COVERAGE.md) · [開発とテスト](#development)
+[コンポーネント一覧](DEMO-COVERAGE.md) · [デモのソース](src/site/Demo.vue) · [導入方法](#source) · [ボタンの使用例](#button)
 
-<a name="try-the-demo"></a>
-
-## デモを試す
+## 2 ステップでデモを起動
 
 Node.js 24 と npm を用意し、リポジトリのルートで次のコマンドを実行します。
 
 ```sh
 npm ci
-npm run dev
+npm run dev -- --open /demo
 ```
 
-Vite が表示した URL の末尾に `/demo` を付けてブラウザで開きます。確認用スライダーを途中で離したり、ダイアログ内でセレクトボックスを開いたりしてみてください。背景のアニメーションを再生しながら、カードを 8 枚から 30 枚に切り替えることもできます。
+ブラウザで `/demo` が開きます。自動で開かない場合は、ターミナルに表示されたローカル URL の末尾に `/demo` を付けてください。
 
-- **コンポーネントの使用例**：英語版は `/docs`、トルコ語版は `/tr/docs` で確認できます。
+**試してみましょう：** 確認用スライダーを途中で離すと、元の位置まで跳ね返ります。次はカードを 8 枚から 30 枚に切り替え、背景のアニメーションをオンにして、カードの一覧をスクロールしてみてください。
+
+- **コンポーネントのドキュメント**：英語版は `/docs`、トルコ語版は `/tr/docs` で確認できます。
 - **オフラインデモ**：`npm run build:demo` を実行し、ブラウザで `../Vitril-Demo.html` を開きます。サーバーは不要です。
 
-<a name="use-the-components"></a>
+<a name="source"></a>
 
-## コンポーネントを使う
+## プロジェクトに導入する
 
-npm パッケージ `vitril` は開発中で、まだ公開していません。[Vue のソースコード](src/components/liquid-glass/)を直接使うか、次のコマンドでローカルレジストリを起動してください。
+**`vitril` はまだ npm で公開していません。** [コンポーネントのソース](src/components/liquid-glass/)を直接使うか、リポジトリのルートでローカルレジストリを起動します。
 
 ```sh
 npm run build
 npm run preview -- --host 127.0.0.1
 ```
 
-プレビューサーバーの `/demo` で本番ビルドを試せます。レジストリの一覧は `/r/index.json` で確認できます。
+プレビューサーバーの `/demo` で本番ビルドを試せます。レジストリの一覧は `/r/index.json` で確認できます。プレビューの URL に次のいずれかのパスを付け、完全な URL を shadcn-vue に渡してください。
 
-Tailwind CSS 4 と [Vue JSX プラグイン](vite.config.ts) を設定した Vue 3 プロジェクトでは、プレビューサーバーの URL に次のいずれかのパスを付け、完全な URL を shadcn-vue に渡します。
+| 導入するもの | レジストリのパス | 必要な環境 |
+| --- | --- | --- |
+| ボタンとその動作に必要なファイル | `/r/button.json` | Vue 3.5、Tailwind CSS 4 |
+| ライブラリ一式 | `/r/liquid-glass.json` | 上記に加えて [Vue JSX プラグイン](vite.config.ts) が必要です。依存パッケージとして Reka UI が指定されています。 |
 
-| パス | 内容 |
-| --- | --- |
-| `/r/button.json` | ボタンコンポーネントとその動作に必要なファイル |
-| `/r/liquid-glass.json` | ライブラリ一式。依存パッケージとして Reka UI を使用 |
+<a name="button"></a>
 
-互換性を保つため、レジストリでは従来の `liquid-glass` パスを使っています。ライブラリ一式を追加したら、`src/App.vue` で次の例を試してみてください。
+## 押すたびに数が増えるボタン
+
+ボタンのソースを追加したら、プロジェクトの `src/App.vue` に次のコードを貼り付けます。ボタンをクリックするか、フォーカスを合わせて Enter キーを押すと、数が 1 ずつ増えます。
 
 ```vue
 <script setup lang="ts">
 import { ref } from 'vue'
-import { RangeSlider, Switch } from './components/liquid-glass'
+import GlassButton from './components/liquid-glass/GlassButton.vue'
 
-const muted = ref(false)
-const volume = ref(40)
+const count = ref(0)
 </script>
 
 <template>
-  <Switch v-model="muted" label="Mute" />
-  <RangeSlider v-model="volume" label="Volume" :disabled="muted" />
+  <GlassButton @click="count++">Count: {{ count }}</GlassButton>
 </template>
 ```
 
-ほかの使用例は [Vue のエクスポート一覧](src/components/liquid-glass/index.ts)と[デモのソースコード](src/site/Demo.vue)を参照してください。屈折効果を有効にするには、アプリをマウントする前に `setGlassRendering('optical')` を呼び出します。
-
-<a name="development"></a>
+ライブラリ一式の [Vue エクスポート一覧](src/components/liquid-glass/index.ts)には `setGlassRendering` も含まれます。屈折効果を有効にするには、アプリをマウントする前に `setGlassRendering('optical')` を呼び出します。
 
 ## 開発とテスト
-
-| コマンド | 確認する内容 |
-| --- | --- |
-| `npm run typecheck` | TypeScript と Vue テンプレートの型 |
-| `npm run test:selfcheck` | Linux 環境での本番ビルド、操作、オフライン時のフォールバック、タッチ操作のシミュレーション |
-| `npm run test:demo:layout` | ビルド後、4 種類の画面幅でライトモードとダークモードのレイアウトを確認 |
 
 ブラウザでの検証は[パフォーマンス測定](PERFORMANCE.md)、端末での検証は [Android 実機テスト](ANDROID-TEST.md)を参照してください。エミュレーションの結果だけでは、実機でのフレームレートはわかりません。
 
 <details>
 <summary>フォーム、ハイドレーション、互換性</summary>
 
-- ブラウザ標準のフォームリセットで `GlassInput` は初期値に戻ります。`GlassSelect`、`Checkbox`、`Switch` は、アプリ側で `v-model` にバインドした値をリセットしてください。
-- `GlassActionButton` の既定値は `type="button"` です。送信ボタンとして使う場合は、フォームの `@submit` ハンドラーで入力を検証し、二重送信を防いでください。ブラウザの入力検証で送信が止まっても、ボタンのアクションは実行される場合があります。
-- 同じドキュメントに複数の Vue アプリを配置する場合は、アプリごとに異なる `app.config.idPrefix` を設定してください。同じアプリでは、サーバー側とクライアント側で同じプレフィックスを使います。
-- [プリレンダリング済みの 58 ルート](ACCEPTANCE.md)は、元の React プロジェクトと同じ URL 構成です。コンポーネントの API は Vue の慣例に従っています。カルーセルは実験的な機能です。
+- `GlassSelect`、`Checkbox`、`Switch` は、アプリ側で `v-model` をリセットしてください。`GlassActionButton` で送信するときは、フォームの `@submit` ハンドラーで入力を検証し、二重送信を防いでください。
+- 同じページに複数の Vue アプリを配置する場合は、アプリごとに異なる `app.config.idPrefix` を設定し、サーバー側とクライアント側で一致させてください。
+- カルーセルは実験的な機能です。詳しくは[検証範囲と制限](ACCEPTANCE.md)を参照してください。
 
 </details>
 
-## 謝辞とライセンス
+---
 
-Vitril は Bilal Abdullah Gürşen 氏の [Liquid Glass UI](https://github.com/bilalgursen/liquid-glass)（コミット `ce60ac1`）をベースにしています。[MIT ライセンス](LICENSE)と[フォントに関する表記](THIRD_PARTY_NOTICES.txt)を参照してください。
-
-[GlassCounter](src/components/liquid-glass/GlassCounter.ts) のアニメーションは [Transitions.dev](https://github.com/Jakubantalik/transitions.dev/blob/main/LICENSE) の実装をもとにしています。このコードをコンポーネントライブラリの一部として再配布できるかどうかは、まだ確認できていません。
+[MIT ライセンス](LICENSE) · [サードパーティに関する表記](THIRD_PARTY_NOTICES.txt)

@@ -2,83 +2,78 @@
 
 [简体中文](README.md) · **English** · [日本語](README.ja.md)
 
-Vitril is a Vue 3 component library that uses translucent CSS by default and optional WebGL2 effects for glass refraction.
+**Liquid glass components for Vue 3.** Bind a switch or slider with `v-model`, or nest a select inside a dialog. Vitril uses translucent CSS by default. Opt into WebGL2 for refraction.
 
-[Try the demo](#try-the-demo) · [Use the components](#use-the-components) · [Component map](DEMO-COVERAGE.md) · [Development](#development)
+[Component map](DEMO-COVERAGE.md) · [Demo source](src/site/Demo.vue) · [Use the source](#source) · [Button example](#button)
 
-## Try the demo
+## Run the demo in two steps
 
-From the repository root, use Node.js 24 and npm:
+With Node.js 24 and npm, run these commands from the repository root:
 
 ```sh
 npm ci
-npm run dev
+npm run dev -- --open /demo
 ```
 
-Open the URL Vite prints and append `/demo`. Try dragging the confirmation slider halfway, opening a select inside a dialog, or switching from 8 to 30 cards while the background moves.
+Your browser should open `/demo`. If it doesn't, append `/demo` to the local URL printed in the terminal.
 
-- **Component examples:** visit `/docs` in English or `/tr/docs` in Turkish.
-- **Offline demo:** run `npm run build:demo` and open `../Vitril-Demo.html` in a browser. No server is required.
+**Try it:** Release the confirmation slider halfway and watch it spring back. Switch from 8 to 30 cards, turn on the animated background and scroll through the stack.
 
-## Use the components
+- **Component docs:** English at `/docs`, Turkish at `/tr/docs`.
+- **Offline demo:** Run `npm run build:demo` and open `../Vitril-Demo.html` in a browser. No server needed.
 
-The `vitril` npm package is still in development and has not been published. Use the [Vue source](src/components/liquid-glass/) directly or start the local registry:
+<a name="source"></a>
+
+## Use Vitril in your project
+
+**`vitril` is not yet published on npm.** Use the [component source](src/components/liquid-glass/) directly or start the local source registry from the repository root:
 
 ```sh
 npm run build
 npm run preview -- --host 127.0.0.1
 ```
 
-Open `/demo` on the preview server to try the production build, or browse the registry at `/r/index.json`.
+Open `/demo` on the preview server to try the production build, or browse the registry at `/r/index.json`. Give shadcn-vue the full preview URL with one of these paths:
 
-In a Vue 3 project with Tailwind CSS 4 and the [Vue JSX plugin](vite.config.ts), give shadcn-vue the full URL of an entry on that server:
+| What you need | Registry path | Project setup |
+| --- | --- | --- |
+| One button and its supporting files | `/r/button.json` | Vue 3.5, Tailwind CSS 4 |
+| The full library | `/r/liquid-glass.json` | Also requires the [Vue JSX plugin](vite.config.ts). The entry declares Reka UI as a dependency. |
 
-| Path | Contents |
-| --- | --- |
-| `/r/button.json` | A single button and its supporting files |
-| `/r/liquid-glass.json` | The full library, including Reka UI as a dependency |
+<a name="button"></a>
 
-The registry keeps the original `liquid-glass` paths for compatibility. After adding the full library, try this in `src/App.vue`:
+## A button that counts
+
+After adding the button source, paste this into your project's `src/App.vue`. Click the button or focus it and press Enter to increment the count.
 
 ```vue
 <script setup lang="ts">
 import { ref } from 'vue'
-import { RangeSlider, Switch } from './components/liquid-glass'
+import GlassButton from './components/liquid-glass/GlassButton.vue'
 
-const muted = ref(false)
-const volume = ref(40)
+const count = ref(0)
 </script>
 
 <template>
-  <Switch v-model="muted" label="Mute" />
-  <RangeSlider v-model="volume" label="Volume" :disabled="muted" />
+  <GlassButton @click="count++">Count: {{ count }}</GlassButton>
 </template>
 ```
 
-See the [Vue exports](src/components/liquid-glass/index.ts) and [demo source](src/site/Demo.vue) for more examples. To enable refraction, call `setGlassRendering('optical')` before mounting the app.
+The full library's [Vue exports](src/components/liquid-glass/index.ts) include `setGlassRendering`. Call `setGlassRendering('optical')` before mounting the app to enable refraction.
 
-## Development
-
-| Command | What it checks |
-| --- | --- |
-| `npm run typecheck` | TypeScript and Vue templates |
-| `npm run test:selfcheck` | Production build, interactions, offline fallback and simulated touch on Linux |
-| `npm run test:demo:layout` | Light and dark layouts at four widths, after a build |
+## Development and testing
 
 See [performance measurements](PERFORMANCE.md) and [Android testing](ANDROID-TEST.md) for separate browser and device checks. Emulation does not establish a frame rate on a physical phone.
 
 <details>
 <summary>Forms, hydration and compatibility</summary>
 
-- Native reset restores `GlassInput`. Reset `v-model` yourself for `GlassSelect`, `Checkbox` and `Switch`.
-- `GlassActionButton` defaults to `type="button"`. For submit buttons, validate and guard against duplicate requests in the form's `@submit` handler. The action can run even when native validation blocks submission.
-- If several Vue apps share one document, assign each a distinct `app.config.idPrefix`. Match the server and client prefixes for each app.
-- The [58 prerendered routes](ACCEPTANCE.md) match the React project’s URL structure. Component APIs follow Vue conventions. The carousel is experimental.
+- Reset `v-model` yourself for `GlassSelect`, `Checkbox` and `Switch`. When submitting with `GlassActionButton`, validate and prevent duplicate requests in the form's `@submit` handler.
+- Assign each Vue app on a page a distinct `app.config.idPrefix`. Keep it the same on the server and client for each app.
+- The carousel is experimental. See [test coverage and limits](ACCEPTANCE.md).
 
 </details>
 
-## Credits and license
+---
 
-Vitril is based on [Liquid Glass UI by Bilal Abdullah Gürşen](https://github.com/bilalgursen/liquid-glass) at commit `ce60ac1`. See the [MIT license](LICENSE) and [font notices](THIRD_PARTY_NOTICES.txt).
-
-[GlassCounter](src/components/liquid-glass/GlassCounter.ts) adapts an animation from [Transitions.dev](https://github.com/Jakubantalik/transitions.dev/blob/main/LICENSE). Permission to redistribute that code in a component library has not been verified.
+[MIT license](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.txt)
