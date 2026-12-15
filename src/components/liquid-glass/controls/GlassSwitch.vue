@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { computed, shallowRef, useId, watch } from 'vue'
+import { computed, onMounted, onScopeDispose, shallowRef, useId, watch } from 'vue'
 import { drawTrack, scaleOptics } from './glass/draw'
 import { PRESS, pressedLens, saturate, sliderOptics, stepSpring, type Spring } from './glass/physics'
 import { useGlassCanvas } from './glass/useGlassCanvas'
-import { useFieldsetDisabled, useToggleText, type Theme, type ToggleText } from './shared'
+import { useToggleText, type Theme, type ToggleText } from './shared'
 
 export type SwitchProps = ToggleText & {
   checked?: boolean
@@ -44,7 +44,29 @@ const text = useToggleText(props, id)
 // button, dropping keyboard focus and interrupting captured gestures.
 const wrapperTag = props.label ? 'div' : 'span'
 const button = shallowRef<HTMLButtonElement>()
-const grouped = useFieldsetDisabled(button)
+// The first direct legend is exempt from a disabled fieldset, and that
+// legend can change while this button stays mounted. Native activation is
+// blocked immediately, but touch events for a custom drag can still arrive.
+const grouped = shallowRef(false)
+let fieldsetObserver: MutationObserver | undefined
+onMounted(() => {
+  const element = button.value
+  if (!element) return
+  const groups: HTMLFieldSetElement[] = []
+  for (let group = element.closest('fieldset'); group; group = group.parentElement?.closest('fieldset') ?? null)
+    groups.push(group)
+  if (!groups.length) return
+  const update = () => {
+    grouped.value = groups.some(group => group.disabled && !group.querySelector(':scope > legend')?.contains(element))
+  }
+  const includesLegend = (nodes: NodeList) => Array.from(nodes).some(node => node instanceof HTMLLegendElement)
+  update()
+  fieldsetObserver = new MutationObserver(records => {
+    if (records.some(record => record.type === 'attributes' || includesLegend(record.addedNodes) || includesLegend(record.removedNodes))) update()
+  })
+  for (const group of groups) fieldsetObserver.observe(group, { attributes: true, attributeFilter: ['disabled'], childList: true })
+})
+onScopeDispose(() => fieldsetObserver?.disconnect())
 const disabled = computed(() => props.disabled || grouped.value)
 const readOnly = computed(() => props.readOnly || props.readonly)
 const locked = computed(() => disabled.value || readOnly.value)
