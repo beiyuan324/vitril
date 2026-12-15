@@ -1,4 +1,4 @@
-import {createApp,h} from 'vue'
+import {createApp,h,ref} from 'vue'
 import GlassToaster from '../../src/components/liquid-glass/GlassToaster.vue'
 import GlassDialog from '../../src/components/liquid-glass/GlassDialog.vue'
 import {createToaster} from '../../src/components/liquid-glass/toast'
@@ -12,7 +12,11 @@ function send(queue){
   cancel:{label:'Keep',onCancel:()=>events.push('keep')},
  })
 }
-window.notifications={page,nested,events}
+const unavailable=ref('')
+const field=id=>h('div',{hidden:unavailable.value==='hidden',inert:unavailable.value==='inert'},[
+ h('input',{id,disabled:unavailable.value==='disabled'}),
+])
+window.notifications={page,nested,events,unavailable}
 createApp({render:()=>[
  h('button',{id:'export',onClick:()=>send(page)},'Export'),
  h(GlassToaster,{toaster:page,title:'Page',gather:false}),
@@ -24,8 +28,9 @@ createApp({render:()=>[
  h('button',{id:'other'},'Other'),
  h(GlassDialog,{trigger:'Open',title:'Edit'},{
   default:()=>[
-   h('input',{id:'name'}),
+   field('name'),
    h('button',{id:'send',onClick:()=>send(nested)},'Send'),
+   h(GlassDialog,{trigger:'Details',title:'Details'},{default:()=>field('detail'),close:()=>'Done'}),
    h(GlassToaster,{toaster:nested,title:'Nested',side:'bottom',shortcut:'F7',gather:false}),
   ],
   close:()=>'Close',

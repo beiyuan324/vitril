@@ -32,7 +32,7 @@ let stopGather:(()=>void)|undefined
 let timer:ReturnType<typeof setTimeout>|undefined, headTimer:ReturnType<typeof setTimeout>|undefined
 let hovering=false, focusInside=false
 let returnTo:HTMLElement|undefined
-const overDialog=shallowRef(false)
+const sourceDialog=shallowRef<HTMLElement>()
 const glass=computed<GlassOptics>(()=>({...SURFACE_CARD.optics,...props.optics,dark:{...SURFACE_CARD.optics.dark,
  ...(props.optics?.borderColor?{borderColor:props.optics.borderColor}:{}),
  ...(props.optics?.borderAlpha!==undefined?{borderAlpha:props.optics.borderAlpha}:{}),...props.optics?.dark}}))
@@ -44,7 +44,7 @@ function setFocus(e:FocusEvent,next:boolean){
   if(!inside && e.relatedTarget instanceof HTMLElement)returnTo=e.relatedTarget
   if(items.value.length>1 && e.target instanceof Element && e.target.matches(':focus-visible:not([data-toast-more])'))listed.value=true
  }else if(!inside && e.relatedTarget){
-  overDialog.value=false
+  sourceDialog.value=undefined
   returnTo=undefined
  }
  focusInside=next||inside
@@ -58,11 +58,19 @@ function focusNewest(){
  card(newest.id)?.focus()
 }
 function restoreFocus(){
- overDialog.value=false
- const target=returnTo
+ const dialog=sourceDialog.value,target=returnTo
+ sourceDialog.value=undefined
  returnTo=undefined
- if(target?.isConnected && target!==document.body)target.focus({preventScroll:true})
- else if(document.activeElement instanceof HTMLElement && region.value?.contains(document.activeElement))document.activeElement.blur()
+ const active=region.value?.ownerDocument.activeElement
+ if(target?.isConnected && target!==target.ownerDocument.body){
+  target.focus({preventScroll:true})
+  // Reka restores the scope itself for a removed field, but not one that
+  // stayed mounted and stopped accepting focus during the visit.
+  if(dialog?.contains(target)&&active&&region.value?.contains(active)&&active===target.ownerDocument.activeElement
+    &&dialog.matches('[data-state=open]:not([data-nested-dialog-open])')&&!dialog.closest('[hidden],[inert],[aria-hidden=true]')){
+   dialog.focus({preventScroll:true})
+  }
+ }else if(active instanceof HTMLElement && region.value?.contains(active))active.blur()
 }
 function shortcut(e:KeyboardEvent){
  const panel=region.value
@@ -77,8 +85,8 @@ function shortcut(e:KeyboardEvent){
  returnTo=current instanceof HTMLElement?current:undefined
  // Only a user-requested transfer from a dialog needs its own temporary
  // scope. A notification arriving must never take focus or pause a trap.
- if(current?.closest('[role=dialog],[role=alertdialog]'))overDialog.value=true
- else focusNewest()
+ sourceDialog.value=current?.closest<HTMLElement>('[role=dialog],[role=alertdialog]')??undefined
+ if(!sourceDialog.value)focusNewest()
 }
 watch([region,()=>items.value.length>0,()=>props.shortcut],([panel,active,key],_,cleanup)=>{
  if(!panel||!active||!key)return
@@ -138,7 +146,7 @@ watch(items,(current,previous)=>{
  // Only reconcile an active keyboard visit. An unrelated announcement
  // must not take focus from a form or open a collapsed stack on its own.
  const focused=region.value?.ownerDocument.activeElement
- if(!focused || !region.value?.contains(focused) || (!overDialog.value&&!focused.matches(':focus-visible')))return
+ if(!focused || !region.value?.contains(focused) || (!sourceDialog.value&&!focused.matches(':focus-visible')))return
  if(!current.length){restoreFocus();return}
  const tile=focused.closest<HTMLElement>('[data-glass-toast]')
  const id=Number(tile?.dataset.glassToast)
@@ -230,7 +238,7 @@ const placement=computed(()=>{
 </script>
 <template>
  <Teleport :to="portalTo">
-  <FocusScope as-child :present="overDialog" :loop="overDialog" @mount-auto-focus.prevent="focusNewest" @unmount-auto-focus.prevent>
+  <FocusScope as-child :present="!!sourceDialog" :loop="!!sourceDialog" @mount-auto-focus.prevent="focusNewest" @unmount-auto-focus.prevent>
   <aside ref="region" data-glass-skip aria-live="off" :aria-label="ariaLabel??title" :aria-hidden="!items.length||undefined" :data-listed="expanded?'':undefined"
     :class="['fixed z-[80] w-[min(22.5rem,calc(100vw-2rem))] [contain:layout] [-webkit-tap-highlight-color:transparent]',expanded&&'flex flex-col',!items.length&&'pointer-events-none',!$slots.item&&'liquid-toast-standard']"
     :style="placement" @pointerenter="setHover(true)" @pointerleave="setHover(false)" @focusin="setFocus($event,true)" @focusout="setFocus($event,false)" @click="press" @keydown.esc="escape" @keydown="shortcut">

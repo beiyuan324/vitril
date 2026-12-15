@@ -90,6 +90,27 @@ await checkComponentPage('scripts/fixtures/toast-focus.mjs',async page=>{
  await focus(page.locator('#other'))
  assert.deepEqual(await events(),['keep'])
 
+ // An edit can become unavailable while its user visits a notification.
+ // Return to the same dialog, not another action or the page behind it.
+ const details=page.getByRole('button',{name:'Details',exact:true})
+ for(const id of ['name','detail'])for(const mode of ['disabled','hidden','inert'])for(const leave of ['F6','Escape']){
+  await origin.press('Enter');await open.press('Enter');await focus(name)
+  const field=page.locator('#'+id)
+  if(id==='detail'){await details.press('Enter');await focus(field)}
+  const layer=page.locator('[role=dialog]').filter({has:field})
+  await key('F6');await focus(page.locator('[data-glass-toast]:not([inert])'))
+  await page.evaluate(mode=>notifications.unavailable.value=mode,mode)
+  await key(leave)
+  assert.ok(await layer.evaluate(el=>el===document.activeElement),[id,mode,leave].join(': '))
+  await key('Tab')
+  assert.ok(await layer.evaluate(el=>el.contains(document.activeElement)))
+  if(id==='detail'){await key('Escape');await focus(details)}
+  await close()
+  await page.evaluate(()=>{notifications.unavailable.value='';notifications.page.clear()})
+  await page.locator('[data-glass-toast]').first().waitFor({state:'detached'})
+ }
+ await page.locator('#other').focus()
+
  // While the original card holds focus both finite timers must stay paused,
  // then resume with their own remaining durations on exit.
  const now=Date.now()
