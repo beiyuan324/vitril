@@ -9,8 +9,10 @@ const props=withDefaults(defineProps<{size?:'sm'|'md'|'lg';clearable?:boolean;cl
   {size:'md',clearable:true,clearLabel:'Clear',shake:true,material:'clear',tint:.74,blur:3.5,hideAfter:2000})
 const host=shallowRef<HTMLDivElement>(), input=shallowRef<HTMLInputElement>(), errorShown=shallowRef(false)
 const errorId=useId()
-// Auto-hide the floating pill without losing a controlled field's invalid reason.
-const describeError=computed(()=>Boolean(props.error && (props.invalid || errorShown.value)))
+const nativeInvalid=shallowRef(false)
+const isInvalid=computed(()=>props.invalid || nativeInvalid.value)
+// The visual timeout is independent of the reason for a still-invalid field.
+const describeError=computed(()=>Boolean(props.error && isInvalid.value))
 function describedBy(){return [attrs['aria-describedby'],describeError.value && errorId].filter(Boolean).join(' ') || undefined}
 const sizes={sm:{h:32,pad:12,txt:'text-[16px] sm:text-[13px]',ico:'[&_svg]:size-3.5'},md:{h:40,pad:16,txt:'text-[16px] sm:text-sm',ico:'[&_svg]:size-4'},lg:{h:48,pad:18,txt:'text-[16px]',ico:'[&_svg]:size-[18px]'}}
 const styleSize=computed(()=>sizes[props.size])
@@ -29,6 +31,26 @@ function clear(event:MouseEvent){
   input.value?.focus()
 }
 let running:Animation | undefined, timer:ReturnType<typeof setTimeout> | undefined
+let composing=false
+function clearNativeFeedback(){
+  nativeInvalid.value=false
+  if(!props.invalid){clearTimeout(timer);running?.cancel();errorShown.value=false}
+}
+function syncNativeFeedback(){
+  const field=input.value
+  if(nativeInvalid.value && field && (!field.willValidate || (!composing && field.validity.valid)))
+    clearNativeFeedback()
+}
+function onNativeInput(event:Event){
+  // Vue's text model emits an ordinary input at composition end; do not
+  // dismiss feedback based on the browser's provisional composition text.
+  composing=(event as InputEvent).isComposing===true
+  syncNativeFeedback()
+}
+function onNativeInvalid(){
+  nativeInvalid.value=true
+  showInvalid()
+}
 // Native reset dispatches before restoring values, without input/change.
 // Capture the model before parent @reset handlers. Even a microtask can
 // run before the default action on a keyboard or pointer reset.
@@ -45,7 +67,7 @@ function reset(event:Event){
     const accepted=resets?.reverse().find(r=>!r.event.defaultPrevented && r.event.target===field.form)
     resets=undefined
     if(!accepted || field!==input.value)return
-    if(!props.invalid){clearTimeout(timer);running?.cancel();errorShown.value=false}
+    clearNativeFeedback()
     const text=field.value
     if(model.value===accepted.before && text!==String(accepted.before??'')){
       model.value=text
@@ -64,7 +86,8 @@ function bindForm(){
   owner?.addEventListener('reset',reset,true)
 }
 onMounted(bindForm)
-onUpdated(bindForm)
+onUpdated(()=>{bindForm();syncNativeFeedback()})
+watch(grouped,syncNativeFeedback,{flush:'post'})
 onScopeDispose(()=>{
   owner?.removeEventListener('reset',reset,true)
   clearTimeout(resetTask)
@@ -94,8 +117,8 @@ function forwarded(){const {class:_,style:__, ...rest}=attrs;return rest}
       !/(^|\s)!?(w-|max-w-full)/.test(String(attrs.class ?? '')) && 'w-72 max-w-full',material==='clear' && fallback,attrs.class]">
     <GlassLayer :material="material" :tint="tint" :blur="blur" :swell="false" :droplet="clearable ? (out ? 'apart' : 'merged') : 'none'" :optics="optics" />
     <span v-if="$slots.start" class="flex shrink-0 items-center whitespace-nowrap opacity-60 select-none"><slot name="start" /></span>
-    <input v-bind="forwarded()" ref="input" v-model="model" :aria-invalid="invalid || undefined" :aria-describedby="describedBy()" :disabled="disabled" :readonly="locked"
-      :class="['h-full min-w-0 flex-1 bg-transparent font-medium outline-none placeholder:font-normal placeholder:text-current/65 dark:placeholder:text-current/50 disabled:cursor-not-allowed',inputClass]" @invalid="showInvalid" />
+    <input v-bind="forwarded()" ref="input" v-model="model" :aria-invalid="isInvalid || undefined" :aria-describedby="describedBy()" :disabled="disabled" :readonly="locked"
+      :class="['h-full min-w-0 flex-1 bg-transparent font-medium outline-none placeholder:font-normal placeholder:text-current/65 dark:placeholder:text-current/50 disabled:cursor-not-allowed',inputClass]" @input="onNativeInput" @invalid="onNativeInvalid" />
     <span v-if="$slots.end" class="flex shrink-0 items-center whitespace-nowrap opacity-60 select-none"><slot name="end" /></span>
     <template v-if="clearable">
       <span aria-hidden="true" :class="['-ml-2 shrink-0 transition-[width] duration-300',ease]" :style="{width:(out ? styleSize.h*1.25-styleSize.pad/2 : 0)+'px'}" />
