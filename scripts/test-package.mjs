@@ -26,6 +26,22 @@ const args = process.argv.slice(2).filter(arg => arg !== '--save-tarball')
 const github = args[0] === '--github'
 assert.equal(args.length, github ? 2 : 0, 'Usage: test-package.mjs [--github X.Y.Z] [--save-tarball]')
 
+const upstreamLicenseName = 'LICENSE-UPSTREAM.txt'
+const upstreamReference = [
+  'Based on Bilal Abdullah Gürşen, Liquid Glass UI at ce60ac1 (MIT, see LICENSE).',
+  'https://github.com/bilalgursen/liquid-glass/tree/ce60ac1',
+].join('\n')
+const optionalUpstreamLink = /bilalgursen(?:\/|%2f)liquid-glass\b/i
+// Exact upstream LICENSE at ce60ac1563d41a28db965233eeb793e6608b7774.
+// Keep the source-side provenance above; only the scoped archive omits the link.
+function upstreamLicense() {
+  const license = readFileSync(join(root, 'scripts/fixtures/upstream-liquid-glass-ce60ac1.MIT.txt'))
+  assert.equal(createHash('sha256').update(license).digest('hex'),
+    'd2efc5797d974d50e4a7e6270bd6564be163ce3406d58398c5ddbc886e08d669',
+    'Original upstream MIT notice changed')
+  return license
+}
+
 // Generate only a local candidate. npm's private flag forbids *all* uploads,
 // including private registries, so never mutate the source development manifest.
 function githubCandidate(version) {
@@ -38,6 +54,7 @@ function githubCandidate(version) {
   return {
     ...source, name: '@beiyuan324/vitril', version, private: false,
     description: 'Vue 3 liquid-glass controls, surfaces and overlays.',
+    files: [...source.files, upstreamLicenseName],
     publishConfig: { access: 'restricted', registry: 'https://npm.pkg.github.com/' },
     repository: { type: 'git', url: 'git+https://github.com/beiyuan324/vitril.git', directory: 'packages/vue' },
   }
@@ -48,14 +65,18 @@ function privateNotice() {
   assert.ok(notice.startsWith(credits))
   const pending = 'The source and distribution review of this replacement is still pending;\nthis notice does not authorize publication.'
   assert.ok(credits.startsWith('Vitril — local development package') && credits.includes(pending))
+  assert.equal(credits.split(upstreamReference).length, 2, 'Expected one optional upstream project reference')
   assert.match(credits, /^Counter redistribution review: pending$/m)
-  // Only clarify audience and scope. Preserve the complete third-party notices.
-  return notice.replace('Vitril — local development package', [
+  // Only clarify the audience and this optional project reference; keep the
+  // complete third-party notices, including their provenance URLs.
+  return credits.replace('Vitril — local development package', [
     'Vitril — @beiyuan324/vitril for private GitHub Packages only.',
     'Do not distribute without explicit maintainer approval of this source and archive.',
     'Neither a local build nor a technical review grants redistribution rights.',
   ].join('\n')).replace('Counter redistribution review: pending', 'Public npm — Counter redistribution review: pending')
     .replace(pending, 'Public npm source approval remains pending. Private acceptance does not authorize public distribution.')
+    .replace(upstreamReference, 'Based on Bilal Abdullah Gürşen, Liquid Glass UI at ce60ac1 (MIT; see ' + upstreamLicenseName + ').')
+    + notice.slice(credits.length)
 }
 const meta = github ? githubCandidate(args[1]) : source
 const dir = mkdtempSync(join(tmpdir(), 'vitril-consumer-'))
@@ -95,6 +116,7 @@ try {
   const stage = github ? mkdtempSync(join(dir, 'github-')) : pkg
   if (github) {
     writeFileSync(join(stage, 'NOTICE.txt'), privateNotice())
+    writeFileSync(join(stage, upstreamLicenseName), upstreamLicense())
     for (const file of ['dist', 'LICENSE']) {
       cpSync(join(pkg, file), join(stage, file), { recursive: true })
     }
@@ -117,10 +139,12 @@ try {
   assert.equal(tar.filename, `${base}-${meta.version}.tgz`)
   const paths = tar.files.map(f => f.path)
   for (const path of paths) {
+    if (github && path === upstreamLicenseName) continue
     assert.match(path, /^(?:package\.json|README\.md|LICENSE|NOTICE\.txt|dist\/[\w./-]+\.(?:js|d\.ts|css))$/)
     assert.doesNotMatch(path, /(?:^|\/)(?:\.|site|docs|test|scripts|node_modules|public|demo)/i)
   }
-  for (const file of ['LICENSE', 'NOTICE.txt', 'README.md', 'dist/index.js', 'dist/style.css', 'dist/types/index.d.ts']) {
+  const required = ['LICENSE', 'NOTICE.txt', 'README.md', 'dist/index.js', 'dist/style.css', 'dist/types/index.d.ts']
+  for (const file of github ? [...required, upstreamLicenseName] : required) {
     assert.ok(paths.includes(file), 'Missing file: ' + file)
   }
   console.log('Packed', tar.filename, tar.size, 'bytes /', paths.length, 'files', tar.integrity)
@@ -156,6 +180,11 @@ try {
   assert.deepEqual(manifest, meta, 'The packed manifest must match the source')
   if (github) {
     assert.equal(notice, privateNotice())
+    assert.ok(notice.includes('see ' + upstreamLicenseName))
+    assert.deepEqual(readFileSync(join(installed, upstreamLicenseName)), upstreamLicense())
+    for (const path of paths) {
+      assert.doesNotMatch(read(join(installed, path)), optionalUpstreamLink, 'Unexpected optional upstream project link in ' + path)
+    }
     assert.ok(read(join(installed, 'README.md')).includes("'@beiyuan324/vitril/vite'"))
     for (const path of paths.filter(p => p.startsWith('dist/'))) {
       assert.deepEqual(readFileSync(join(installed, path)), readFileSync(join(pkg, path)), path)
@@ -165,7 +194,7 @@ try {
       root: json(join(root, 'package.json')), manifest, credits: notice, readme: read(join(installed, 'README.md')),
     }, true)
   }
-  assert.deepEqual(manifest.files, ['dist', 'LICENSE', 'NOTICE.txt'])
+  assert.deepEqual(manifest.files, ['dist', 'LICENSE', 'NOTICE.txt', ...(github ? [upstreamLicenseName] : [])])
   assert.deepEqual(manifest.sideEffects, ['**/*.css'])
   assert.deepEqual(Object.keys(manifest.exports).sort(), ['.', './package.json', './style.css', './vite'])
   assert.deepEqual(manifest.peerDependencies, { vue: '^' + vueVersion, vite: '^7.3.8' })
