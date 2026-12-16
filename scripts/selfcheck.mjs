@@ -25,6 +25,7 @@ const regressions = [
  'scripts/range-rail-outline-test.mjs',
  'scripts/input-native-validation-test.mjs',
  'scripts/input-error-neighbor-test.mjs',
+ 'scripts/accordion-opening-size-test.mjs',
 ]
 const output = resolve('.visual/selfcheck/offline.html')
 mkdirSync(resolve('.visual/selfcheck'), {recursive:true})
