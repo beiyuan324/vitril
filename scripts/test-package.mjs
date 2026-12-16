@@ -5,7 +5,7 @@ import { packagePolicy } from './release-guards.mjs'
 import { verifyMixedLayers } from './consumer-mixed-layers.mjs'
 import { verifyPopupCollection } from './consumer-popup-gc.mjs'
 import { execFileSync } from 'node:child_process'
-import { appendFileSync, cpSync, existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { appendFileSync, cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -21,7 +21,43 @@ const root = fileURLToPath(new URL('../', import.meta.url))
 const pkg = join(root, 'packages/vue')
 const read = path => readFileSync(path, 'utf8')
 const json = path => JSON.parse(read(path))
-const meta = json(join(pkg, 'package.json'))
+const source = json(join(pkg, 'package.json'))
+const args = process.argv.slice(2).filter(arg => arg !== '--save-tarball')
+const github = args[0] === '--github'
+assert.equal(args.length, github ? 2 : 0, 'Usage: test-package.mjs [--github X.Y.Z] [--save-tarball]')
+
+// Generate only a local candidate. npm's private flag forbids *all* uploads,
+// including private registries, so never mutate the source development manifest.
+function githubCandidate(version) {
+  assert.match(version, /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/)
+  assert.ok(version !== '0.0.0' && version.split('.').every(v => Number.isSafeInteger(Number(v))))
+  assert.equal(packagePolicy({
+    root: json(join(root, 'package.json')), manifest: source,
+    credits: read(join(pkg, 'credits.txt')), readme: read(join(pkg, 'README.md')),
+  }, true), 'development')
+  return {
+    ...source, name: '@beiyuan324/vitril', version, private: false,
+    description: 'Vue 3 liquid-glass controls, surfaces and overlays.',
+    publishConfig: { access: 'restricted', registry: 'https://npm.pkg.github.com/' },
+    repository: { type: 'git', url: 'git+https://github.com/beiyuan324/vitril.git', directory: 'packages/vue' },
+  }
+}
+function privateNotice() {
+  const notice = read(join(pkg, 'NOTICE.txt'))
+  const credits = read(join(pkg, 'credits.txt'))
+  assert.ok(notice.startsWith(credits))
+  const pending = 'The source and distribution review of this replacement is still pending;\nthis notice does not authorize publication.'
+  assert.ok(credits.startsWith('Vitril — local development package') && credits.includes(pending))
+  assert.match(credits, /^Counter redistribution review: pending$/m)
+  // Only clarify audience and scope. Preserve the complete third-party notices.
+  return notice.replace('Vitril — local development package', [
+    'Vitril — @beiyuan324/vitril for private GitHub Packages only.',
+    'Do not distribute without explicit maintainer approval of this source and archive.',
+    'Neither a local build nor a technical review grants redistribution rights.',
+  ].join('\n')).replace('Counter redistribution review: pending', 'Public npm — Counter redistribution review: pending')
+    .replace(pending, 'Public npm source approval remains pending. Private acceptance does not authorize public distribution.')
+}
+const meta = github ? githubCandidate(args[1]) : source
 const dir = mkdtempSync(join(tmpdir(), 'vitril-consumer-'))
 const run = (cmd, args, stdio = ['ignore', 'pipe', 'inherit']) =>
   execFileSync(cmd, args, { cwd: dir, stdio, encoding: 'utf8', env: { ...process.env, NODE_PATH: '' } })
@@ -56,9 +92,29 @@ function exportsOf(path) {
 
 let browser, server
 try {
-  const [tar] = JSON.parse(npm('pack', pkg, '--json'))
-  assert.equal(tar.name, 'vitril')
-  assert.equal(tar.filename, `vitril-${meta.version}.tgz`)
+  const stage = github ? mkdtempSync(join(dir, 'github-')) : pkg
+  if (github) {
+    writeFileSync(join(stage, 'NOTICE.txt'), privateNotice())
+    for (const file of ['dist', 'LICENSE']) {
+      cpSync(join(pkg, file), join(stage, file), { recursive: true })
+    }
+    writeFileSync(join(stage, 'package.json'), JSON.stringify(meta, null, 2) + '\n')
+    const usage = read(join(pkg, 'README.md')).split('Vue is a peer,')[1]?.split('See LICENSE and NOTICE.txt')[0]
+    assert.ok(usage?.includes("'vitril/vite'"))
+    writeFileSync(join(stage, 'README.md'), [
+      '# Vitril', '', 'Distribute only via private GitHub Packages after explicit maintainer acceptance',
+      'of this source and archive. Public npm source approval remains pending.', '',
+      'Authenticate to GitHub Packages and configure `@beiyuan324:registry=https://npm.pkg.github.com`.',
+      '', '```sh', 'npm install ' + meta.name + '@' + meta.version, '```', '',
+      'Vue is a peer,' + usage.replace(/'vitril(?=['/])/g, "'" + meta.name) + 'See LICENSE and NOTICE.txt for third-party credits.', '',
+    ].join('\n'))
+  }
+  const [tar] = JSON.parse(npm('pack', stage, '--json'))
+  if (github) rmSync(stage, { recursive: true })
+  assert.ok(['vitril', '@beiyuan324/vitril'].includes(meta.name))
+  assert.equal(tar.name, meta.name)
+  const base = meta.name === 'vitril' ? 'vitril' : 'beiyuan324-vitril'
+  assert.equal(tar.filename, `${base}-${meta.version}.tgz`)
   const paths = tar.files.map(f => f.path)
   for (const path of paths) {
     assert.match(path, /^(?:package\.json|README\.md|LICENSE|NOTICE\.txt|dist\/[\w./-]+\.(?:js|d\.ts|css))$/)
@@ -96,11 +152,19 @@ try {
   for (const credit of ['Jakub Antalik', 'Noman Ijaz', 'Tailwind Labs', 'Counter redistribution review:']) assert.ok(notice.includes(credit))
   assert.ok(notice.includes(read(join(root, 'scripts/reka-bridge-notices.txt'))))
   const manifest = json(join(installed, 'package.json'))
-  assert.equal(manifest.name, 'vitril')
+  assert.equal(manifest.name, meta.name)
   assert.deepEqual(manifest, meta, 'The packed manifest must match the source')
-  packagePolicy({
-    root: json(join(root, 'package.json')), manifest, credits: notice, readme: read(join(installed, 'README.md')),
-  }, true)
+  if (github) {
+    assert.equal(notice, privateNotice())
+    assert.ok(read(join(installed, 'README.md')).includes("'@beiyuan324/vitril/vite'"))
+    for (const path of paths.filter(p => p.startsWith('dist/'))) {
+      assert.deepEqual(readFileSync(join(installed, path)), readFileSync(join(pkg, path)), path)
+    }
+  } else {
+    packagePolicy({
+      root: json(join(root, 'package.json')), manifest, credits: notice, readme: read(join(installed, 'README.md')),
+    }, true)
+  }
   assert.deepEqual(manifest.files, ['dist', 'LICENSE', 'NOTICE.txt'])
   assert.deepEqual(manifest.sideEffects, ['**/*.css'])
   assert.deepEqual(Object.keys(manifest.exports).sort(), ['.', './package.json', './style.css', './vite'])
@@ -117,7 +181,10 @@ try {
   assert.match(read(join(installed, 'dist/GlassCounter.js')), /data-vitril-counter/)
   assert.ok(!existsSync(join(installed, 'node_modules/vue')))
   assert.ok(!existsSync(join(dir, 'node_modules/vue-router')))
-  cpSync(join(pkg, 'test'), dir, { recursive: true })
+  for (const file of readdirSync(join(pkg, 'test'))) {
+    const fixture = read(join(pkg, 'test', file))
+    writeFileSync(join(dir, file), fixture.replace(/'vitril(?=['/])/g, "'" + meta.name))
+  }
   writeFileSync(join(dir, 'index.html'), '<!doctype html><html lang="en"><div id="app"></div><script type="module" src="/main.ts"></script></html>')
   const expected = exportsOf(join(root, 'src/components/liquid-glass/index.ts'))
   assert.deepEqual(exportsOf(join(installed, manifest.types)), expected)
@@ -215,7 +282,7 @@ try {
   console.log('Style isolation, controls, dark mode, portals, nested select and WebGL-free default passed')
   await verifyPopupCollection(browser, page.url())
   console.log('PASS: offline-installed npm consumer released all 8 closed panels')
-  await verifyMixedLayers({ browser, dir, config, vuePlugin: vue({ compiler: fromApp('vue/compiler-sfc') }) })
+  await verifyMixedLayers({ browser, dir, config, packageName: meta.name, vuePlugin: vue({ compiler: fromApp('vue/compiler-sfc') }) })
   if (process.argv.includes('--save-tarball')) {
     // Retain the exact bytes installed by npm ci, never a second build or repack.
     const bytes = readFileSync(join(dir, tar.filename))

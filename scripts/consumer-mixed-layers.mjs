@@ -1,15 +1,16 @@
 import assert from 'node:assert/strict'
-import { copyFileSync, writeFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { build, preview } from 'vite'
 
 // Run inside the clean consumer, resolving both Vitril entry points from the
 // actual npm tarball. Never provide the plugin to the ordinary install test.
-export async function verifyMixedLayers({ browser, dir, config, vuePlugin }) {
-  copyFileSync(new URL('./fixtures/Mixed.vue', import.meta.url), join(dir, 'Mixed.vue'))
+export async function verifyMixedLayers({ browser, dir, config, vuePlugin, packageName }) {
+  const fixture = readFileSync(new URL('./fixtures/Mixed.vue', import.meta.url), 'utf8')
+  writeFileSync(join(dir, 'Mixed.vue'), fixture.replace("'vitril'", "'" + packageName + "'"))
   const adapter = join(dir, 'adapter.mjs')
-  writeFileSync(adapter, "export * from 'vitril/vite'")
+  writeFileSync(adapter, "export * from '" + packageName + "/vite'")
   const api = await import(pathToFileURL(adapter).href)
   assert.deepEqual(Object.keys(api), ['vitrilLayers'])
   const { vitrilLayers } = api
@@ -27,7 +28,7 @@ export async function verifyMixedLayers({ browser, dir, config, vuePlugin }) {
   for (const reverse of [false, true]) assert.match(await render(reverse), /Outer/)
   writeFileSync(join(dir, 'main.ts'), `
     import { createApp } from 'vue'
-    import 'vitril/style.css'
+    import '${packageName}/style.css'
     import Mixed from './Mixed.vue'
     createApp(Mixed, { reverse: location.search === '?reverse' }).mount('#app')
   `)
