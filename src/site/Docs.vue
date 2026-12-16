@@ -11,6 +11,7 @@ import {vueExampleFor} from '../docs/vue-examples'
 import news from '../docs/data/component-news.json'
 import {setGlassTempo} from '../components/liquid-glass/engine'
 import Example from './DocPreview.vue'
+import {createDocPreviewContent} from './doc-preview-content'
 const quick=shallowRef(false)
 watch(quick,on=>setGlassTempo(on?'quick':'default'))
 onScopeDispose(()=>setGlassTempo('default'))
@@ -19,6 +20,9 @@ const locale = computed(() => route.params.locale === 'tr' ? 'tr' : 'en')
 const localized = (slug?: string) => ({name:'docs',params:{locale:route.params.locale || '',slug:slug || ''}})
 const page = shallowRef<DocPage>()
 const failed=shallowRef(false)
+// Only examples on the same article share a result; deliberate navigation may
+// start a new attempt on a different article, without background retries.
+const previewContent=computed(()=>createDocPreviewContent(locale.value+':'+(page.value?.slug??'')))
 const slug = computed(() => typeof route.params.slug==='string'&&route.params.slug ? route.params.slug : 'introduction')
 page.value=readInitialDoc(slug.value)
 onServerPrefetch(async()=>{page.value=await loadDoc(slug.value)})
@@ -69,6 +73,7 @@ const navGroups=computed(()=>['start','components'].map(group=>({group,items:nav
   <article :aria-busy="loading||undefined" class="mx-auto flex w-full max-w-[760px] min-w-0 flex-1 flex-col gap-5 py-10 md:py-14">
    <template v-if="page">
     <header class="flex flex-col gap-3 pb-3">
+      <span role="status" class="sr-only">{{previewContent.failed.value?UI[locale].code.previewFailed:''}}</span>
       <div class="flex flex-wrap items-center justify-between gap-4">
        <p class="font-mono text-caption text-faint">{{page.group==='components'? (locale==='tr'?'Bileşenler':'Components') : (locale==='tr'?'Başlarken':'Get started')}}</p>
        <div class="flex items-center gap-1.5">
@@ -89,7 +94,7 @@ const navGroups=computed(()=>['start','components'].map(group=>({group,items:nav
       <p class="mt-3 text-muted-foreground">{{revision.latest.text[locale]}}</p>
       <p v-if="page.slug==='toast'" class="mt-3">{{locale==='tr'?'Vue sürümünde ayrı kuyruklar birbirinin bildirimlerini temizlemez.':'In Vue, separate queues do not clear each other’s notifications.'}}</p>
     </details>
-    <Example v-if="page.hero" :key="page.hero" :slug="page.slug" :example="page.hero" :locale="locale" :code="codeFor(page.hero)" :show-tempo="page.tempo" v-model:quick="quick" />
+    <Example v-if="page.hero" :key="previewContent.key+':'+page.hero" :content="previewContent" :slug="page.slug" :example="page.hero" :locale="locale" :code="codeFor(page.hero)" :show-tempo="page.tempo" v-model:quick="quick" />
     <template v-for="(block,i) in page.blocks" :key="i">
      <h2 v-if="block.type==='h'" class="mt-10 font-display text-2xl">{{block.text[locale]}}</h2>
      <p v-else-if="block.type==='p'||block.type==='note'" :class="['mt-4 max-w-[70ch] text-body text-muted-foreground',block.type==='note'&&'rounded-xl border border-border bg-muted/50 p-3']">{{block.text[locale]}}</p>
@@ -102,7 +107,7 @@ const navGroups=computed(()=>['start','components'].map(group=>({group,items:nav
      <div v-else-if="block.type==='frameworks'" class="mt-6 flex flex-wrap gap-2"><span v-for="fw in ['Vue','React','Svelte','Solid','Angular']" :key="fw" :class="['rounded-full border border-border px-4 py-2',fw==='Vue'&&'bg-muted font-semibold']">{{fw}}</span></div>
      <section v-else-if="block.type==='demo'" class="mt-8">
       <h3 v-if="block.title" class="mb-3 text-title font-medium">{{block.title[locale]}}</h3>
-      <Example :slug="page.slug" :example="block.id" :locale="locale" :code="codeFor(block.id)" v-model:quick="quick" />
+      <Example :key="previewContent.key+':'+block.id" :content="previewContent" :slug="page.slug" :example="block.id" :locale="locale" :code="codeFor(block.id)" v-model:quick="quick" />
      </section>
      <section v-else-if="block.type==='code'" class="mt-5 rounded-xl border border-border bg-muted p-4">
       <div class="mb-2 flex flex-wrap justify-between gap-3 text-ui"><span>Vue example</span><DocCopyButton :locale="locale" :text="codeFor(block.title??'',block.code)"/></div>
