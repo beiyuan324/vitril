@@ -1,14 +1,15 @@
 name: Private GitHub Packages
+run-name: Vitril ${{ inputs.mode }} ${{ inputs.version }}
 
 on:
   workflow_dispatch:
     inputs:
       mode:
-        description: Validate an archive or check the package namespace before publishing
+        description: Validate, preflight, verify an artifact read-only, or publish
         required: true
         type: choice
         default: validate
-        options: [validate, preflight, publish]
+        options: [validate, preflight, verify-artifact, publish]
       revision:
         description: Reviewed main commit (40 lowercase hex)
         required: true
@@ -17,8 +18,12 @@ on:
         description: Approved stable X.Y.Z
         required: true
         type: string
+      validation_run:
+        description: Verify-artifact/publish — successful validate run ID
+        required: false
+        type: string
       sha256:
-        description: Publish only — scoped tarball SHA-256 from validate for this revision and version
+        description: Verify-artifact/publish — scoped tarball SHA-256 from validate
         required: false
         type: string
       package_state:
@@ -39,39 +44,66 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  verify:
+  validate:
+    name: Validate scoped archive
     if: >-
-      inputs.mode != 'preflight' && github.repository == 'beiyuan324/vitril' && github.repository_id == '1495830634' &&
-      github.event.repository.private && github.ref == 'refs/heads/main'
+      inputs.mode == 'validate' && github.repository == 'beiyuan324/vitril' &&
+      github.repository_id == '1495830634' && github.event.repository.private &&
+      github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    timeout-minutes: 35
+    timeout-minutes: 20
     permissions:
+      actions: read
       contents: read
-    outputs:
-      artifact_id: ${{ steps.upload.outputs.artifact-id }}
     steps:
-      - name: Require exact main revision and explicit release inputs
+      - name: Check read-only validation inputs
         shell: bash
         env:
-          MODE: ${{ inputs.mode }}
-          REVIEWED: ${{ inputs.private_review }}
-          PACKAGE_STATE: ${{ inputs.package_state }}
-          ENABLED: ${{ vars.VITRIL_GITHUB_PACKAGES_RELEASE_ENABLED }}
           REVISION: ${{ inputs.revision }}
           VERSION: ${{ inputs.version }}
           SHA256: ${{ inputs.sha256 }}
+          VALIDATION_RUN: ${{ inputs.validation_run }}
+          REVIEWED: ${{ inputs.private_review }}
+          PACKAGE_STATE: ${{ inputs.package_state }}
         run: |
           set -euo pipefail
-          [[ "$GITHUB_REF" == refs/heads/main && "$GITHUB_SHA" == "$REVISION" ]]
-          case "$MODE" in
-            validate) [[ -z "$SHA256" && "$REVIEWED" != true && "$PACKAGE_STATE" == not-checked ]] ;;
-            publish)
-              [[ "$ENABLED" == true && "$REVIEWED" == true && "$SHA256" =~ ^[0-9a-f]{64}$ ]]
-              [[ "$GITHUB_ACTOR" == beiyuan324 && "$GITHUB_TRIGGERING_ACTOR" == beiyuan324 ]]
-              [[ "$PACKAGE_STATE" == first-private || "$PACKAGE_STATE" == existing-private ]] ;;
-            *) exit 1 ;;
-          esac
+          [[ "$GITHUB_EVENT_NAME" == workflow_dispatch && "$GITHUB_REF" == refs/heads/main && "$GITHUB_SHA" == "$REVISION" ]]
+          [[ "$GITHUB_ACTOR" == beiyuan324 && "$GITHUB_TRIGGERING_ACTOR" == beiyuan324 ]]
           [[ "$VERSION" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ && "$VERSION" != 0.0.0 ]]
+          [[ -z "$SHA256" && -z "$VALIDATION_RUN" && "$REVIEWED" != true && "$PACKAGE_STATE" == not-checked ]]
+      - &require_main_ci
+        name: Require exact trusted main push CI
+        id: ci
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REVISION: ${{ inputs.revision }}
+        run: |
+          set -euo pipefail
+          base=repos/beiyuan324/vitril/actions
+          [[ "$REVISION" =~ ^[a-f0-9]{40}$ && "$REVISION" == "$GITHUB_SHA" ]]
+          # Pin the workflow, not a commit status supplied by an arbitrary app.
+          ci="$(gh api --method GET "$base/workflows/454670345/runs" -f branch=main -f event=push -f head_sha="$REVISION" -F per_page=100 | jq -ce --arg sha "$REVISION" '
+            select(.total_count > 0 and .total_count == (.workflow_runs | length))
+            | .workflow_runs
+            | map(select(.workflow_id == 454670345 and (.path | split("@")[0]) == ".github/workflows/ci.yml"
+              and .head_branch == "main" and .head_sha == $sha and .event == "push"
+              and .repository.id == 1495830634 and .head_repository.id == 1495830634))
+            | max_by(.run_number)
+            | select(.status == "completed" and .conclusion == "success")')"
+          run="$(jq -er '.id | tostring' <<< "$ci")"
+          attempt="$(jq -er '.run_attempt | tostring' <<< "$ci")"
+          [[ "$run" =~ ^[1-9][0-9]*$ && "$attempt" =~ ^[1-9][0-9]*$ ]]
+          gh api --method GET "$base/runs/$run/attempts/$attempt/jobs" -F per_page=100 | jq -e \
+            --arg run "$run" --arg attempt "$attempt" --arg sha "$REVISION" '
+            select(.total_count == (.jobs | length))
+            | [.jobs[] | select(.name == "Build and test")]
+            | length == 1 and (.[0] | .status == "completed" and .conclusion == "success"
+              and (.run_id | tostring) == $run and (.run_attempt == null or (.run_attempt | tostring) == $attempt) and .head_sha == $sha
+              and ([.steps[] | select(.name == "Run npm run test:ci")] |
+                length == 1 and .[0].status == "completed" and .[0].conclusion == "success"))' >/dev/null
+          printf 'run=%s\nattempt=%s\n' "$run" "$attempt" >> "$GITHUB_OUTPUT"
+          printf 'Verified main CI: %s (attempt %s)\n' "$run" "$attempt"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.sha }}
@@ -81,34 +113,41 @@ jobs:
           node-version: '24.24.0'
           package-manager-cache: false
       - run: npm ci --ignore-scripts --no-audit --no-fund
-      - run: npm run test:ci
+      - run: npm run build:package
       - name: Install and test the exact scoped package offline
         id: test
         env:
           VERSION: ${{ inputs.version }}
         run: node scripts/test-package.mjs --github "$VERSION" --save-tarball
-      - name: Record rehearsal digest or require exact prior approval
+      - name: Seal validated bytes and their origin
         shell: bash
         env:
-          MODE: ${{ inputs.mode }}
-          EXPECTED: ${{ inputs.sha256 }}
           ACTUAL: ${{ steps.test.outputs.tested_sha256 }}
           VERSION: ${{ inputs.version }}
+          CI_RUN: ${{ steps.ci.outputs.run }}
+          CI_ATTEMPT: ${{ steps.ci.outputs.attempt }}
         run: |
           set -euo pipefail
-          [[ "$(git rev-parse HEAD)" == "$GITHUB_SHA" && "$ACTUAL" =~ ^[0-9a-f]{64}$ ]]
-          [[ "$MODE" == validate || "$ACTUAL" == "$EXPECTED" ]]
+          [[ "$(git rev-parse HEAD)" == "$GITHUB_SHA" && "$ACTUAL" =~ ^[a-f0-9]{64}$ ]]
           git diff --exit-code HEAD -- package.json package-lock.json packages/vue scripts
-          archive="packages/beiyuan324-vitril-$VERSION.tgz"
-          [[ -f "$archive" && ! -L "$archive" ]]
-          printf '%s  %s\n' "$ACTUAL" "$archive" | sha256sum --strict --check -
-          printf 'Mode: %s  \nRevision: %s  \nPackage: @beiyuan324/vitril@%s  \nSHA-256: %s\n' \
-            "$MODE" "$GITHUB_SHA" "$VERSION" "$ACTUAL" >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        id: upload
+          file="beiyuan324-vitril-$VERSION.tgz"
+          [[ -f "packages/$file" && ! -L "packages/$file" ]]
+          printf '%s  %s\n' "$ACTUAL" "packages/$file" | sha256sum --strict --check -
+          jq -n --arg revision "$GITHUB_SHA" --arg version "$VERSION" --arg file "$file" --arg sha256 "$ACTUAL" \
+            --arg run "$GITHUB_RUN_ID" --arg attempt "$GITHUB_RUN_ATTEMPT" \
+            --arg ci_run "$CI_RUN" --arg ci_attempt "$CI_ATTEMPT" \
+            '{schema:1, repository_id:1495830634, workflow_id:456531278, mode:"validate",
+              revision:$revision, version:$version, file:$file, sha256:$sha256,
+              run:$run, attempt:$attempt, ci_run:$ci_run, ci_attempt:$ci_attempt}' > packages/release-evidence.json
+          printf 'Validate run ID: %s  \nAttempt: %s  \nRevision: %s  \nPackage: @beiyuan324/vitril@%s  \nSHA-256: %s\n' \
+            "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$GITHUB_SHA" "$VERSION" "$ACTUAL" >> "$GITHUB_STEP_SUMMARY"
+      - name: Retain the validated archive
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: scoped-${{ github.run_id }}-${{ github.run_attempt }}
-          path: packages/beiyuan324-vitril-${{ inputs.version }}.tgz
+          name: scoped-validate-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            packages/beiyuan324-vitril-${{ inputs.version }}.tgz
+            packages/release-evidence.json
           if-no-files-found: error
           compression-level: 0
           retention-days: 3
@@ -198,15 +237,184 @@ jobs:
           fi
           echo "Private package, linked repository and exact registry bytes verified."
 
-  publish:
-    needs: verify
+  authorize:
+    name: Resolve the approved validation artifact
     if: >-
-      needs.verify.result == 'success' && needs.verify.outputs.artifact_id != '' &&
+      github.repository == 'beiyuan324/vitril' && github.repository_id == '1495830634' &&
+      github.event.repository.private && github.ref == 'refs/heads/main' &&
+      (inputs.mode == 'verify-artifact' ||
+        (inputs.mode == 'publish' && inputs.private_review &&
+          vars.VITRIL_GITHUB_PACKAGES_RELEASE_ENABLED == 'true'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read
+    outputs:
+      artifact_id: ${{ steps.source.outputs.id }}
+      zip_digest: ${{ steps.source.outputs.zip_digest }}
+      validation_attempt: ${{ steps.source.outputs.attempt }}
+      ci_run: ${{ steps.ci.outputs.run }}
+      ci_attempt: ${{ steps.ci.outputs.attempt }}
+    steps:
+      - name: Check owner authorization and exact release inputs
+        shell: bash
+        env:
+          MODE: ${{ inputs.mode }}
+          ENABLED: ${{ vars.VITRIL_GITHUB_PACKAGES_RELEASE_ENABLED }}
+          REVIEWED: ${{ inputs.private_review }}
+          PACKAGE_STATE: ${{ inputs.package_state }}
+          REVISION: ${{ inputs.revision }}
+          VERSION: ${{ inputs.version }}
+          EXPECTED: ${{ inputs.sha256 }}
+          VALIDATION_RUN: ${{ inputs.validation_run }}
+          RUNNER_KIND: ${{ runner.environment }}
+        run: |
+          set -euo pipefail
+          [[ "$RUNNER_KIND" == github-hosted ]]
+          [[ "$GITHUB_ACTOR" == beiyuan324 && "$GITHUB_TRIGGERING_ACTOR" == beiyuan324 ]]
+          [[ "$GITHUB_REPOSITORY" == beiyuan324/vitril && "$GITHUB_EVENT_NAME" == workflow_dispatch ]]
+          [[ "$GITHUB_REF" == refs/heads/main && "$REVISION" =~ ^[a-f0-9]{40}$ && "$GITHUB_SHA" == "$REVISION" ]]
+          [[ "$VERSION" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ && "$VERSION" != 0.0.0 ]]
+          [[ "$EXPECTED" =~ ^[a-f0-9]{64}$ && "$VALIDATION_RUN" =~ ^[1-9][0-9]*$ && "$VALIDATION_RUN" != "$GITHUB_RUN_ID" ]]
+          case "$MODE" in
+            verify-artifact) [[ "$REVIEWED" != true && "$PACKAGE_STATE" == not-checked ]] ;;
+            publish)
+              [[ "$ENABLED" == true && "$REVIEWED" == true ]]
+              [[ "$PACKAGE_STATE" == first-private || "$PACKAGE_STATE" == existing-private ]] ;;
+            *) exit 1 ;;
+          esac
+      - *require_main_ci
+      - name: Resolve the current successful validate attempt and its immutable artifact
+        id: source
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REVISION: ${{ inputs.revision }}
+          VERSION: ${{ inputs.version }}
+          VALIDATION_RUN: ${{ inputs.validation_run }}
+        run: |
+          set -euo pipefail
+          base="repos/beiyuan324/vitril/actions/runs/$VALIDATION_RUN"
+          attempt="$(gh api "$base" | jq -er --arg run "$VALIDATION_RUN" --arg sha "$REVISION" --arg title "Vitril validate $VERSION" '
+            select((.id | tostring) == $run and .workflow_id == 456531278
+              and (.path | split("@")[0]) == ".github/workflows/github-packages.yml"
+              and .head_sha == $sha and .head_branch == "main" and .event == "workflow_dispatch"
+              and .repository.id == 1495830634 and .head_repository.id == 1495830634
+              and .actor.login == "beiyuan324" and .triggering_actor.login == "beiyuan324"
+              and .display_title == $title and .status == "completed" and .conclusion == "success")
+            | .run_attempt | tostring')"
+          [[ "$attempt" =~ ^[1-9][0-9]*$ ]]
+          gh api --method GET "$base/attempts/$attempt/jobs" -F per_page=100 | jq -e \
+            --arg run "$VALIDATION_RUN" --arg attempt "$attempt" --arg sha "$REVISION" '
+            select(.total_count == (.jobs | length))
+            | [.jobs[] | select(.name == "Validate scoped archive")]
+            | length == 1 and (.[0] | .status == "completed" and .conclusion == "success"
+              and (.run_id | tostring) == $run and (.run_attempt == null or (.run_attempt | tostring) == $attempt) and .head_sha == $sha
+              and ([.steps[] | select(.name == "Install and test the exact scoped package offline" or .name == "Retain the validated archive")] |
+                length == 2 and (map(.name) | unique | length) == 2
+                and all(.[]; .status == "completed" and .conclusion == "success")))' >/dev/null
+          name="scoped-validate-$VALIDATION_RUN-$attempt"
+          artifact="$(gh api --method GET "$base/artifacts" -f name="$name" -F per_page=100 | jq -ce \
+            --arg run "$VALIDATION_RUN" --arg sha "$REVISION" --arg name "$name" '
+            select(.total_count == 1 and (.artifacts | length) == 1) | .artifacts[0]
+            | select(.name == $name and .expired == false and .size_in_bytes > 0
+              and (.workflow_run.id | tostring) == $run and .workflow_run.head_sha == $sha
+              and .workflow_run.head_branch == "main" and .workflow_run.repository_id == 1495830634
+              and .workflow_run.head_repository_id == 1495830634)')"
+          id="$(jq -er '.id | tostring' <<< "$artifact")"
+          digest="$(jq -er '.digest' <<< "$artifact")"
+          [[ "$id" =~ ^[1-9][0-9]*$ && "$digest" =~ ^sha256:[a-f0-9]{64}$ ]]
+          printf 'id=%s\nzip_digest=%s\nattempt=%s\n' "$id" "${digest#sha256:}" "$attempt" >> "$GITHUB_OUTPUT"
+
+  verify_artifact:
+    name: Verify the reviewed artifact without publishing
+    needs: authorize
+    if: >-
+      inputs.mode == 'verify-artifact' && needs.authorize.result == 'success' &&
+      needs.authorize.outputs.artifact_id != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read
+    steps:
+      - &download_approved_archive
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.authorize.outputs.artifact_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: beiyuan324/vitril
+          run-id: ${{ inputs.validation_run }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/tested
+          skip-decompress: true
+          digest-mismatch: error
+      - &check_approved_archive
+        name: Verify private destination and approved bytes
+        shell: bash
+        env:
+          MODE: ${{ inputs.mode }}
+          ENABLED: ${{ vars.VITRIL_GITHUB_PACKAGES_RELEASE_ENABLED }}
+          RUNNER_KIND: ${{ runner.environment }}
+          EXPECTED: ${{ inputs.sha256 }}
+          VERSION: ${{ inputs.version }}
+          REVISION: ${{ inputs.revision }}
+          VALIDATION_RUN: ${{ inputs.validation_run }}
+          VALIDATION_ATTEMPT: ${{ needs.authorize.outputs.validation_attempt }}
+          ZIP_DIGEST: ${{ needs.authorize.outputs.zip_digest }}
+          CI_RUN: ${{ needs.authorize.outputs.ci_run }}
+          CI_ATTEMPT: ${{ needs.authorize.outputs.ci_attempt }}
+        run: |
+          set -euo pipefail
+          [[ "$RUNNER_KIND" == github-hosted && "$GITHUB_EVENT_NAME" == workflow_dispatch ]]
+          [[ "$GITHUB_ACTOR" == beiyuan324 && "$GITHUB_TRIGGERING_ACTOR" == beiyuan324 ]]
+          case "$MODE:$GITHUB_JOB" in
+            verify-artifact:verify_artifact) ;;
+            publish:publish) [[ "$ENABLED" == true ]] ;;
+            *) exit 1 ;;
+          esac
+          [[ "$GITHUB_REPOSITORY" == beiyuan324/vitril && "$GITHUB_REF" == refs/heads/main && "$GITHUB_SHA" == "$REVISION" ]]
+          [[ "$EXPECTED" =~ ^[0-9a-f]{64}$ ]]
+          [[ "$VERSION" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ && "$VERSION" != 0.0.0 ]]
+          [[ "$ZIP_DIGEST" =~ ^[a-f0-9]{64}$ ]]
+          shopt -s nullglob dotglob
+          zips=("$RUNNER_TEMP/tested/"*)
+          [[ "${#zips[@]}" == 1 && -f "${zips[0]}" && ! -L "${zips[0]}" ]]
+          zip="${zips[0]}"
+          printf '%s  %s\n' "$ZIP_DIGEST" "$zip" | sha256sum --strict --check -
+          file="beiyuan324-vitril-$VERSION.tgz"
+          entries="$(unzip -Z1 "$zip" | LC_ALL=C sort)"
+          [[ "$entries" == "$(printf '%s\n' "$file" release-evidence.json)" ]]
+          unzip -p "$zip" release-evidence.json | jq -es --arg revision "$REVISION" --arg version "$VERSION" \
+            --arg file "$file" --arg sha256 "$EXPECTED" --arg run "$VALIDATION_RUN" --arg attempt "$VALIDATION_ATTEMPT" \
+            --arg ci_run "$CI_RUN" --arg ci_attempt "$CI_ATTEMPT" '
+            . == [{schema:1, repository_id:1495830634, workflow_id:456531278, mode:"validate",
+              revision:$revision, version:$version, file:$file, sha256:$sha256,
+              run:$run, attempt:$attempt, ci_run:$ci_run, ci_attempt:$ci_attempt}]' >/dev/null
+          archive="$RUNNER_TEMP/$file"
+          unzip -p "$zip" "$file" > "$archive"
+          printf '%s  %s\n' "$EXPECTED" "$archive" | sha256sum --strict --check -
+          tar -xOzf "$archive" package/package.json | jq -es --arg version "$VERSION" '
+            length == 1 and (.[0] | .name == "@beiyuan324/vitril" and .version == $version and
+              .private == false and (has("scripts") | not) and
+              .repository.url == "git+https://github.com/beiyuan324/vitril.git" and
+              .publishConfig == {"access":"restricted","registry":"https://npm.pkg.github.com/"})'
+          if [[ "$MODE" == verify-artifact ]]; then
+            printf 'Verified validate run %s, attempt %s. ZIP, manifest and package SHA-256 matched. Nothing published.\n' \
+              "$VALIDATION_RUN" "$VALIDATION_ATTEMPT" | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            printf 'GH_ARCHIVE=%s\n' "$archive" >> "$GITHUB_ENV"
+          fi
+
+  publish:
+    needs: authorize
+    if: >-
+      needs.authorize.result == 'success' && needs.authorize.outputs.artifact_id != '' &&
       inputs.mode == 'publish' && inputs.private_review &&
       vars.VITRIL_GITHUB_PACKAGES_RELEASE_ENABLED == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
+      actions: read
       contents: read
       packages: write
     steps:
@@ -217,35 +425,8 @@ jobs:
           package-manager-cache: false
           registry-url: 'https://npm.pkg.github.com'
           scope: '@beiyuan324'
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          artifact-ids: ${{ needs.verify.outputs.artifact_id }}
-          merge-multiple: true
-          path: ${{ runner.temp }}/tested
-          digest-mismatch: error
-      - name: Verify private destination and approved bytes
-        shell: bash
-        env:
-          ENABLED: ${{ vars.VITRIL_GITHUB_PACKAGES_RELEASE_ENABLED }}
-          RUNNER_KIND: ${{ runner.environment }}
-          EXPECTED: ${{ inputs.sha256 }}
-          VERSION: ${{ inputs.version }}
-          REVISION: ${{ inputs.revision }}
-        run: |
-          set -euo pipefail
-          [[ "$ENABLED" == true && "$RUNNER_KIND" == github-hosted && "$GITHUB_EVENT_NAME" == workflow_dispatch ]]
-          [[ "$GITHUB_REPOSITORY" == beiyuan324/vitril && "$GITHUB_REF" == refs/heads/main && "$GITHUB_SHA" == "$REVISION" ]]
-          [[ "$EXPECTED" =~ ^[0-9a-f]{64}$ ]]
-          [[ "$VERSION" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ && "$VERSION" != 0.0.0 ]]
-          archive="$RUNNER_TEMP/tested/beiyuan324-vitril-$VERSION.tgz"
-          [[ -f "$archive" && ! -L "$archive" ]]
-          printf '%s  %s\n' "$EXPECTED" "$archive" | sha256sum --strict --check -
-          tar -xOzf "$archive" package/package.json | jq -es --arg version "$VERSION" '
-            length == 1 and (.[0] | .name == "@beiyuan324/vitril" and .version == $version and
-              .private == false and (has("scripts") | not) and
-              .repository.url == "git+https://github.com/beiyuan324/vitril.git" and
-              .publishConfig == {"access":"restricted","registry":"https://npm.pkg.github.com/"})'
-          printf 'GH_ARCHIVE=%s\n' "$archive" >> "$GITHUB_ENV"
+      - *download_approved_archive
+      - *check_approved_archive
       - name: Publish only to private GitHub Packages
         shell: bash
         env:
