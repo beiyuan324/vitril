@@ -107,10 +107,17 @@ await checkComponentPage('scripts/fixtures/native-form.mjs',async p=>{
  await set({prevent:false});await reset.press('Enter');await settle()
  assert.deepEqual((await read()).values,['','',''])
  assert.deepEqual(await disabled(),[true,true,true,true])
- assert.deepEqual((await read()).events,[['first',''],['second',''],['linked','']])
+ const accepted=(await read()).events
+ // Checkbox and text controls reconcile independently after the reset.
+ // Preserve the original order of all text proposals and require one checkbox proposal.
+ assert.equal(accepted.length,4)
+ assert.deepEqual(accepted.filter(([name])=>name!=='checked'),[['first',''],['second',''],['linked','']])
+ assert.deepEqual(accepted.filter(([name])=>name==='checked'),[['checked',false]])
+ assert.equal(await b.getByRole('checkbox',{name:'b agree',exact:true}).getAttribute('aria-checked'),'false')
+ assert(!Object.hasOwn(await data(),'agree'),'An unchecked reset checkbox is not submitted')
  assert.equal((await read('a')).values[0],'other')
  await set({disabled:true});await set({disabled:false})
- assert.deepEqual(await data(),{first:'',second:'',plain:'',agree:'on',linked:''})
+ assert.deepEqual(await data(),{first:'',second:'',plain:'',linked:''})
 
  // A reset handler can reject a controlled update. Explicit form owners
  // can change without remounting the field.
