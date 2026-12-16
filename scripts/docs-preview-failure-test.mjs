@@ -89,9 +89,23 @@ function clean(telemetry){
 try{
  browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH??await bundled.executablePath(),args:bundled.args})
  for(const cfg of [
-  {id:'EN',prefix:'',touch:false,code:'Code',copy:'Copy',pending:'Loading interactive preview…',failed:'Could not load the interactive preview.',reload:'Reload page',tempo:'Quick'},
-  {id:'TR',prefix:'/tr',touch:true,code:'Kod',copy:'Kopyala',pending:'Etkileşimli önizleme yükleniyor…',failed:'Etkileşimli önizleme yüklenemedi.',reload:'Sayfayı yenile',tempo:'Hızlı'},
+  {id:'EN',prefix:'',touch:false,code:'Code',copy:'Copy',pending:'Loading interactive preview…',static:'JavaScript is required to use this preview.',failed:'Could not load the interactive preview.',reload:'Reload page',tempo:'Quick'},
+  {id:'TR',prefix:'/tr',touch:true,code:'Kod',copy:'Kopyala',pending:'Etkileşimli önizleme yükleniyor…',static:'Etkileşim için JavaScript gerekir.',failed:'Etkileşimli önizleme yüklenemedi.',reload:'Sayfayı yenile',tempo:'Hızlı'},
  ]){
+  const staticPage=await browser.newPage({javaScriptEnabled:false,viewport:{width:cfg.touch?393:1280,height:790}})
+  try{
+   await staticPage.route('**/*',r=>r.request().url().startsWith(origin+'/')?r.continue():r.abort())
+   await staticPage.goto(origin+cfg.prefix+'/docs/button')
+   const example=panel(staticPage)
+   assert(await example.getByText(cfg.static,{exact:true}).isVisible())
+   assert.equal(await describedByInAX(staticPage,example),cfg.static)
+   assert.equal(await example.getByText(cfg.pending,{exact:true}).count(),0,'Prerendered markup must not rely on an async stylesheet to hide loading text')
+   assert.equal(await example.getByText(cfg.failed,{exact:true}).count(),0)
+   assert.equal(await example.getByRole('button',{name:'Save',exact:true}).count(),0)
+   assert((await example.boundingBox()).height>=340)
+   console.log(cfg.id,'no-JavaScript visible and AX state agree; prerendered snapshot remains inert')
+  }finally{await staticPage.close()}
+
   const input=await context(cfg)
   try{
    const {page,telemetry}=input
@@ -187,5 +201,5 @@ try{
    console.log(cfg.id,'rejecting the obsolete request after navigation did not disturb Home')
   }finally{stale.release();await stale.page.close()}
  }
- console.log('PASS: EN/TR preview failure, Code/Copy, focus, explicit reload, Quick, and stale navigation')
+ console.log('PASS: EN/TR static markup, preview failure, Code/Copy, focus, explicit reload, Quick, and stale navigation')
 }finally{await browser?.close();await server.close()}

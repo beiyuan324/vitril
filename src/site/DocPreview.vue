@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, shallowRef, useId } from 'vue'
+import { computed, onMounted, shallowRef, useId } from 'vue'
 import { UI } from './ui'
 import DocCopyButton from './DocCopyButton.vue'
 import type { createDocPreviewContent } from './doc-preview-content'
@@ -10,6 +10,8 @@ const Switch=props.content.Tempo
 function reload(){window.location.reload()}
 const quick=defineModel<boolean>('quick',{default:false})
 const tab=shallowRef<'preview'|'code'>('preview')
+const shellReady=shallowRef(false)
+onMounted(()=>{shellReady.value=true})
 // The outer route can hydrate before either child. Keep the original SSR
 // geometry but don't expose its controls until their own handlers exist.
 const exampleReady=shallowRef(false)
@@ -46,8 +48,7 @@ const css='rounded-md px-2.5 py-1.5 text-ui text-muted-foreground outline-none h
    </div>
    <p v-else-if="!exampleReady" :id="key+'-preview-note'" class="pointer-events-none absolute inset-x-3 bottom-3 flex justify-center text-center text-caption">
     <span class="rounded-md border border-border bg-background px-2 py-1 text-foreground">
-     <span class="preview-static">{{UI[locale].code.requiresJavaScript}}</span>
-     <span class="preview-loading">{{UI[locale].code.loadingPreview}}</span>
+     {{shellReady?UI[locale].code.loadingPreview:UI[locale].code.requiresJavaScript}}
     </span>
    </p>
   </div>
@@ -62,7 +63,3 @@ const css='rounded-md px-2.5 py-1.5 text-ui text-muted-foreground outline-none h
   </div>
  </section>
 </template>
-<style scoped>
-.preview-loading,#app[data-vue-ready=true] .preview-static{display:none}
-#app[data-vue-ready=true] .preview-loading{display:inline}
-</style>
