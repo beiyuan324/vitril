@@ -130,7 +130,7 @@ function forwarded(){const {class:_,style:__, ...rest}=attrs;return rest}
       </button>
     </template>
     <span v-if="error" :id="errorId" class="sr-only" role="status">{{describeError ? error : ''}}</span>
-    <Transition name="glass-input-error"><span v-if="errorShown && error" aria-hidden="true" class="absolute left-1/2 top-[calc(100%+8px)] -translate-x-1/2 whitespace-nowrap rounded-full bg-neutral-950 px-3 py-1.5 text-xs font-medium text-white">{{error}}</span></Transition>
+    <Transition name="glass-input-error"><span v-if="errorShown && error" aria-hidden="true" class="pointer-events-none absolute left-1/2 top-[calc(100%+8px)] -translate-x-1/2 whitespace-nowrap rounded-full bg-neutral-950 px-3 py-1.5 text-xs font-medium text-white">{{error}}</span></Transition>
   </div>
 </template>
 <style>
