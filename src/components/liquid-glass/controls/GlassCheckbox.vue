@@ -1,3 +1,27 @@
+<script lang="ts">
+type ResetHandler = (event:Event) => void
+const checkboxResetRoots = new WeakMap<Node,{handlers:Set<ResetHandler>; dispatch:ResetHandler}>()
+function subscribeToCheckboxReset(root:Node,handler:ResetHandler){
+  let scope=checkboxResetRoots.get(root)
+  if(!scope){
+    const handlers=new Set<ResetHandler>()
+    const dispatch=(event:Event)=>{for(const onReset of handlers)onReset(event)}
+    scope={handlers,dispatch}
+    checkboxResetRoots.set(root,scope)
+    root.addEventListener('reset',dispatch,true)
+  }
+  const {handlers,dispatch}=scope
+  handlers.add(handler)
+  return ()=>{
+    handlers.delete(handler)
+    if(!handlers.size){
+      root.removeEventListener('reset',dispatch,true)
+      checkboxResetRoots.delete(root)
+    }
+  }
+}
+</script>
+
 <script setup lang="ts">
 import { computed, shallowRef, useId, watch } from 'vue'
 import { roundRect, scaleOptics } from './glass/draw'
@@ -32,6 +56,32 @@ const REST_BEND = 0.55
 
 const props = withDefaults(defineProps<Omit<CheckboxProps,'checked'|'onChange'>>(), { label:'Remember this device', shape:'rounded',size:'md',swell:1.18 })
 const model = defineModel<boolean>({ default: true })
+const button = shallowRef<HTMLButtonElement>()
+const initial = model.value
+watch([()=>button.value,()=>Boolean(props.name)],([control,named],_,cleanup)=>{
+  if(!control || !named) return
+  const root=control.getRootNode()
+  if(root.nodeType!==9 && !(root.nodeType===11 && 'host' in root)) return
+  let task:ReturnType<typeof setTimeout>|undefined
+  let resets:{event:Event;form:HTMLFormElement;before:boolean}[]|undefined
+  // Resolve the native owner when the form resets, including if this
+  // component has moved to a different form in the same tree.
+  const stop=subscribeToCheckboxReset(root,event=>{
+    const form=control.form
+    if(event.defaultPrevented || !form || event.target!==form) return
+    // The target can be cleared after dispatch inside a shadow tree.
+    const change={event,form,before:model.value}
+    if(resets){resets.push(change);return}
+    resets=[change]
+    // Late listeners can cancel or supply an explicit controlled value.
+    task=setTimeout(()=>{
+      const accepted=resets?.reverse().find(entry=>!entry.event.defaultPrevented && entry.form===control.form)
+      resets=undefined
+      if(accepted && accepted.before===model.value && model.value!==initial) model.value=initial
+    },0)
+  })
+  cleanup(()=>{stop();clearTimeout(task);resets=undefined})
+},{flush:'post'})
 const pressed = shallowRef(false)
 const id = useId()
 const text = useToggleText(props, id)
@@ -110,7 +160,7 @@ function drawMark(ctx:CanvasRenderingContext2D, progress:number, cx:number, cy:n
   <div :data-theme="theme" class="inline-flex items-start gap-3">
     <!-- A plain Tailwind install has no bg-muted token. The theme still wins over :where().
          Mark the unchecked edge even when that themed fill matches the card. -->
-    <button :id="id" type="button" role="checkbox" :aria-checked="model" :aria-label="text.label" :aria-labelledby="text.labelledBy" :aria-describedby="text.describedBy"
+    <button ref="button" :id="id" type="button" role="checkbox" :aria-checked="model" :aria-label="text.label" :aria-labelledby="text.labelledBy" :aria-describedby="text.describedBy"
       :disabled="disabled" :style="{width:boxSize+'px',height:boxSize+'px',borderRadius:(shape==='circle' ? boxSize/2 : boxSize*.3)+'px'}"
       class="relative shrink-0 cursor-pointer bg-muted [:where(&[aria-checked=false])]:bg-neutral-500 [&[aria-checked=false]]:ring-1 [&[aria-checked=false]]:ring-inset [&[aria-checked=false]]:ring-[color:var(--muted-foreground,#737373)] forced-colors:border forced-colors:border-[ButtonText] disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3291FF]"
       @click="model=!model" @pointerdown="pressed=true" @pointerup="pressed=false" @pointerleave="pressed=false" @pointercancel="pressed=false">
