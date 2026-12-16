@@ -97,8 +97,9 @@ export const GlassCounter = defineComponent({
       })
     }, { flush: 'post' })
 
-    // A single real text node is also the accessible value and the SSR output.
-    return () => h('bdi', {
+    // One text node serves SSR and accessibility. Inherit the surrounding
+    // paragraph direction so signs and currency follow the native Intl text.
+    return () => h('span', {
       ref: output,
       class: props.className,
       'data-vitril-counter': '',
