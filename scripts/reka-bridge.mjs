@@ -3,10 +3,11 @@
 // ships https://github.com/unovue/reka-ui/pull/3466 in a compatible release.
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
-import { existsSync, readFileSync, realpathSync, renameSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { build, normalizePath } from 'vite'
+import { verifiedReka, repairLayer } from './reka-layer.mjs'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 const components = join(root, 'src/components/liquid-glass')
@@ -16,11 +17,7 @@ const digest = text => createHash('sha256').update(text).digest('hex')
 const bridge = join(components, 'reka-bridge.js')
 const notice = join(root, 'scripts/reka-bridge-notices.txt')
 const publicAPI = read(join(components, 'reka-bridge.d.ts')).replaceAll('\r\n', '\n')
-const version = JSON.parse(read(join(deps, 'reka-ui/package.json'))).version
-assert.equal(version, '2.12.0', 'Review the new Reka release before rebuilding Vitril layers')
-const modulePath = normalizePath(realpathSync(join(deps, 'reka-ui/dist/DismissableLayer/DismissableLayer.js')))
-const originalDigest = 'f972ba1c9a3b0dbf24eeb6b8cd13235843ffb119ab781255e9b7cd8c818789df'
-assert.equal(digest(read(modulePath)), originalDigest, 'Unreviewed Reka DismissableLayer source')
+const reka = verifiedReka(root)
 
 // The hash always covers the entire unminified runtime, including notices.
 // --ensure is for repeated dev/build entry points. --check always rebuilds.
@@ -51,16 +48,9 @@ async function generate() {
       if (id === '\0vitril-reka') return publicAPI
     },
     transform(source, id) {
-      if (id !== modulePath) return
-      assert.equal(digest(source), originalDigest)
-      const local = 'const localLayers = Array.from(layers.value);'
-      const body = 'context.layersWithOutsidePointerEventsDisabled.has(layer)'
-      assert.equal(source.split(local).length, 2)
-      assert.equal(source.split(body).length, 2)
+      if (id !== reka.layer) return
       patched++
-      const code = source.replace(local, local + '\n\t\t\tconst blockingLayers = Array.from(context.layersWithOutsidePointerEventsDisabled);')
-        .replace(body, 'blockingLayers.includes(layer)')
-      return { code, map: null }
+      return repairLayer(source)
     },
   }
   const [result] = await build({
