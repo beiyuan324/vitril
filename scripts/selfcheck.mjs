@@ -27,6 +27,8 @@ const regressions = [
  'scripts/input-native-validation-test.mjs',
  'scripts/input-error-neighbor-test.mjs',
  'scripts/accordion-opening-size-test.mjs',
+ 'scripts/counter-format-test.mjs',
+ 'scripts/counter-visibility-test.mjs',
  'scripts/tabs-overflow-test.mjs',
  'scripts/tabs-no-resize-observer-test.mjs',
  'scripts/toast-timers-test.mjs',

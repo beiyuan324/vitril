@@ -9,8 +9,6 @@ function inspect() {
   const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
   while (walker.nextNode()) {
    const node = walker.currentNode
-   const owner = node.parentElement
-   if (owner.matches('.t-reel-sizer') || +getComputedStyle(owner).opacity === 0) continue
    let offset = 0
    for (const char of node.data) {
     const range = document.createRange()
@@ -23,11 +21,11 @@ function inspect() {
   }
   return chars.sort((a,b) => a.x - b.x).map(({char}) => char).join('')
  }
- const reel = document.querySelector('#counter .t-reel')
+ const output = document.querySelector('#counter[data-vitril-counter]')
  const native = document.querySelector('#native')
  return {
-  actual:visual(reel), expected:visual(native), label:native.textContent,
-  width:reel.getBoundingClientRect().width, nativeWidth:native.getBoundingClientRect().width,
+  actual:visual(output), expected:visual(native), label:native.textContent,
+  width:output.getBoundingClientRect().width, nativeWidth:native.getBoundingClientRect().width,
  }
 }
 
@@ -65,12 +63,20 @@ await checkComponentPage('scripts/fixtures/counter-format.mjs', async page => {
  }
  await set({value:46})
  await page.emulateMedia({reducedMotion:'no-preference'})
- const rolling = () => page.waitForFunction(() => Array.from(document.querySelectorAll('.t-reel-digit'))
-  .some(el => el.getClientRects().length && el.style.transform && el.style.transform !== 'none'))
- await set({value:79})
- await rolling()
+ // Pause a real transition as it starts, so the motion preference change
+ // cancels the active effect even if the test client is descheduled.
+ await page.evaluate(async () => {
+  await window.setCounter({value:79})
+  const [motion]=document.querySelector('#counter').getAnimations()
+  if(!motion)throw Error('A visible change should animate')
+  motion.pause()
+ })
  await holder.evaluate(el => { el.dir = 'rtl' })
- await check('HTML direction changed during a roll')
+ await check('HTML direction changed during a transition')
+ await page.emulateMedia({reducedMotion:'reduce'})
+ await page.waitForFunction(() => !document.querySelector('#counter').getAnimations().length)
+ await check('transition interrupted by reduced motion')
+ await page.emulateMedia({reducedMotion:'no-preference'})
  await set({value:-1402.57})
  await check('motion enabled, RTL parent')
  await holder.evaluate(el => { el.dir = 'ltr'; el.style.direction = 'rtl' })
@@ -80,12 +86,8 @@ await checkComponentPage('scripts/fixtures/counter-format.mjs', async page => {
  await set({value:-17.34, locales:'ar-EG-u-nu-latn', format:{style:'currency', currency:'EGP'}})
  await check('mixed direction')
  await set({value:63, locales:'en-US', format:{}})
- await rolling()
- await page.emulateMedia({reducedMotion:'reduce'})
- await page.waitForFunction(() => !Array.from(document.querySelectorAll('.t-reel-digit'))
-  .some(el => el.getClientRects().length && el.style.transform !== 'none'))
- await check('roll interrupted by reduced motion')
+ await check('return to plain numeric formatting')
  await client.detach()
- assert.equal(await page.locator('#counter [aria-live]').count(), 0)
+ assert.equal(await page.locator('#counter[aria-live],#counter [aria-live]').count(), 0)
  console.log('PASS: counter digits, signs, currencies, joined units, dynamic HTML/CSS direction and one accessible value')
 }, {viewport:{width:1000,height:640}})

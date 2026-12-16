@@ -56,4 +56,10 @@ assert.ok(registry.files.some(f=>f.path.endsWith('GlassAccordion.vue')))
 assert.ok(registry.files.some(f=>f.path.endsWith('GlassSearch.vue')))
 assert.ok(registry.files.every(f=>f.target.startsWith('~/src/components/liquid-glass/')))
 assert.equal(registry.files.some(f=>/(?:from|import) ['"]react(?:-dom)?['"]/.test(f.content)),false)
+for(const name of ['liquid-glass','slider']){
+ const entry=JSON.parse(readFileSync('dist/r/'+name+'.json','utf8'))
+ const source=entry.files.find(f=>f.path.endsWith('/GlassCounter.ts'))?.content
+ assert.equal(source,readFileSync('src/components/liquid-glass/GlassCounter.ts','utf8'))
+ assert.doesNotMatch(source,/t-reel-(?:col|digit|sizer)|spinning-counter|transitions\.dev/i)
+}
 console.log('PASS: localized prerendered pages and Vue registry')

@@ -89,10 +89,12 @@ writeFileSync(join(dist, 'style.css.d.ts'), 'export {}\n')
 copyFileSync(join(root, 'LICENSE'), join(pkg, 'LICENSE'))
 
 // Keep full upstream notices even if the bundler strips source comments.
-const counter = join(dist, 'GlassCounter.js')
-const credit = read(join(src, 'GlassCounter.ts')).match(/\/\*\*[\s\S]*?\*\//)[0]
-if (!credit.includes('https://transitions.dev/')) throw new Error('Check GlassCounter source credit')
-writeFileSync(counter, credit + '\n' + read(counter))
+// Do not accidentally reintroduce the old adaptation in code or declarations.
+for (const path of [join(src, 'GlassCounter.ts'), join(dist, 'GlassCounter.js'), join(types, 'GlassCounter.d.ts')]) {
+  if (/t-reel-(?:col|digit|sizer)|spinning-counter|transitions\.dev/i.test(read(path))) {
+    throw new Error('Review legacy counter material: ' + path)
+  }
+}
 const notices = [read(join(pkg, 'credits.txt'))]
 for (const file of ['glass-wave-model.ts', 'glass-wave-renderer.ts']) {
   const header = read(join(src, file)).split('\n\n')[0]

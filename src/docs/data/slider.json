@@ -142,8 +142,8 @@
           "type": "boolean",
           "default": "true",
           "description": {
-            "en": "Shows the value next to the label. Its digits roll to the new value on drums (GlassCounter, in `glass-counter.tsx`), the way the value went.",
-            "tr": "Değeri etiketin yanında gösterir. Basamakları yeni değere tambur üzerinde, değerin gittiği yöne dönerek geçer (GlassCounter, `glass-counter.tsx`)."
+            "en": "Shows the current value beside the label. GlassCounter animates short changes and keeps up with dragging.",
+            "tr": "Güncel değeri etiketin yanında gösterir. GlassCounter kısa değişiklikleri hareketlendirir ve sürükleme sırasında değeri anında günceller."
           }
         },
         {

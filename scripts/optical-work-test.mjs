@@ -83,7 +83,7 @@ await checkComponentPage('scripts/fixtures/optical-work.mjs',async page=>{
     return [
      attr('switch','aria-checked'),attr('checkbox','aria-checked'),
      ...[...row.querySelectorAll('[role=slider]')].map(el=>el.getAttribute('aria-valuenow')),
-     row.querySelector('.t-reel + .sr-only').textContent,
+     row.querySelector('[data-vitril-counter]').textContent,
      ...['sw','check','level','bare'].map(key=>form.get(key+i)),
     ]
    })

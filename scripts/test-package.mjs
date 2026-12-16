@@ -90,7 +90,7 @@ try {
   assert.equal(realpathSync(installed), installed)
   assert.equal(read(join(installed, 'LICENSE')), read(join(root, 'LICENSE')))
   const notice = read(join(installed, 'NOTICE.txt'))
-  for (const credit of ['Jakub Antalik', 'Noman Ijaz', 'Transitions.dev', 'Tailwind Labs']) assert.ok(notice.includes(credit))
+  for (const credit of ['Jakub Antalik', 'Noman Ijaz', 'Tailwind Labs', 'Counter redistribution review:']) assert.ok(notice.includes(credit))
   const manifest = json(join(installed, 'package.json'))
   assert.equal(manifest.name, 'vitril')
   assert.deepEqual(manifest, meta, 'The packed manifest must match the source')
@@ -103,7 +103,10 @@ try {
   assert.deepEqual(manifest.peerDependencies, { vue: '^' + vueVersion })
   assert.deepEqual(manifest.dependencies, { 'reka-ui': runtime['node_modules/reka-ui'].version })
   assert.ok(!manifest.scripts, 'Local installs must not run lifecycle scripts')
-  assert.equal(read(join(installed, 'dist/GlassCounter.js')).includes('https://transitions.dev/'), true)
+  for (const path of paths.filter(p => p.startsWith('dist/'))) {
+    assert.doesNotMatch(read(join(installed, path)), /t-reel-(?:col|digit|sizer)|spinning-counter|transitions\.dev/i, path)
+  }
+  assert.match(read(join(installed, 'dist/GlassCounter.js')), /data-vitril-counter/)
   assert.ok(!existsSync(join(installed, 'node_modules/vue')))
   assert.ok(!existsSync(join(dir, 'node_modules/vue-router')))
   cpSync(join(pkg, 'test'), dir, { recursive: true })
@@ -172,6 +175,7 @@ try {
   assert.deepEqual(await style(page.getByRole('button', { name: 'Test item' }), ['display', 'height']), ['flex', '32px'])
   await volume.press('ArrowRight')
   assert.equal(await page.locator('output').innerText(), '41')
+  assert.equal(await page.locator('[data-vitril-counter]').innerText(), '41')
   await button.click()
   assert.equal(await page.locator('output').innerText(), '40')
   const trigger = page.getByRole('button', { name: 'Details' })

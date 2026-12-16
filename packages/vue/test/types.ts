@@ -1,4 +1,4 @@
-import { GlassButton, GlassMenu, GlassDropdownMenu, GlassPopover, RangeSlider, type GlassMenuEntry, type GlassRendering } from 'vitril'
+import { GlassCounter, REEL, GlassButton, GlassMenu, GlassDropdownMenu, GlassPopover, RangeSlider, type GlassMenuEntry, type GlassRendering } from 'vitril'
 import 'vitril/style.css'
 
 const button: InstanceType<typeof GlassButton>['$props'] = { size: 'lg', material: 'clear' }
@@ -23,3 +23,11 @@ const missing: Dropdown = { label: 'More' }
 // @ts-expect-error Labels are strings.
 const invalid: Dropdown = { label: 42, items: [] }
 void [acceptsTrigger, dropdown, missing, invalid]
+
+const counter: InstanceType<typeof GlassCounter>['$props'] = {
+  value: 20, follow: true, locales: ['en-US'], format: { maximumFractionDigits: 2 }, className: 'amount',
+}
+const easing: readonly [number, number, number, number] = REEL.ease
+// @ts-expect-error The public counter must require a numeric value.
+const badCounter: InstanceType<typeof GlassCounter>['$props'] = { value: '20' }
+void [counter, easing, badCounter]
