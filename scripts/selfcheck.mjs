@@ -12,6 +12,7 @@ const steps = [
 // Keep the recent lifecycle fixes in the same build-backed checks used by CI.
 const regressions = [
  'scripts/docs-first-input-test.mjs',
+ 'scripts/docs-preview-failure-test.mjs',
  'scripts/demo-chapter-history-test.mjs',
  'scripts/demo-chapter-toast-test.mjs',
  'scripts/slide-hold-visibility-test.mjs',
