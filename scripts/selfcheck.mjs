@@ -18,6 +18,8 @@ const regressions = [
  'scripts/slide-hold-visibility-test.mjs',
  'scripts/search-editing-test.mjs',
  'scripts/header-drawer-lifecycle-test.mjs',
+ 'scripts/popup-trusted-retention-test.mjs',
+ 'scripts/popup-retention-test.mjs',
  'scripts/date-reel-fieldset-test.mjs',
  'scripts/select-form-owner-test.mjs',
  'scripts/carousel-focus-rotation-test.mjs',
@@ -47,5 +49,6 @@ function check(label, args) {
 }
 for (const args of steps) check('npm run ' + args.join(' '), [npm, 'run', ...args])
 for (const file of regressions) check('node ' + file, [file])
+check('node scripts/popup-retention-test.mjs --offline', ['scripts/popup-retention-test.mjs', '--offline'])
 console.log('\nPASS: code, production routes, core interactions, offline fallback, and simulated touch.')
 console.log('Software performance, exact React parity, and physical Android are separate checks.')
