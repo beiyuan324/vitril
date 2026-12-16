@@ -43,7 +43,7 @@ function measureOverflow(){
 }
 watch([root,scrollable],([group,scrolls],_,cleanup)=>{
   measureOverflow()
-  if (!group || !scrolls) return
+  if (!group || !scrolls || typeof ResizeObserver!=='function') return
   cleanup(observeStrip(group,measureOverflow))
 },{flush:'post'})
 watch(()=>[props.size,...props.options.map(o=>o.label)],measureOverflow,{flush:'post'})
