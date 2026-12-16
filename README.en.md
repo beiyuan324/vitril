@@ -1,83 +1,76 @@
 # Vitril
 
-[简体中文](README.md) · **English** · [日本語](README.ja.md)
+[简体中文](README.md) · English · [日本語](README.ja.md) · **Local docs:** `/docs` · **AI:** `/llms.txt`
 
-**Liquid glass components for Vue 3.** Bind a switch or slider with `v-model`, or nest a select inside a dialog. Vitril uses translucent CSS by default. Opt into WebGL2 for refraction.
+Vitril brings liquid glass to Vue 3. Switch tabs and the highlight follows your selection. Let go halfway through a slide to confirm and the thumb springs back. CSS draws the glass by default, with optional WebGL refraction. MIT licensed.
 
-[Component map](DEMO-COVERAGE.md) · [Demo source](src/site/Demo.vue) · [Use the source](#source) · [Button example](#button)
+## Install
 
-## Run the demo in two steps
-
-With Node.js 24 and npm, run these commands from the repository root:
+Start the [local preview](#develop) in the Vitril repository. In a project configured for shadcn-vue, run:
 
 ```sh
-npm ci
-npm run dev -- --open /demo
+npx shadcn-vue@latest add http://127.0.0.1:4173/r/liquid-glass.json
 ```
 
-Your browser should open `/demo`. If it doesn't, append `/demo` to the local URL printed in the terminal.
-
-**Try it:** Release the confirmation slider halfway and watch it spring back. Switch from 8 to 30 cards, turn on the animated background and scroll through the stack.
-
-- **Component docs:** English at `/docs`, Turkish at `/tr/docs`.
-- **Offline demo:** Run `npm run build:demo` and open `../Vitril-Demo.html` in a browser. No server needed.
-
-<a name="source"></a>
-
-## Use Vitril in your project
-
-**`vitril` is not yet published on npm.** Use the [component source](src/components/liquid-glass/) directly or start the local source registry from the repository root:
-
-```sh
-npm run build
-npm run preview -- --host 127.0.0.1
-```
-
-Open `/demo` on the preview server to try the production build, or browse the registry at `/r/index.json`. Give shadcn-vue the full preview URL with one of these paths:
-
-| What you need | Registry path | Project setup |
-| --- | --- | --- |
-| One button and its supporting files | `/r/button.json` | Vue 3.5, Tailwind CSS 4 |
-| The full library | `/r/liquid-glass.json` | Also requires the [Vue JSX plugin](vite.config.ts). The entry declares Reka UI as a dependency. |
-
-Before copying source, run `npm run bridge` and include the generated `reka-bridge.js` and its declaration. Registry entries include both when needed. Use one Vitril runtime for overlays. To mix them with raw Reka UI, configure the [shared Vite plugin](POPUP-RETENTION.md) first, or Escape may dismiss both layers.
-
-<a name="button"></a>
-
-## A button that counts
-
-After adding the button source, paste this into your project's `src/App.vue`. Click the button or focus it and press Enter to increment the count.
+To copy the source by hand, install the dependencies in the Vitril repository, run `npm run bridge`, then copy the entire [`src/components/liquid-glass/`](src/components/liquid-glass/) directory to the same path in your project. You'll need Vue 3.5, Tailwind CSS v4, Vue JSX support and `reka-ui@2.12.0`. The example maps `@/` to `src/`.
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
-import GlassButton from './components/liquid-glass/GlassButton.vue'
-
-const count = ref(0)
+import { GlassButton } from '@/components/liquid-glass'
 </script>
 
 <template>
-  <GlassButton @click="count++">Count: {{ count }}</GlassButton>
+  <GlassButton>Create</GlassButton>
+  <GlassButton material="tinted" class="bg-indigo-600 text-white">Save</GlassButton>
+  <GlassButton as-child><a href="/docs">View docs</a></GlassButton>
 </template>
 ```
 
-The full library's [Vue exports](src/components/liquid-glass/index.ts) include `setGlassRendering`. Call `setGlassRendering('optical')` before mounting the app to enable refraction.
+## The set
 
-## Development and testing
+Pick a component by what you want the user to do.
 
-See [performance measurements](PERFORMANCE.md) and [Android testing](ANDROID-TEST.md) for separate browser and device checks. Emulation does not establish a frame rate on a physical phone.
+| Action | Component | How it works |
+| --- | --- | --- |
+| Press | `GlassButton` | Choose clear or tinted glass. Use `as-child` to style an existing link as a button. |
+| Merge | `GlassActionButton` | The arrow joins the button during an async action. The label can move from “Saving” to “Saved”. |
+| Switch | `GlassTabs` | Drag or use the arrow keys to move the highlight between options. |
+| Flow | `GlassBadge` | Mark a status like “New” with a short label. In optical mode the text can scroll in a loop. |
+| Drag | `GlassSlideToConfirm` | Slide all the way to commit, or release early to cancel. Holding Space or Enter also confirms. |
+| Frame | `GlassCard` | Set content against frosted glass and adjust the tint and blur. |
+| Group | `GlassButtonGroup` | Arrange actions in a horizontal or vertical toolbar. Move between buttons with the arrow keys. |
+| Open | `GlassDropdownMenu` | Give one button a list of actions such as Rename, Move and Archive. |
+| Reveal | `GlassPopover` | Show details or a few settings next to the trigger. |
+| Nest | `GlassMenu` | Organize commands into submenus with radio groups, checkboxes and shortcut hints. |
+| Prompt | `GlassDialog` | Open a form over the page or use `alert` to ask for confirmation. |
+| Expand | `GlassAccordion` | Press a heading to reveal its content. Keep one section open or allow several. |
+| Notify | `GlassToaster` | Call `toast()` to send notifications. Expand the stack or swipe individual messages away. |
+| Spin | `GlassDateReel` | Turn wheels to set the date and time. Choose the minute interval and a 12- or 24-hour clock. |
+| Turn | `sweepPage` | Sweep a band of color across a page change. This function takes an origin and four colors. |
+| Adjust | `RangeSlider` | Drag or use the arrow keys to set a value within bounds and steps you define. |
+| Toggle | `Switch` | Turn a setting on or off as soon as the user presses the switch. |
+| Check | `Checkbox` | Select an independent option. Set `name` to include the checked value in a form submission. |
+| Find | `GlassSearch` | Search all sources at once or narrow the query to one. Results can arrive asynchronously. |
+| Type | `GlassInput` | Enter text, clear it in one click and see validation errors beside the field. |
+| Choose | `GlassSelect` | Pick one item from a list. Read or update the selection with `v-model`. |
 
-Maintainers: see the [release guide (in Chinese)](RELEASING.md).
+The local docs let you try the components, inspect the Vue examples and find installation commands.
 
-<details>
-<summary>Forms, hydration and compatibility</summary>
+## AI assistants
 
-- When `name` is set on `GlassSelect` or `Checkbox` inside a `<form>`, a native form reset requests a return to its initial value. `GlassSelect` uses `defaultValue` when the initial `v-model` is `undefined`. Canceling the `reset` event with `preventDefault()` prevents the update, and a parent that controls `v-model` can decline the update or supply a different value. Reset `Switch`'s `v-model` yourself. When submitting with `GlassActionButton`, validate and prevent duplicate requests in the form's `@submit` handler.
-- Assign each Vue app on a page a distinct `app.config.idPrefix`. Keep it the same on the server and client for each app.
-- The carousel is experimental. See [test coverage and limits](ACCEPTANCE.md).
+Give your assistant `dist/llms.txt` from the build. It indexes the Markdown docs for each component. Ask the assistant to use the component source directly and replace the sample text, data and links with your own.
 
-</details>
+## Develop
 
----
+Use Node.js 24 in the Vitril repository root:
 
-[MIT license](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.txt)
+```sh
+npm ci
+npm run dev -- --open /demo  # Open the demo in Vite. Stop with Ctrl+C.
+npm run build                # Prerender English and Turkish pages and generate the registry, Markdown and llms.txt.
+npm run preview -- --host 127.0.0.1 --port 4173 --strictPort
+```
+
+## License
+
+[MIT](LICENSE)
