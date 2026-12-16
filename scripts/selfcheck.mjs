@@ -23,6 +23,7 @@ const regressions = [
  'scripts/menu-nested-keys-test.mjs',
  'scripts/range-compact-layout-test.mjs',
  'scripts/range-rail-outline-test.mjs',
+ 'scripts/input-native-validation-test.mjs',
 ]
 const output = resolve('.visual/selfcheck/offline.html')
 mkdirSync(resolve('.visual/selfcheck'), {recursive:true})
