@@ -223,17 +223,17 @@ function resize(){
  const mass=quick?1:opening?7:4, stiffness=quick?(opening?545:841):(opening?586:307), damping=quick?(opening?47:58):132
  const spring={omega:Math.sqrt(stiffness/mass),zeta:damping/(2*Math.sqrt(stiffness*mass))}
  // Slow optical frames otherwise inherit the engine's 33ms draw cap:
- // the list opens a few pixels per frame even after many seconds.
- // Only this analytic expansion catches up, with the same small bound
- // as CSS mode. Leave the renderer, quick motion and exit unchanged.
- const catchUp=opening&&!performanceGlass&&!quick
+ // opening or dismissing a results list can take many seconds.
+ // Catch up only when animating that list, with the same bound as CSS
+ // mode. Leave the renderer, quick motion and idle spheres unchanged.
+ const catchUp=(opening||!open.value&&showResults.value)&&!performanceGlass&&!quick
  const maxStep=(performanceGlass||catchUp)&&!quick?1/15:1/30
- let lastOpenFrame=0
+ let lastHeightFrame=0
  const advance=(dt:number)=>{
   if(catchUp){
    const now=performance.now()
-   if(lastOpenFrame&&!document.hidden)dt=Math.max(dt,(now-lastOpenFrame)/1000)
-   lastOpenFrame=now
+   if(lastHeightFrame&&!document.hidden)dt=Math.max(dt,(now-lastHeightFrame)/1000)
+   lastHeightFrame=now
   }
   const moving=stepSpring(height,goal,spring,Math.min(maxStep,dt))
   if(!moving){land();return false}

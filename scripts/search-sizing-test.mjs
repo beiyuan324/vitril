@@ -141,8 +141,8 @@ await checkComponentPage('scripts/fixtures/search-sizing.mjs',async page=>{
   await list.waitFor({state:'detached'})
   await input.blur()
   // A software renderer may produce only a couple frames per second. Pace
-  // just the optical open at a deterministic rate: the exact-height and
-  // fit checks must still pass within the original timeout.
+  // the optical open and close at a deterministic rate. The exact-height,
+  // fit and teardown checks still use the original timeout.
   if(mode==='optical'){
    await page.setViewportSize({width:320,height:852})
    await input.focus()
@@ -187,13 +187,17 @@ await checkComponentPage('scripts/fixtures/search-sizing.mjs',async page=>{
     assert.equal(await page.getByRole('option').count(),6)
     assert.ok(await input.evaluate(el=>document.activeElement===el),'Optical expansion lost input focus')
     assert(await resultsFit(),'Sparse optical frames clipped options or shrank the category')
+    await input.press('Escape')
+    assert.equal(await input.getAttribute('aria-expanded'),'false')
+    assert.equal(await page.getByRole('listbox').count(),0,'Closing results still exposed to accessibility')
+    await list.waitFor({state:'detached'})
+    assert.equal(await host.evaluate(el=>el.style.height),'48px')
+    assert.ok(await input.evaluate(el=>document.activeElement===el),'Optical dismissal lost input focus')
    } finally {
     await page.evaluate(()=>window.restoreSearchFrames())
    }
-   await input.press('Escape')
-   await list.waitFor({state:'detached'})
    await input.blur()
-   console.log('PASS: optical expanded list settles under sparse frames without losing query, options or focus')
+   console.log('PASS: optical open and Escape settle under sparse frames without losing input focus')
   }
   await cdp.send('Page.setFontSizes',{fontSizes:{standard:16,fixed:13}})
   await cdp.detach()
