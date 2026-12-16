@@ -1,3 +1,4 @@
+import { publicLayers } from './public-layers.mjs'
 import assert from 'node:assert/strict'
 import {readFileSync,readdirSync,existsSync} from 'node:fs'
 const docs=JSON.parse(readFileSync('src/docs/data/navigation.json','utf8'))
@@ -63,3 +64,30 @@ for(const name of ['liquid-glass','slider']){
  assert.doesNotMatch(source,/t-reel-(?:col|digit|sizer)|spinning-counter|transitions\.dev/i)
 }
 console.log('PASS: localized prerendered pages and Vue registry')
+
+// Installing one overlay must deliver the patched implementation without
+// requiring a consumer plugin, npm lifecycle scripts or the rest of the kit.
+const entries=JSON.parse(readFileSync('dist/r/index.json','utf8'))
+assert.equal(entries.length,23)
+assert.equal(readFileSync('dist/r/vitril-layers.mjs','utf8'),publicLayers)
+assert.equal(readFileSync('dist/r/vitril-layers.d.mts','utf8'),readFileSync('scripts/vitril-layers.d.mts','utf8'))
+const expectedBridge=readFileSync('src/components/liquid-glass/reka-bridge.js','utf8')
+const expectedTypes=readFileSync('src/components/liquid-glass/reka-bridge.d.ts','utf8')
+const notices=readFileSync('scripts/reka-bridge-notices.txt','utf8')
+assert.ok(expectedBridge.includes(notices))
+assert.ok(readFileSync('dist/font-licenses.txt','utf8').includes(notices))
+const bridged=[]
+for(const {name} of entries){
+ const {files,dependencies}=JSON.parse(readFileSync('dist/r/'+name+'.json','utf8'))
+ const bridge=files.filter(file=>file.target.endsWith('/reka-bridge.js'))
+ const types=files.filter(file=>file.target.endsWith('/reka-bridge.d.ts'))
+ if(!bridge.length&&!types.length)continue
+ assert.equal(bridge.length,1,name)
+ assert.equal(types.length,1,name)
+ assert.equal(bridge[0].content,expectedBridge,name)
+ assert.equal(types[0].content,expectedTypes,name)
+ assert.deepEqual(dependencies,['reka-ui@2.12.0'],name)
+ bridged.push(name)
+}
+assert.deepEqual(bridged.sort(),['accordion','button-group','dialog','dropdown-menu','liquid-glass','menu','popover','select','toast'])
+console.log('PASS: 9 standalone registry entries share the same patched overlay runtime, declarations and notices')

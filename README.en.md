@@ -40,6 +40,8 @@ Open `/demo` on the preview server to try the production build, or browse the re
 | One button and its supporting files | `/r/button.json` | Vue 3.5, Tailwind CSS 4 |
 | The full library | `/r/liquid-glass.json` | Also requires the [Vue JSX plugin](vite.config.ts). The entry declares Reka UI as a dependency. |
 
+Before copying source, run `npm run bridge` and include the generated `reka-bridge.js` and its declaration. Registry entries include both when needed. Use one Vitril runtime for overlays. To mix them with raw Reka UI, configure the [shared Vite plugin](POPUP-RETENTION.md) first, or Escape may dismiss both layers.
+
 <a name="button"></a>
 
 ## A button that counts

@@ -1,6 +1,7 @@
 import {standaloneFile,demoFonts} from './standalone-demo.mjs'
 import {offlineOutput} from './offline-output.mjs'
 import { chromium } from 'playwright'
+import { readFileSync } from 'node:fs'
 import bundled from '@sparticuz/chromium'
 import assert from 'node:assert/strict'
 const browser=await chromium.launch({executablePath:await bundled.executablePath(),args:bundled.args})
@@ -14,6 +15,7 @@ try{
  await page.context().setOffline(true)
  await page.goto(single.url,{waitUntil:'domcontentloaded'})
  await page.getByRole('heading',{name:'液态玻璃实验台'}).waitFor({timeout:12000})
+ assert.ok((await page.locator('#third-party-notices').textContent()).includes(readFileSync('scripts/reka-bridge-notices.txt','utf8').trim()))
  const slider=page.getByRole('slider',{name:'亮度'})
  await slider.press('End')
  assert.deepEqual(await page.locator('#core [data-vitril-counter],#forms [data-vitril-counter]').allTextContents(),['100','100'])

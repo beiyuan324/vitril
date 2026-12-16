@@ -61,5 +61,5 @@ for(const lang of ['en','tr']){
  const changelog=['# Upstream release history',localNotes[lang],...changes.map(x=>'## v'+x.version+' · '+x.date+'\n\n'+x.changes.map(c=>'- **'+c.kind+'** '+c.text[lang]).join('\n'))].join('\n\n')+'\n'
  writeFileSync(root+'/changelog.md',changelog)
 }
-writeFileSync('public/font-licenses.txt',readFileSync('THIRD_PARTY_NOTICES.txt','utf8'))
+writeFileSync('public/font-licenses.txt',readFileSync('THIRD_PARTY_NOTICES.txt','utf8')+'\n\n'+readFileSync('scripts/reka-bridge-notices.txt','utf8'))
 console.log('Generated English and Turkish Markdown and AI exports')

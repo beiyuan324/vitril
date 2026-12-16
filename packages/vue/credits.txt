@@ -23,5 +23,6 @@ Transitions.dev adaptation rather than repackaging that implementation.
 The source and distribution review of this replacement is still pending;
 this notice does not authorize publication.
 
-Vue and Reka UI are external dependencies, not bundled. No site fonts are
-shipped. The notices below cover Distortion Waves and compiled Tailwind CSS.
+Vue is external. This package includes a patched subset of Reka UI and
+its runtime dependencies, with notices below. No site fonts are shipped.
+The notices also cover Distortion Waves and compiled Tailwind CSS.
