@@ -38,25 +38,28 @@ export function repairLayer(source) {
 // Escape stack, pointer shield and focus scope for both component families.
 export function vitrilLayers() {
   let reka
+  const names = ['vitril', '@beiyuan324/vitril']
   const bridges = new Set()
   return {
     name: 'vitril:shared-layers',
     enforce: 'pre',
     config() {
       return {
-        optimizeDeps: { exclude: ['reka-ui', 'vitril'] },
-        ssr: { noExternal: ['reka-ui', 'vitril'] },
+        optimizeDeps: { exclude: ['reka-ui', ...names] },
+        ssr: { noExternal: ['reka-ui', ...names] },
       }
     },
     configResolved(config) {
       reka = verifiedReka(config.root)
       bridges.add(slash(join(config.root, 'src/components/liquid-glass/reka-bridge.js')))
       const require = createRequire(join(config.root, 'package.json'))
-      try {
-        const pkg = require.resolve('vitril/package.json')
-        bridges.add(slash(join(dirname(pkg), 'dist/reka-bridge.js')))
-      } catch (error) {
-        if (error.code !== 'MODULE_NOT_FOUND') throw error
+      for (const name of names) {
+        try {
+          const pkg = require.resolve(name + '/package.json')
+          bridges.add(slash(join(dirname(pkg), 'dist/reka-bridge.js')))
+        } catch (error) {
+          if (error.code !== 'MODULE_NOT_FOUND') throw error
+        }
       }
     },
     resolveId(id, importer) {
