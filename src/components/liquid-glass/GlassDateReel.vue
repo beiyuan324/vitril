@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onScopeDispose, provide, shallowRef } from 'vue'
 import DateReelWheel from './DateReelWheel.vue'
+import {useFieldsetDisabled} from './controls/shared'
 import { DATE_REEL, daysIn, makeReelClock, pad2, ReelClock } from './date-reel'
 const clock=makeReelClock()
 provide(ReelClock,clock)
@@ -12,6 +13,9 @@ const props=withDefaults(defineProps<{mode?:Mode;defaultValue?:string;min?:strin
 const model=defineModel<string|null>()
 const emit=defineEmits<{invalid:[value:string]}>()
 const invalid=shallowRef(false)
+const root=shallowRef<HTMLDivElement>()
+const grouped=useFieldsetDisabled(root,true)
+const blocked=computed(()=>props.disabled||grouped.value)
 const seed=new Date()
 seed.setMinutes(Math.round(seed.getMinutes()/props.minuteStep)*props.minuteStep,0,0)
 const now={year:seed.getFullYear(),month:seed.getMonth()+1,day:seed.getDate(),hour:seed.getHours(),minute:seed.getMinutes()}
@@ -78,7 +82,7 @@ const reels=computed<Reel[]>(()=>{
  return items
 })
 function change(id:Reel['id'],index:number){
- if(props.disabled||props.readOnly)return
+ if(blocked.value||props.readOnly)return
  const a={...state.value}
  switch(id){
   case 'year':a.year=lo.value+index;break
@@ -114,14 +118,14 @@ function revealColumn(event:FocusEvent){
 }
 </script>
 <template>
-  <div role="group" class="relative isolate inline-flex max-w-full overflow-x-auto" :aria-label="label" @focusin="revealColumn">
+  <div ref="root" role="group" :aria-disabled="blocked||undefined" :tabindex="blocked?-1:undefined" class="relative isolate inline-flex max-w-full overflow-x-auto" :aria-label="label" @focusin="revealColumn">
     <!-- Anchor the selection band to every column, not the scrollport.
          Its height follows the wheel lens even at enlarged default font sizes. -->
     <div class="relative flex shrink-0 px-2">
       <div aria-hidden="true" class="pointer-events-none absolute inset-x-1 top-1/2 z-[1] -translate-y-1/2 rounded-xl bg-black/[0.05] dark:bg-white/[0.1] forced-colors:border-y"
         :style="{height:DATE_REEL.row+'px'}" />
       <DateReelWheel v-for="(r,i) in reels" :key="r.id" :label="r.label" :entries="r.entries" :values="r.values" :invalid="invalid" :value="Math.max(0,r.index)" :loop="r.loop"
-        :order="i" :year="r.id==='year'" :minute-step="r.id==='minute'?minuteStep:1" :intro="intro" :disabled="disabled" :read-only="readOnly" @change="change(r.id,$event)" />
+        :order="i" :year="r.id==='year'" :minute-step="r.id==='minute'?minuteStep:1" :intro="intro" :disabled="blocked" :read-only="readOnly" @change="change(r.id,$event)" />
     </div>
     <input v-if="name" type="hidden" :form="form" :name="name" :disabled="disabled" :value="model ?? encode(state)" />
   </div>
