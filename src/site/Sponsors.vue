@@ -9,7 +9,7 @@ const route=useRoute(), locale=computed(()=>route.params.locale==='tr'?'tr':'en'
  <main class="site-frame mx-auto max-w-[1200px] border-x border-border px-6 py-14 sm:px-12">
   <h1 class="font-display text-5xl">Sponsors</h1>
   <p class="mt-4 max-w-2xl text-lead text-muted-foreground">Support the original Liquid Glass UI project and its maintainer.</p>
-  <a :href="SPONSOR_URL" class="mt-6 inline-block rounded-full border border-border bg-muted px-5 py-2.5 text-sm">Become a sponsor ↗</a>
+  <a :href="SPONSOR_URL" class="mt-6 inline-block scroll-mb-1.5 rounded-full border border-border bg-muted px-5 py-2.5 text-sm">Become a sponsor ↗</a>
   <div class="mt-12 grid gap-4 md:grid-cols-3">
    <div v-for="(tier,i) in TIERS" :key="i" class="rounded-2xl border border-border p-6"><h2 class="text-title font-semibold capitalize">{{tier.id}}</h2>
     <a v-for="s in SPONSORS.filter(s=>s.tier===tier.id)" :key="s.name" :href="s.url" class="mt-4 block rounded-lg border border-border p-3" :aria-label="s.name"><component :is="s.logo" class="h-auto w-full" aria-hidden="true" /></a>

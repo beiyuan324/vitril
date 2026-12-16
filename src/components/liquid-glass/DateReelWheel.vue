@@ -21,7 +21,6 @@ let drag:{id:number;y:number;origin:number;moved:number;trail:{y:number;t:number
 const inRange=(n:number)=>Math.max(0,Math.min(props.entries.length-1,n))
 const index=(n:number)=>props.loop?mod(n,Math.max(1,props.entries.length)):inRange(n)
 const bounded=(x:number)=>props.loop?x:x<0?-rubberBand(-x,R.stretch.limit,R.stretch.resistance):x>props.entries.length-1?props.entries.length-1+rubberBand(x-(props.entries.length-1),R.stretch.limit,R.stretch.resistance):x
-const motionOff=()=>typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches
 const reelHeight=2*R.radius*R.row
 
 function paint(){
@@ -53,9 +52,10 @@ function finish(){
   }
  }
 }
-function tick(dt:number){
+function tick(dt:number,reduced:boolean){
+ // Don't run out a decorative stagger after motion has been turned off.
+ if(reduced){body.x=goal;finish();paint();return false}
  if(delay>0){delay-=dt;return true}
- if(motionOff()){body.x=goal;finish();paint();return false}
  if(mode==='glide'){
   const left=(goal-body.x)*Math.exp(-rate*dt)
   body.x=goal-left;body.v=rate*left
@@ -76,7 +76,7 @@ function move(to:number,source:typeof mode,commit=false,wait=0){
  if(!props.entries.length)return
  if(commit)introDone.value=true
  goal=props.loop?to:inRange(to);mode=source;notify=commit;delay=wait
- if(motionOff()){clock.stop(token);finish();paint();return}
+ if(clock.reducedMotion()){clock.stop(token);finish();paint();return}
  moving.value=true
  clock.run(token,tick)
 }
@@ -87,7 +87,7 @@ function toAbsolute(n:number){
 }
 function intro(){
  introDone.value=true
- if(motionOff()){paint();return}
+ if(clock.reducedMotion()){paint();return}
  const n=props.entries.length,to=props.value
  let from=to-R.intro-props.order
  if(!props.loop&&from<0)from=(to+R.intro+props.order<n)?to+R.intro+props.order:to===0?Math.min(n-1,1):0
@@ -105,13 +105,29 @@ onMounted(()=>{
    if(!entry)return
    inView.value=entry.isIntersecting
    if(!introDone.value&&entry.intersectionRatio>=.5)intro()
+   // Only the entrance glides without a pending change. A held contact
+   // can interrupt that glide before the mode changes.
+   else if(!entry.isIntersecting&&moving.value&&mode==='glide'&&!notify&&!drag){
+    clock.stop(token)
+    finish()
+    paint()
+   }
   },{threshold:[0,.5]})
   visibilityObserver.observe(root.value)
  }
  paint()
 })
-watch(()=>props.value,(v)=>{if(index(Math.round(goal))!==v&&!drag)move(toAbsolute(v),'set',false,R.stagger*props.order);else paint()},{flush:'post'})
-watch(()=>props.entries,(next,prev)=>{
+watch(()=>props.value,v=>{
+ // A held contact belongs to the previous selection, not a replacement
+ // supplied by the parent. Normal commits already released their pointer.
+ if(drag)cancelDrag()
+ else if(index(Math.round(goal))!==v)move(toAbsolute(v),'set',false,R.stagger*props.order)
+ else paint()
+},{flush:'post'})
+watch([()=>props.entries,()=>props.values],([next,values],[prev,previousValues])=>{
+ // A different step or range can give the same index a new meaning.
+ // Relabeling the same numbers (e.g. changing locale) is safe.
+ if(drag&&(next.length!==prev.length||values?.some((n,i)=>n!==previousValues?.[i])))cancelDrag()
  if(next.length===prev.length&&next.every((entry,i)=>entry===prev[i]))return
  if(!drag){goal=body.x=toAbsolute(props.value);body.v=0}
  paint()
@@ -138,6 +154,20 @@ function down(e:PointerEvent){
  clock.stop(token);body.v=0
  try{el.setPointerCapture(e.pointerId)}catch{}
  drag={id:e.pointerId,y:e.clientY,origin:body.x,moved:0,trail:[{y:e.clientY,t:performance.now()}]}
+}
+function cancelDrag(){
+ if(!drag)return
+ const {id}=drag
+ drag=undefined
+ if(root.value?.hasPointerCapture(id))root.value.releasePointerCapture(id)
+ move(toAbsolute(props.value),'set')
+}
+function leaveColumn(e:FocusEvent){
+ if(e.relatedTarget instanceof Node&&root.value?.contains(e.relatedTarget))return
+ pressed.value=false;keys=''
+ // A captured contact can outlive focus and release behind a modal.
+ // Already released taps and keyboard moves must still settle normally.
+ cancelDrag()
 }
 function dragMove(e:PointerEvent){
  if(!drag||drag.id!==e.pointerId)return
@@ -177,7 +207,7 @@ function scroll(e:WheelEvent){
  const to=wheelGoal+dy/R.wheel
  wheelGoal=props.loop?to:inRange(to)
  wheelIdle=0
- if(motionOff()){move(Math.round(wheelGoal),'spring',true);return}
+ if(clock.reducedMotion()){move(Math.round(wheelGoal),'spring',true);return}
  move(Math.round(wheelGoal),'wheel',true)
 }
 function key(e:KeyboardEvent){
@@ -215,7 +245,7 @@ const cellStyle={height:R.row+'px',marginTop:-R.row/2+'px',lineHeight:R.row+'px'
   :aria-disabled="disabled||undefined" :aria-readonly="readOnly||undefined" :tabindex="disabled?-1:0" :data-pressed="pressed?'':undefined"
   class="relative cursor-grab touch-none rounded-xl px-2 text-lg tabular-nums outline-none select-none focus-visible:not-data-pressed:ring-2 focus-visible:not-data-pressed:ring-[#3291FF]"
   :class="inView && moving && 'motion-safe:[&>span>span]:will-change-transform'"
-  :style="{minWidth:'calc('+minWidth+' + 1rem)',height:reelHeight+'px'}" @pointerdown="down" @pointermove="dragMove" @pointerup="up" @pointercancel="up" @lostpointercapture="up" @wheel="scroll" @keydown="key" @blur="pressed=false;keys=''">
+  :style="{minWidth:'calc('+minWidth+' + 1rem)',height:reelHeight+'px'}" @pointerdown="down" @pointermove="dragMove" @pointerup="up" @pointercancel="up" @lostpointercapture="up" @wheel="scroll" @keydown="key" @focusout="leaveColumn">
   <span ref="drum" aria-hidden="true" class="pointer-events-none absolute inset-x-2 inset-y-0 z-0 text-neutral-500 dark:text-neutral-400 motion-reduce:transition-none" :style="visibleStyle">
    <span v-for="i in 11" :key="i" class="absolute inset-x-0 top-1/2 whitespace-nowrap text-center" :style="cellStyle"/>
   </span>

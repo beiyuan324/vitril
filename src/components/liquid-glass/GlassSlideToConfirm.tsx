@@ -294,11 +294,29 @@ export const GlassSlideToConfirm = defineComponent({
     /** The one pointer a drag follows (a second finger changes nothing), and where it has been lately: for a flick. */
     let finger = -1
     let trail: { x: number; t: number }[] = []
+    const cancelDrag = () => {
+      const id = finger
+      finger = -1
+      input = 'none'
+      trail = []
+      root.style.cursor = ''
+      if (root.hasPointerCapture(id)) root.releasePointerCapture(id)
+    }
     let hold = 0
     let holdTimer: number | undefined
     const clearHoldTimer = () => {
       if (holdTimer !== undefined) window.clearTimeout(holdTimer)
       holdTimer = undefined
+    }
+    // A page can be hidden and resume without either blur or keyup. Only
+    // listen during a keyboard hold, never during an accepted request.
+    const onHoldVisibility = () => {
+      if (document.hidden && input === 'hold') letGo()
+    }
+    const endHold = () => {
+      if (input !== 'hold') return
+      clearHoldTimer()
+      document.removeEventListener('visibilitychange', onHoldVisibility)
     }
     let keyValue = 0
     let lensOn = false
@@ -422,7 +440,14 @@ export const GlassSlideToConfirm = defineComponent({
       h = root.offsetHeight
       d = thumb.offsetWidth
       pad = (h - d) / 2
-      travel = Math.max(1, W - h)
+      const nextTravel = Math.max(1, W - h)
+      if (input === 'drag' && nextTravel !== travel) {
+        // A shorter rail must not turn an old partial drag into consent.
+        cancelDrag()
+        x.x *= nextTravel / travel
+        tail.x *= nextTravel / travel
+      }
+      travel = nextTravel
       margin = Math.max(0, -bed.offsetTop)
       rim = Math.max(0, pad - fill.offsetTop)
       root.style.setProperty('--glass-slide-ink', getComputedStyle(fill).color)
@@ -603,6 +628,7 @@ export const GlassSlideToConfirm = defineComponent({
       lensOn = true
     }
     const commit = () => {
+      endHold()
       locked = true
       input = 'none'
       root.style.cursor = ''
@@ -639,7 +665,7 @@ export const GlassSlideToConfirm = defineComponent({
             holdTimer = undefined
             if (input !== 'hold') return
             if (usable() && root.matches(':focus') && !document.hidden) commit()
-            else input = 'none'
+            else return letGo()
             wake()
           }, (1 - hold) * HOLD_SECONDS * 1000)
         } else {
@@ -915,7 +941,7 @@ export const GlassSlideToConfirm = defineComponent({
       // Only the thumb starts a slide: a press elsewhere on the track does nothing.
       if (at < left - 10 || at > left + d + 10) return
       stopHint()
-      clearHoldTimer()
+      endHold()
       input = 'drag'
       finger = e.pointerId
       grab = at - x.x
@@ -930,17 +956,20 @@ export const GlassSlideToConfirm = defineComponent({
       wake()
     }
     const onKeyDown = (e: KeyboardEvent) => {
-      if (!usable()) return
+      // Browser shortcuts and an enclosing handler's claimed key are not
+      // deliberate confirmation. In particular Ctrl+End scrolls the page.
+      if (!usable() || e.defaultPrevented || e.isComposing || e.ctrlKey || e.altKey || e.metaKey) return
       const k = e.key
       const step = k === 'ArrowRight' || k === 'ArrowUp' ? 0.1 : k === 'ArrowLeft' || k === 'ArrowDown' ? -0.1 : k === 'PageUp' ? 0.25 : k === 'PageDown' ? -0.25 : 0
       const holds = k === ' ' || k === 'Enter'
-      if (!step && !holds && k !== 'Home' && k !== 'End') return
+      if (document.hidden || (!step && !holds && k !== 'Home' && k !== 'End')) return
       e.preventDefault()
       if (input === 'drag' || (holds && e.repeat)) return
-      clearHoldTimer()
+      endHold()
       stopHint()
       if (holds) {
         input = 'hold'
+        document.addEventListener('visibilitychange', onHoldVisibility)
         hold = clamp(x.x / travel)
       } else {
         keyValue = k === 'Home' ? 0 : k === 'End' ? 1 : clamp((input === 'keys' ? keyValue : 0) + step)
@@ -953,7 +982,7 @@ export const GlassSlideToConfirm = defineComponent({
     }
     const letGo = () => {
       if (input !== 'hold' && input !== 'keys') return
-      clearHoldTimer()
+      endHold()
       input = 'none'
       wake()
     }
@@ -982,12 +1011,7 @@ export const GlassSlideToConfirm = defineComponent({
     const stopDisabled = watch(() => props.disabled, disabled => {
       if (!disabled || input === 'none') return
       if (input !== 'drag') { letGo(); return }
-      const id = finger
-      finger = -1
-      input = 'none'
-      trail = []
-      root.style.cursor = ''
-      if (root.hasPointerCapture(id)) root.releasePointerCapture(id)
+      cancelDrag()
       wake()
     }, { flush: 'sync' })
     root.addEventListener('pointerdown', onDown)
@@ -1042,7 +1066,7 @@ export const GlassSlideToConfirm = defineComponent({
       root.removeEventListener('keydown', onKeyDown)
       root.removeEventListener('keyup', onKeyUp)
       root.removeEventListener('blur', letGo)
-      clearHoldTimer()
+      endHold()
       root.style.cursor = ''
       delete root.dataset.glassMoving
       delete root.dataset.glassTraveling

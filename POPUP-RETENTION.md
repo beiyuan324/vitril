@@ -66,12 +66,58 @@ and 40/40 Escape returns **per build**, with the same deadlines. This
 did not reproduce that timeout or establish its cause. The offline
 candidate also passed the no-network / 30-card check.
 
+## Trusted input on the Dec 16 integration
+
+On integration commit `3f2a76d` (production digest
+`469a12f758f61d3205d59725261896832dcf4d1bc045c5f65d13bcaf09bb4e46`,
+Chromium 158.0.8127.0, Vue 3.5.47, Reka UI 2.12.0), a 393×852 DPR 2
+Chromium touch-emulated viewport gave these results after eight open/close
+cycles. The actual Demo controls received trusted touch taps on the trigger
+and close button, or Enter on the trigger and Escape on the active surface.
+Each case used a fresh context, reduced motion, and a 3.5-second idle control
+on the same page. Idle DOM and listener counts did not change. The panel
+references were weak only; the Sponsors link was activated without reloading
+and Chromium garbage collection ran after close and after route exit.
+
+| Case | Stock surviving panels: close / exit | Stock DOM nodes / listeners added after close | Isolated diagnostic: close / exit |
+| --- | --- | --- | --- |
+| Dialog, alternating touch and keyboard | 8 / 8 | +576 / +112 | 0 / 0 |
+| Popover, alternating touch and keyboard | 4 / 4 | +303 / +32 | 0 / 0 |
+| Popover, touch only | 8 / 8 | +603 / +64 | 0 / 0 |
+| Popover, keyboard only | 0 / 0 | +3 / 0 | Not rerun |
+
+Both stock heap snapshots traced detached content through Vue's dependency
+map for Reka's `layersWithOutsidePointerEventsDisabled` set. In the Popover
+case the key was the detached Popper wrapper containing the panel. This
+explains why testing only with programmatic events or keyboard can miss
+Popover retention; the historical 0/8 result above remains valid for those
+inputs. The existing `node scripts/popup-retention-test.mjs` is still the
+programmatic diagnostic, **not** the trusted-input test. These are browser
+allocation/retention counts, not live listener activity, frame timings, or
+physical-device evidence.
+
+The isolated diagnostic rebuilt the same integration with only the
+[upstream membership change](https://github.com/unovue/reka-ui/pull/3466/files)
+applied to a private copy of the already locked Reka dependency (both module
+formats). The production diagnostic digest was
+`ae65240b2a2fc7d75d0271cad4321cabf521cda7f65ecefdf0cc2c1f68c3fbcf`.
+Open-panel focus, focus return, Dialog's modal pointer shield, Popover's
+nonmodal behavior, and route exit all passed on both builds. The diagnostic
+generated the same 58 prerendered HTML pages, byte-for-byte after normalizing
+generated asset hashes. No dependency declaration, lockfile, or public
+component mounting policy changed. This is a local build comparison, not a
+fix in the repository or in downstream npm/registry installations.
+
 ## Release options
 
 * Prefer the first verified compatible stable release containing the fix.
-  On 2026-12-15 the [latest GitHub release](https://github.com/unovue/reka-ui/releases/latest)
+  On 2026-12-16 the [latest GitHub release](https://github.com/unovue/reka-ui/releases/latest)
   was still [2.12.0](https://github.com/unovue/reka-ui/releases/tag/v2.12.0);
-  the v2 branch merge is not itself a release.
+  [the merged change](https://github.com/unovue/reka-ui/pull/3466) is not itself a
+  release. Once a stable version actually includes it, verify its lockfile
+  and run the production, offline, trusted-input retention, nested modal
+  focus, and independent package/registry consumer checks before calling
+  the dependency issue fixed.
 * A pin to [2.11.0](https://github.com/unovue/reka-ui/releases/tag/v2.11.0)
   predates this regression per upstream. The earlier source exposes our
   core open/modal and [force-mount props](https://github.com/unovue/reka-ui/blob/v2.11.0/packages/core/src/Menu/MenuContent.vue);

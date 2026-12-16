@@ -7,7 +7,7 @@ import { followGlass, type GlassOptics } from './glass-layer'
 import { canGather, GATHER, gatherPage } from './glass-gather'
 import { SURFACE_CARD, popupTint } from './glass-popup'
 import { springEasing, TOAST_ARRIVE, TOAST_LEAD, TOAST_LEAVE } from './toast-motion'
-import { toaster as defaultToaster, type createToaster, type ToastItem } from './toast'
+import { holdToasterTimers, toaster as defaultToaster, type createToaster, type ToastItem } from './toast'
 
 const props=withDefaults(defineProps<{
  toaster?:ReturnType<typeof createToaster>;gather?:boolean;offset?:number;side?:'top'|'bottom';
@@ -22,7 +22,7 @@ const expanded=computed(()=>props.expanded||listed.value&&items.value.length>1)
 const display=computed(()=>expanded.value?items.value:items.value.slice(0,3))
 const showHead=computed(()=>expanded.value&&items.value.length>1)
 const pointers=new Map<number,{id:number;x:number;y:number;t:number;axis?:'x'|'y'}>()
-const drag=shallowRef<{id:number;x:number;y:number}>()
+const drag=shallowRef<{id:number;x:number;y:number;touchPanY:boolean}>()
 const exits=new Map<number,{x:number;y:number}>()
 const arrivals=new Map<number,{met:boolean;delay:number}>()
 const entering=shallowRef<number>()
@@ -31,12 +31,16 @@ const motion=springEasing(TOAST_ARRIVE)
 let stopGather:(()=>void)|undefined
 let timer:ReturnType<typeof setTimeout>|undefined, headTimer:ReturnType<typeof setTimeout>|undefined
 let hovering=false, focusInside=false
+const interactionPause=shallowRef(false)
 let returnTo:HTMLElement|undefined
 const sourceDialog=shallowRef<HTMLElement>()
 const glass=computed<GlassOptics>(()=>({...SURFACE_CARD.optics,...props.optics,dark:{...SURFACE_CARD.optics.dark,
  ...(props.optics?.borderColor?{borderColor:props.optics.borderColor}:{}),
  ...(props.optics?.borderAlpha!==undefined?{borderAlpha:props.optics.borderAlpha}:{}),...props.optics?.dark}}))
-function keepTimers(){if(hovering||focusInside)api.value.pause();else api.value.resume()}
+watch([api,interactionPause],([queue,active],_,cleanup)=>{
+ if(active){const release=holdToasterTimers(queue);if(release)cleanup(release)}
+},{flush:'sync'})
+function keepTimers(){interactionPause.value=hovering||focusInside}
 function setHover(next:boolean){hovering=next;keepTimers()}
 function setFocus(e:FocusEvent,next:boolean){
  const inside=e.relatedTarget instanceof Node&&Boolean(region.value?.contains(e.relatedTarget))
@@ -169,7 +173,7 @@ watch(items,(current,previous)=>{
   if(tile!==focused)recover(()=>{if(!focused.isConnected&&tile.isConnected)tile.focus()})
  }
 })
-onScopeDispose(()=>{stopGather?.();clearTimeout(timer);clearTimeout(headTimer);api.value.resume()})
+onScopeDispose(()=>{stopGather?.();clearTimeout(timer);clearTimeout(headTimer)})
 function press(e: MouseEvent){
  if(expanded.value||items.value.length<2||!(e.target instanceof Element)||e.target.closest('button,a,input,textarea,select'))return
  const down=lastPress.value
@@ -188,7 +192,7 @@ function move(e:PointerEvent){
  const x=e.clientX-p.x,y=e.clientY-p.y
  if(!p.axis && Math.max(Math.abs(x),Math.abs(y))<5)return
  p.axis??=Math.abs(x)>=Math.abs(y)?'x':'y'
- drag.value={id:p.id,x:p.axis==='x'?x:0,y:p.axis==='y'?y:0}
+ drag.value={id:p.id,x:p.axis==='x'?x:0,y:p.axis==='y'?y:0,touchPanY:e.pointerType==='touch'&&p.axis==='y'}
  if(region.value)followGlass(region.value)
 }
 function stop(e:PointerEvent){
@@ -254,6 +258,7 @@ const placement=computed(()=>{
    <div ref="stack" data-toast-list :class="expanded&&'min-h-0 overflow-x-hidden overflow-y-auto overscroll-contain'">
     <TransitionGroup name="liquid-toast" tag="div" :class="['relative flex gap-2',side==='bottom'?'flex-col-reverse':'flex-col']" @before-leave="beforeLeave">
      <GlassCard v-for="(item,i) in display" :key="item.id" :tint="tint??popupTint()" :blur="blur" :optics="glass" data-glass-skip
+       :data-toast-drag-y="drag?.id===item.id&&drag.touchPanY?'':undefined"
        :data-glass-toast="item.id" :data-front="i===0?'':undefined" :data-arriving="entering===item.id?'':undefined"
        :class="['liquid-toast-tile touch-pan-y rounded-[22px] overflow-hidden px-4 py-3 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#3291ff]',!expanded&&i>0&&'absolute inset-x-0 top-0 pointer-events-none']"
        :tabindex="expanded||i===0?0:-1"

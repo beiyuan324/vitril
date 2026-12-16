@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, shallowRef, useId, watch, type HTMLAttributes } from 'vue'
+import { computed, nextTick, onMounted, onScopeDispose, onUpdated, shallowRef, useId, watch, type HTMLAttributes } from 'vue'
 import { SelectContent, SelectItem, SelectItemText, SelectPortal, SelectRoot, SelectTrigger, SelectValue, SelectViewport } from 'reka-ui'
 import type { GlassTempo } from './engine'
 import { usePopupItemFocus } from './popup-item-focus'
@@ -15,9 +15,43 @@ const {present,state} = usePopupPresence(open)
 const popup=useGlassPopup({matchWidth:true,tempo:() => props.tempo})
 const id=useId()
 const initial = props.defaultValue ?? null
-const chosen = computed(() => props.options.find(x => x.value === (model.value === undefined ? initial : model.value)))
+const selected = () => model.value === undefined ? initial : model.value
+const startingValue = selected()
+const chosen = computed(() => props.options.find(x => x.value === selected()))
 const native = shallowRef<HTMLSelectElement>()
 const field = shallowRef<HTMLDivElement>()
+// The hidden select only contains the current option. Its default action
+// cannot recover the original value, so follow the owning form's reset.
+const formOwner = () => props.name ? field.value?.closest('form') ?? null : null
+let owner: HTMLFormElement | null = null
+let resetTask: ReturnType<typeof setTimeout> | undefined
+let resets: {event:Event;before:string|null|undefined}[] | undefined
+function reset(event: Event) {
+  if (event.defaultPrevented || event.target !== formOwner()) return
+  const entry = {event,before:model.value}
+  if (resets) { resets.push(entry); return }
+  resets = [entry]
+  // Later listeners may veto the reset or set their own controlled value.
+  resetTask = setTimeout(() => {
+    const form = formOwner()
+    const accepted = resets?.reverse().find(entry => !entry.event.defaultPrevented && entry.event.target === form)
+    resets = undefined
+    if (accepted && accepted.before === model.value && selected() !== startingValue) model.value = startingValue
+  },0)
+}
+function bindReset() {
+  const next = formOwner()
+  if (next === owner) return
+  owner?.removeEventListener('reset',reset,true)
+  owner = next
+  owner?.addEventListener('reset',reset,true)
+}
+onMounted(bindReset)
+onUpdated(bindReset)
+onScopeDispose(() => {
+  owner?.removeEventListener('reset',reset,true)
+  clearTimeout(resetTask)
+})
 // A fieldset disables the real button (except in its first legend), but
 // not pointer events or choices portaled outside the disabled subtree.
 function blocked() {

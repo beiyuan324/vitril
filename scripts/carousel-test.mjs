@@ -17,6 +17,9 @@ try{
  await page.mouse.move(b.x+b.width*.8,b.y+b.height/2)
  await page.mouse.down()
  await page.mouse.move(b.x+b.width*.27,b.y+b.height/2,{steps:16})
+ // Test a deliberate drag and snap, not a fling. The carousel only
+ // projects release velocity within 100 ms of the last mouse movement.
+ await page.waitForTimeout(140)
  await page.mouse.up()
  await carousel.getByRole('radio',{name:'Mist',exact:true}).waitFor()
  assert.equal(await carousel.getByRole('radio',{name:'Mist',exact:true}).getAttribute('aria-checked'),'true')

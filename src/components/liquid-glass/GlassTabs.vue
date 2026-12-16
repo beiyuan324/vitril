@@ -1,3 +1,22 @@
+<script lang="ts">
+const stripMeasures=new WeakMap<Element,()=>void>()
+let stripObserver:ResizeObserver|undefined
+let observedStrips=0
+function observeStrip(element:HTMLElement,measure:()=>void){
+  const resize=stripObserver??=new ResizeObserver(entries=>{
+    for (const {target} of entries) stripMeasures.get(target)?.()
+  })
+  stripMeasures.set(element,measure)
+  observedStrips++
+  resize.observe(element)
+  return ()=>{
+    stripMeasures.delete(element)
+    resize.unobserve(element)
+    if (--observedStrips===0){resize.disconnect();stripObserver=undefined}
+  }
+}
+</script>
+
 <script setup lang="ts">
 import { computed, nextTick, shallowRef, useAttrs, watch } from 'vue'
 import GlassLens from './GlassLens'
@@ -10,10 +29,27 @@ const props = withDefaults(defineProps<{
 }>(), {orientation:'horizontal', size:'md', highlightClassName:'bg-white dark:bg-neutral-700',renderGlass:true})
 const attrs = useAttrs()
 const root = shallowRef<HTMLDivElement>()
-const sizes = {sm:'h-7 px-3 text-xs gap-1.5 [&_svg]:size-3.5',md:'h-8 px-3.5 text-[13px] gap-1.5 [&_svg]:size-4',lg:'h-10 px-4 text-sm gap-2 [&_svg]:size-4'}
+const sizes = {sm:'px-3 text-xs gap-1.5 [&_svg]:size-3.5',md:'px-3.5 text-[13px] gap-1.5 [&_svg]:size-4',lg:'px-4 text-sm gap-2 [&_svg]:size-4'}
+const height = {sm:'h-7',md:'h-8',lg:'h-10'}
+const minHeight = {sm:'min-h-7',md:'min-h-8',lg:'min-h-10'}
 const stacked = {sm:'rounded-[18px]',md:'rounded-[20px]',lg:'rounded-[24px]'}
 const vertical = computed(() => props.orientation === 'vertical')
 const optical = computed(() => props.renderGlass && !usesPerformanceGlass())
+const scrollable = computed(() => !vertical.value && !optical.value)
+const overflows = shallowRef(false)
+function measureOverflow(){
+  const group=root.value
+  overflows.value=!!group && scrollable.value && group.scrollWidth>group.clientWidth
+}
+watch([root,scrollable],([group,scrolls],_,cleanup)=>{
+  measureOverflow()
+  if (!group || !scrolls || typeof ResizeObserver!=='function') return
+  cleanup(observeStrip(group,measureOverflow))
+},{flush:'post'})
+watch(()=>[props.size,...props.options.map(o=>o.label)],(sizing,previous)=>{
+  // An inline options array can be rebuilt on every selection with no size change.
+  if (sizing.length!==previous.length || sizing.some((value,index)=>value!==previous[index])) measureOverflow()
+},{flush:'post'})
 let gesture: { id:number; x:number; y:number; active:boolean } | null = null
 let silenceClick = false
 const current = computed(() => props.options.find((one) => one.value === model.value && !one.disabled)?.value ?? props.options.find((one) => !one.disabled)?.value)
@@ -36,8 +72,19 @@ watch([current,vertical,()=>props.options.map(o=>[o.value,!!o.disabled] as const
   await nextTick()
   if(!group.isConnected||(document.activeElement!==focus && document.activeElement!==document.body))return
   const stop=group.querySelector<HTMLElement>('[role=radio][tabindex="0"]')
-  if(stop && stop!==document.activeElement)stop.focus({preventScroll:true})
+  if (!stop || stop===document.activeElement) return
+  stop.focus({preventScroll:true})
+  if (scrollable.value) reveal(group,stop)
 })
+function reveal(group:HTMLDivElement,stop:HTMLElement){
+  if (!stop.matches('button[role=radio]') || !group.contains(stop) || group.scrollWidth<=group.clientWidth) return
+  const bounds=group.getBoundingClientRect()
+  const content=stop.getBoundingClientRect()
+  const left=bounds.left+group.clientLeft+3,right=left+group.clientWidth-6
+  const offset=content.left<left ? content.left-left : content.right>right ? content.right-right : 0
+  // Scroll the strip, never the containing sheet or document.
+  if (offset) group.scrollBy({left:offset,behavior:'instant'})
+}
 function key(e:KeyboardEvent) {
   const prev = vertical.value ? 'ArrowUp' : 'ArrowLeft'
   const next = vertical.value ? 'ArrowDown' : 'ArrowRight'
@@ -49,11 +96,18 @@ function key(e:KeyboardEvent) {
   const rtl = !vertical.value && root.value && getComputedStyle(root.value).direction === 'rtl'
   const move = (e.key === next ? 1 : -1) * (rtl ? -1 : 1)
   const index = e.key === 'Home' ? 0 : e.key === 'End' ? enabled.length-1 : (n + move + enabled.length) % enabled.length
-  model.value = enabled[index].value
+  const value=enabled[index].value
+  if (value===model.value && scrollable.value && root.value && document.activeElement instanceof HTMLElement){
+    reveal(root.value,document.activeElement)
+  }
+  model.value=value
 }
 function down(e:PointerEvent) {
   if (optical.value || gesture || e.button !== 0 || !e.isPrimary) return
   silenceClick = false
+  // In a strip that actually overflows, a horizontal touch pans the native
+  // scroller instead of dragging the selection. Taps and mouse drag stay.
+  if (e.pointerType==='touch' && scrollable.value && overflows.value) return
   const start = (e.target as Element)?.closest<HTMLButtonElement>('button[role=radio]')
   if (start && !start.disabled) gesture = {id:e.pointerId,x:e.clientX,y:e.clientY,active:false}
 }
@@ -89,13 +143,15 @@ function leave(){ if(!gesture?.active)gesture=null }
 <template>
   <div v-bind="$attrs" ref="root" role="radiogroup" :aria-orientation="orientation" data-glass-host
     :class="['relative isolate inline-flex gap-1 bg-black/[0.05] p-1 dark:bg-white/[0.08]',vertical ? 'flex-col items-stretch' : 'items-center',
-      !optical && (vertical ? 'touch-pan-x' : 'touch-pan-y'),
+      scrollable && ['max-w-full overflow-x-auto touch-pan-y',overflows && 'touch-pan-x'],
+      !optical && vertical && 'touch-pan-x',
       !/(^|\s)!?rounded-/.test(String(attrs.class ?? '')) && (vertical ? stacked[size] : 'rounded-full')]"
     @keydown="key" @pointerdown="down" @pointermove="move" @pointerup="end" @pointercancel="end" @pointerleave="leave" @lostpointercapture.self="end">
     <GlassLens v-if="optical" :value="model" :orientation="orientation" />
     <button v-for="o in options" :key="o.value" :data-value="o.value" role="radio" type="button"
       :aria-checked="o.value === model" :aria-label="o['aria-label']" :disabled="o.disabled" :tabindex="o.value === current ? 0 : -1"
-      :class="['relative inline-flex cursor-pointer items-center justify-center rounded-full font-semibold whitespace-nowrap outline-none select-none focus-visible:ring-2 focus-visible:ring-[#3291FF] [&_svg]:shrink-0', sizes[size],
+      :class="['relative inline-flex cursor-pointer items-center justify-center rounded-full font-semibold outline-none select-none focus-visible:ring-2 focus-visible:ring-[#3291FF] [&_svg]:shrink-0', sizes[size],
+        scrollable ? ['max-w-full shrink-0 whitespace-normal [overflow-wrap:anywhere] forced-colors:focus-visible:outline-solid forced-colors:focus-visible:outline-2 forced-colors:focus-visible:outline-[color:Highlight]',minHeight[size]] : ['whitespace-nowrap',height[size]],
         optical && 'motion-safe:transition-colors motion-safe:duration-200 [[data-glass-moving]_&]:transition-none',
         o.value === model ? 'text-neutral-900 dark:text-white [[data-glass-traveling]_&]:text-neutral-500 dark:[[data-glass-traveling]_&]:text-neutral-400' : 'text-neutral-600 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-white']" @click="clickOption($event,o.value)">
       <!-- Keep the lightweight box in layout across clicks. GlassLens still sees only the selected marker. -->

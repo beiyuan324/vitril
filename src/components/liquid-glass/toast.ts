@@ -11,12 +11,16 @@ type PromiseText<T> = Text | ((value:T)=>Text)
 type PromiseLabels<T> = {loading:Text;success:PromiseText<T>;error:PromiseText<unknown>}
 const asData = (text:Text):Omit<ToastData,'type'> => typeof text==='string'?{title:text}:text
 const note = (options?:string|Options):Options => typeof options==='string'?{description:options}:options??{}
+const viewHolds=new WeakMap<object,()=>()=>void>()
+// A rendered view holds only its own pause, independent of the public queue control.
+export function holdToasterTimers(queue:ReturnType<typeof createToaster>){return viewHolds.get(queue)?.()}
 export function createToaster(defaults:{duration?:number}={}){
  const items=shallowRef<ToastItem[]>([])
  const running=new Map<number,{id:ReturnType<typeof setTimeout>;until:number}>()
  // Only finite expiries need a clock. Permanent/loading entries remain in items.
  const left=new Map<number,number>()
- let unique=0, paused=false, owner:Document|undefined
+ let unique=0, manualPause=false, holds=0, owner:Document|undefined
+ const paused=()=>manualPause||holds>0
  const duration=(data:Partial<ToastData>)=>data.duration??(data.type==='loading'?0:defaults.duration??5000)
  function cancel(id:number){const timer=running.get(id);if(timer)clearTimeout(timer.id);running.delete(id)}
  function detach(){
@@ -39,7 +43,7 @@ export function createToaster(defaults:{duration?:number}={}){
   items.value=items.value.filter(x=>x.id!==id)
  }
  function arm(id:number,ms:number){
-  if(paused||running.has(id))return
+  if(paused()||running.has(id))return
   if(!owner&&typeof document!=='undefined'){
    owner=document
    owner.addEventListener('visibilitychange',sync)
@@ -55,10 +59,11 @@ export function createToaster(defaults:{duration?:number}={}){
  }
  function sync(){
   // Returning to a tab must not override a pointer, keyboard or explicit pause.
-  if(paused||owner?.hidden){
+  const held=paused()
+  if(held||owner?.hidden){
    const now=Date.now()
    for(const [id,timer] of running){left.set(id,Math.max(1,timer.until-now));cancel(id)}
-   if(paused)detach()
+   if(held)detach()
   }else for(const [id,ms] of left)arm(id,ms)
  }
  function add(data:ToastData|string,options?:Options){
@@ -75,8 +80,25 @@ export function createToaster(defaults:{duration?:number}={}){
   if(patch.duration!==undefined||patch.type!==undefined)schedule(id,duration(next))
   items.value=updated
  }
- function pause(){if(!paused){paused=true;sync()}}
- function resume(){if(paused){paused=false;sync()}}
+ function pause(){
+  const wasPaused=paused()
+  manualPause=true
+  if(!wasPaused)sync()
+ }
+ function resume(){
+  if(!manualPause)return
+  manualPause=false
+  if(!paused())sync()
+ }
+ function hold(){
+  if(++holds===1&&!manualPause)sync()
+  let released=false
+  return ()=>{
+   if(released)return
+   released=true
+   if(--holds===0&&!manualPause)sync()
+  }
+ }
  function clear(){dismiss()}
  const typed=(type:ToastType)=>(title:string,options?:string|Options)=>add({...note(options),title,type})
  function track<T>(work:Promise<T>|(()=>Promise<T>),labels:PromiseLabels<T>){
@@ -86,10 +108,12 @@ export function createToaster(defaults:{duration?:number}={}){
    error=>{update(id,{...asData(typeof labels.error==='function'?labels.error(error):labels.error),type:'error'})})
   return actual
  }
- return Object.assign(add,{
+ const queue=Object.assign(add,{
   items,add,show:add,update,dismiss,pause,resume,clear,promise:track,
   success:typed('success'),info:typed('info'),warning:typed('warning'),error:typed('error'),loading:typed('loading'),
  })
+ viewHolds.set(queue,hold)
+ return queue
 }
 export const toaster=createToaster()
 export const toast=toaster

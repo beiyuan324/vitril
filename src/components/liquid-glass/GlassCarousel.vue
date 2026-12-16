@@ -13,6 +13,11 @@ function onMotion(){reduced.value=!!motion?.matches}
 let observer:IntersectionObserver|undefined, ignoreUntil=0
 let pointer:{id:number;from:number;scroll:number;last:number;at:number;speed:number;didMove:boolean}|undefined
 function visibility(){pageVisible.value=!document.hidden}
+// Keyboard users must not lose a slide while reading or operating its
+// controls. Only the rotation button may restart after keyboard focus.
+function stopForKeyboard(e:FocusEvent){
+ if(playing.value&&e.target instanceof Element&&e.target.matches(':focus-visible'))playing.value=false
+}
 onMounted(()=>{
  visibility()
  if(typeof matchMedia==='function'){
@@ -32,7 +37,23 @@ onMounted(()=>{
 const keys=computed(()=>props.slides.map((x,i)=>({value:String(i),label:String(i+1),'aria-label':x.title})))
 const selection=computed({get:()=>String(model.value),set:(v)=>{if(v!==null)go(Number(v))}})
 const vertical=computed(()=>props.orientation==='vertical')
-let scrollTimer:ReturnType<typeof setTimeout>|undefined, heldUntil=0
+const controls=shallowRef<HTMLDivElement>()
+// Capture local ownership before a patch removes the focused card or disables
+// the button that just reached an endpoint. Leave valid or redirected focus alone.
+watch([model,()=>props.slides.length,()=>props.slides[model.value]?.id,()=>props.loop],async()=>{
+ const el=viewport.value,row=controls.value
+ if(!el||!row)return
+ const doc=el.ownerDocument, before=doc.activeElement
+ if(!before||before===el)return
+ const fromControls=row.contains(before)
+ if(!fromControls&&!el.contains(before))return
+ await nextTick()
+ if(!el.isConnected||(before.isConnected&&!before.matches(':disabled')))return
+ if(doc.activeElement!==doc.body&&doc.activeElement!==before)return
+ const stop=fromControls?row.querySelector<HTMLElement>('[role="radio"][tabindex="0"]'):null
+ ;(stop??el).focus({preventScroll:true})
+})
+let scrollTimer:ReturnType<typeof setTimeout>|undefined, turnStarted=-Infinity, turnSize=0
 // A drag or native pan can move the viewport before a controlled parent
 // accepts the change. A veto must restore the committed page, not emit it
 // again when scroll snapping settles.
@@ -54,7 +75,7 @@ function go(i:number){
 // programmatic turn. Do not let an old debounced scroll undo a newer turn.
 function interrupt(){
  settling=undefined
- heldUntil=0
+ turnStarted=-Infinity;turnSize=0
  clearTimeout(scrollTimer)
 }
 function syncSelection(instant=false){
@@ -65,9 +86,10 @@ function syncSelection(instant=false){
  const el=viewport.value,slide=el?.children[index] as HTMLElement|undefined
  if(!el||!slide)return
  const behavior=instant||reduced.value?'instant':'smooth'
- if(behavior==='smooth')heldUntil=performance.now()+650
- if(vertical.value)el.scrollTo({left:0,top:slide.offsetTop-(el.clientHeight-slide.offsetHeight)/2,behavior})
- else el.scrollTo({top:0,left:slide.offsetLeft-(el.clientWidth-slide.offsetWidth)/2,behavior})
+ const size=vertical.value?el.clientHeight:el.clientWidth
+ if(behavior==='smooth'){turnStarted=performance.now();turnSize=size}
+ if(vertical.value)el.scrollTo({left:0,top:slide.offsetTop-(size-slide.offsetHeight)/2,behavior})
+ else el.scrollTo({top:0,left:slide.offsetLeft-(size-slide.offsetWidth)/2,behavior})
 }
 // The model is an index, not an ID. On reorder, prevent native scroll
 // snapping from following the old card and writing its new index upstream.
@@ -110,13 +132,26 @@ function touchEnd(e:Event){
 }
 function scroll(){
  if(touch){touch.moved=true;return}
- if(pointer?.didMove||performance.now()<heldUntil)return
+ if(pointer?.didMove||performance.now()<turnStarted+650)return
  clearTimeout(scrollTimer)
  // An apparently quiet pan can still snap again. Prefer native scrollend;
  // retain a fallback for browsers and cancelled pans that never emit it.
  scrollTimer=setTimeout(finishScroll,settling?300:70)
 }
-function settlePan(){if(settling)finishScroll()}
+function settlePan(e:Event){
+ if(settling){finishScroll();return}
+ // A native smooth turn can finish at its old pixel target after reflow.
+ // Only correct our own turn; pointer and wheel input interrupt it.
+ const el=viewport.value
+ if(!el||!turnSize||pointer||touch)return
+ // An earlier instant scroll can deliver its queued end after a new smooth
+ // turn has started. Compare like clocks; an absent timestamp is not stale.
+ const stamp=e.timeStamp>=performance.timeOrigin?e.timeStamp-performance.timeOrigin:e.timeStamp
+ if(stamp>0&&stamp<turnStarted)return
+ const changed=(vertical.value?el.clientHeight:el.clientWidth)!==turnSize
+ turnSize=0
+ if(changed)syncSelection(true)
+}
 function finishScroll(){
   clearTimeout(scrollTimer)
   if(settling==='restore'){syncSelection(true);return}
@@ -197,7 +232,7 @@ watch([playing,held,seen,pageVisible,()=>props.interval,reduced,()=>props.slides
 onScopeDispose(()=>{stopTouch();clearTimeout(scrollTimer);observer?.disconnect();motion?.removeEventListener('change',onMotion);if(typeof document!=='undefined')document.removeEventListener('visibilitychange',visibility)})
 </script>
 <template>
- <section aria-roledescription="carousel" aria-label="Glass carousel" class="w-full" @pointerenter="held=true" @pointerleave="held=false">
+ <section aria-roledescription="carousel" aria-label="Glass carousel" class="w-full" @focusin="stopForKeyboard" @pointerenter="held=true" @pointerleave="held=false">
   <div ref="viewport" tabindex="0" :class="['relative flex snap-mandatory gap-4 overflow-auto rounded-3xl [scrollbar-width:none] focus-visible:ring-2 focus-visible:ring-[#3291ff]',vertical?'snap-y flex-col':'snap-x flex-row',dragging&&'!snap-none cursor-grabbing select-none']"
     :style="{height,paddingBlock:verticalPad,paddingInline:vertical?undefined:'calc((100% - '+slideSize+') / 2)'}" @scroll.passive="scroll" @scrollend.passive="settlePan" @touchstart.passive="touchStart" @wheel.passive="interrupt" @keydown="key" @pointerdown="startDrag" @pointermove="drag" @pointerup="release" @pointercancel="release" @lostpointercapture="release" @pointerleave="pointer && !dragging ? release($event) : undefined" @click.capture="blockFollowup">
     <article v-for="(item,i) in slides" :key="item.id" :aria-label="String(i+1)+' of '+slides.length" aria-roledescription="slide"
@@ -206,7 +241,7 @@ onScopeDispose(()=>{stopTouch();clearTimeout(scrollTimer);observer?.disconnect()
       <slot :slide="item" :index="i"><h3 class="font-display text-3xl">{{item.title}}</h3><p class="mt-2 max-w-[40ch] text-sm text-white/80">{{item.description}}</p></slot>
     </article>
   </div>
-  <div class="mt-4 flex flex-wrap items-center justify-center gap-2">
+  <div ref="controls" class="mt-4 flex flex-wrap items-center justify-center gap-2">
     <GlassButton size="sm" aria-label="Previous slide" :disabled="slides.length<2||!loop&&model===0" @click="go(model-1)">←</GlassButton>
     <GlassTabs v-model="selection" :options="keys" size="sm" aria-label="Slides" />
     <GlassButton size="sm" aria-label="Next slide" :disabled="slides.length<2||!loop&&model===slides.length-1" @click="go(model+1)">→</GlassButton>

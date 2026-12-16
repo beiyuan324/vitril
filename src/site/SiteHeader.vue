@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, shallowRef } from 'vue'
+import { computed, shallowRef, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { DialogClose, DialogContent, DialogOverlay, DialogPortal, DialogRoot, DialogTitle, DialogTrigger,
  NavigationMenuContent, NavigationMenuItem, NavigationMenuLink, NavigationMenuList, NavigationMenuRoot, NavigationMenuTrigger } from 'reka-ui'
@@ -18,6 +18,10 @@ const docs=()=>locale.value==='tr'?'/tr/docs':'/docs'
 const path=(p='')=>(locale.value==='tr'?'/tr':'')+(p||'/')
 const start=computed(()=>navigation.filter(x=>x.group==='start'))
 const drawer=shallowRef(false)
+const drawerOpened=shallowRef(false)
+// Keep one drawer DOM after first use. Repeatedly remounting the Reka
+// dismissable layer lets its Vue dependency cache retain old detached nodes.
+watch(drawer, open => { if (open) drawerOpened.value=true })
 // The focus trap wraps with preventScroll. Keep both ends of a short
 // drawer in view without moving the document or changing the tab order.
 function showDrawerFocus(e:FocusEvent){
@@ -77,9 +81,9 @@ const small='grid size-9 shrink-0 place-items-center rounded-lg leading-none tex
     <button type="button" :class="small" :aria-label="t.theme.label" @pointerenter="warmTheme" @focus="warmTheme" @click="theme">
      <span class="dark:hidden" aria-hidden="true">☼</span><span class="hidden dark:inline" aria-hidden="true">☾</span>
     </button>
-    <DialogRoot v-model:open="drawer">
+    <DialogRoot v-model:open="drawer" :unmount-on-hide="false">
      <DialogTrigger :class="[small,'lg:hidden']" :aria-label="t.nav.menu">☰</DialogTrigger>
-     <DialogPortal>
+     <DialogPortal v-if="drawerOpened">
       <DialogOverlay class="fixed inset-0 z-50 bg-black/35"/>
       <DialogContent class="site-frame fixed inset-y-0 right-0 z-[60] w-[min(20rem,100vw)] overflow-y-auto overscroll-contain scroll-py-2 border-l border-rail bg-background p-5" @focusin="showDrawerFocus">
        <div class="flex items-center justify-between"><DialogTitle class="font-display text-xl">Vitril</DialogTitle><DialogClose :class="small" :aria-label="t.nav.close">×</DialogClose></div>

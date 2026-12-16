@@ -70,7 +70,7 @@ const count = ref(0)
 <details>
 <summary>表单、SSR 水合与兼容性</summary>
 
-- `GlassSelect`、`Checkbox` 和 `Switch` 需要自行重置 `v-model`。使用 `GlassActionButton` 提交时，在表单的 `@submit` 中校验并防止重复提交。
+- 在 `<form>` 内设置了 `name` 的 `GlassSelect` 和 `Checkbox`，会在原生表单重置时提议恢复初始值。`GlassSelect` 的初始 `v-model` 为 `undefined` 时使用 `defaultValue`。用 `preventDefault()` 取消 `reset` 事件时，组件不会发出更新。`v-model` 由父组件控制时，父组件可以拒绝这次更新或另设值。`Switch` 的 `v-model` 仍需由应用自行重置。使用 `GlassActionButton` 提交时，在表单的 `@submit` 中校验并防止重复提交。
 - 同一页面中的多个 Vue 应用应各自设置 `app.config.idPrefix`，同一应用的服务端和客户端保持一致。
 - 轮播组件仍在实验阶段。详见[验收范围](ACCEPTANCE.md)。
 

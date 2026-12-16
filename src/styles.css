@@ -306,6 +306,17 @@
 .band-still {
   display: none;
 }
+/* A narrow paused ticker can show only two cut-off fragments. Keep its
+   position for resume and show the existing static copy while tabbed in. */
+@media (max-width: 22rem) and (prefers-reduced-motion: no-preference) {
+  .band:focus-visible .band-window { visibility: hidden; }
+  .band:focus-visible .band-blur { display: none; }
+  .band:focus-visible .band-still {
+    position: absolute;
+    inset: 0;
+    display: flex;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .band-window,
   .band-blur {

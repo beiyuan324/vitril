@@ -3249,7 +3249,9 @@ function createEngine(): GlassEngine | null {
     if (turning.size || waiting) wake()
   }
   const wake = () => {
-    if (!raf && !dead) raf = requestAnimationFrame(frame)
+    // The cached renderer can outlive its last surface. Global input is not
+    // render work until it has a view or an active non-drawing driver again.
+    if (!raf && !dead && (views.size || drivers.size)) raf = requestAnimationFrame(frame)
   }
   const invalidateAll = () => {
     for (const v of views) v.dirty = true
