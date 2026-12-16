@@ -29,6 +29,7 @@ const regressions = [
  'scripts/tabs-overflow-test.mjs',
  'scripts/tabs-no-resize-observer-test.mjs',
  'scripts/toast-timers-test.mjs',
+ 'scripts/checkbox-named-reset-test.mjs',
 ]
 const output = resolve('.visual/selfcheck/offline.html')
 mkdirSync(resolve('.visual/selfcheck'), {recursive:true})
