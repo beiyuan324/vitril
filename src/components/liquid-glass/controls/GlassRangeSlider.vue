@@ -48,6 +48,7 @@ export type RangeSliderProps = {
 const TRACK = 32
 const LENS = { w: 245, h: 120 }
 const REST = { w: 132, h: 68 }
+const THUMB_RAIL_SHARE = .7
 const PRESS_LEAD = 22
 /** The smallest `lensScale`: a held lens as tall as the thumb at rest. Above 1 it would leave the canvas. */
 const MIN_LENS = REST.h / LENS.h
@@ -164,6 +165,15 @@ const held = computed(() => scale.value===1 ? LENS : {w:LENS.w*scale.value,h:LEN
     },
   }))
 
+  // Leave room to show a different position even when a labelled
+  // or icon-heavy slider is squeezed into a narrow column.
+  const thumbRadius = computed(() => optical
+    ? REST.w * unit.value / 2 + 'px'
+    : 'min(' + REST.w * unit.value / 2 + 'px, ' + THUMB_RAIL_SHARE * 50 + '%)')
+  const thumbWidth = computed(() => optical
+    ? REST.w * unit.value + 'px'
+    : 'min(' + REST.w * unit.value + 'px, ' + THUMB_RAIL_SHARE * 100 + '%)')
+
   const setFraction = (f: number) => {
     const raw = saturate(f) * (props.max - props.min)
     const tick = stepSize.value
@@ -190,7 +200,7 @@ const held = computed(() => scale.value===1 ? LENS : {w:LENS.w*scale.value,h:LEN
     }
     // The CSS thumb follows the model directly. The optical spring doesn't
     // tick in this profile, so its position still reflects the first frame.
-    const radius = REST.w * unit.value / 2
+    const radius = Math.min(REST.w * unit.value, THUMB_RAIL_SHARE * areaW.value) / 2
     const x = Math.max(radius,Math.min(areaW.value - radius,fraction.value * areaW.value))
     return Math.abs(px - x) <= radius + 8 * unit.value
   }
@@ -273,11 +283,11 @@ function onKey(e:KeyboardEvent) {
 </script>
 <template>
   <div :data-theme="theme" class="flex w-full max-w-md flex-col gap-2">
-    <div v-if="label || showValue" class="flex items-center justify-between px-1 text-[13px] font-medium">
-      <span :id="labelId" class="text-neutral-900 dark:text-white">{{label}}</span>
-      <GlassCounter v-if="showValue" :value="Math.round(current)" follow class="text-neutral-500" />
+    <div v-if="label || showValue" class="flex items-center justify-between gap-2 px-1 text-[13px] font-medium">
+      <span :id="labelId" class="min-w-0 text-neutral-900 [overflow-wrap:anywhere] dark:text-white">{{label}}</span>
+      <GlassCounter v-if="showValue" :value="Math.round(current)" follow class="shrink-0 text-neutral-500" />
     </div>
-    <div class="flex items-center gap-4 text-neutral-500">
+    <div class="flex items-center text-neutral-500" style="column-gap:clamp(4px,6%,1rem)">
       <Icon v-if="startIcon !== 'none'" :name="startIcon" :size="Math.max(14,trackHeights[size]+4)" class="relative z-10" />
       <div ref="areaRef" role="slider" :tabindex="disabled ? -1 : 0" :aria-disabled="disabled || undefined" :aria-readonly="readOnly || undefined"
         :aria-labelledby="ariaLabelledby || (!ariaLabel && label ? labelId : undefined)"
@@ -288,7 +298,7 @@ function onKey(e:KeyboardEvent) {
         <span aria-hidden="true" class="absolute left-0 right-0 top-1/2 -translate-y-1/2 rounded-full bg-muted [:where(&)]:bg-neutral-500 forced-colors:border forced-colors:border-[CanvasText]" :style="{height:trackHeights[size]+'px'}">
           <span class="block h-full rounded-full forced-colors:forced-color-adjust-none forced-colors:bg-[Highlight]!" :style="{width: fraction*100+'%',background:color || '#3291FF'}" />
         </span>
-        <span aria-hidden="true" class="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white shadow-sm forced-colors:border-2 forced-colors:border-[ButtonText]" :style="{left:'clamp('+REST.w*unit/2+'px, '+fraction*100+'%, calc(100% - '+REST.w*unit/2+'px))',width:REST.w*unit+'px',height:REST.h*unit+'px'}" />
+        <span aria-hidden="true" class="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white shadow-sm forced-colors:border-2 forced-colors:border-[ButtonText]" :style="{left:'clamp('+thumbRadius+', '+fraction*100+'%, calc(100% - '+thumbRadius+'))',width:thumbWidth,height:REST.h*unit+'px'}" />
         <canvas v-if="optical" ref="canvasRef" aria-hidden="true" class="pointer-events-none absolute"
           :style="{left:-MARGIN.x*unit+'px',top:areaH/2-MARGIN.top*unit+'px',width:areaW+2*MARGIN.x*unit+'px',height:(MARGIN.top+MARGIN.bottom)*unit+'px'}" />
       </div>
