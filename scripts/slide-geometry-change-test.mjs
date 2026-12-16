@@ -101,10 +101,11 @@ await checkComponentPage('scripts/fixtures/slide-geometry-change.mjs',async page
   await page.evaluate(()=>window.confirmGeometry.finish())
   assert.equal((await light()).state,'success')
   assert.equal((await read()).requests.length,1,'Geometry changes after acceptance may not duplicate or erase the request')
+  // Stay below the wrapper's width cap both with and without the site's CSS reset.
   // A real border-box resize can preserve the usable travel. It is not a cancellation.
-  await refresh();await afterFrame()
+  await refresh();await resize(270,'sm');await afterFrame()
   const fitting=await partial()
-  await resize(290,'md');await afterFrame()
+  await resize(278,'md');await afterFrame()
   const sameTravel=await light()
   assert.notEqual(sameTravel.width,fitting.start.width)
   assert.notEqual(sameTravel.height,fitting.start.height)
@@ -113,7 +114,8 @@ await checkComponentPage('scripts/fixtures/slide-geometry-change.mjs',async page
   await moveTo(fitting.q,[sameTravel.left+sameTravel.width-2,fitting.q[1]],10)
   await send('touchEnd');await afterFrame()
   assert.equal((await read()).requests.length,1,'No-op travel changes retain a deliberately completed gesture')
-  console.log('Border-box size changed, usable travel unchanged:',sameTravel.width-sameTravel.height)
+  console.log('Border-box size changed, usable travel unchanged:',sameTravel.width-sameTravel.height,
+   `(${fitting.start.width}×${fitting.start.height} → ${sameTravel.width}×${sameTravel.height})`)
 
   await refresh();await afterFrame()
   const disabled=await partial()
