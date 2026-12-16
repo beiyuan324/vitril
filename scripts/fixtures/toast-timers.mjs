@@ -1,4 +1,4 @@
-import { createApp, h, watch } from 'vue'
+import { createApp, h, shallowRef, watch } from 'vue'
 import { createToaster, GlassToaster } from '../../src/components/liquid-glass'
 import '../../src/styles.css'
 
@@ -31,4 +31,12 @@ window.traceDismiss = () => {
  stop()
  return sizes
 }
-createApp({render:() => h(GlassToaster, {toaster:window.notes, gather:false})}).mount('#fixture')
+const details=shallowRef(false)
+window.addEventListener('hashchange',()=>{details.value=location.hash==='#details'})
+createApp({render:()=>h('main',{style:'padding:16px'},[
+ h('button',{type:'button',onClick:()=>window.notes.pause()},'Pause queue'),
+ h('button',{type:'button',onClick:()=>window.notes.resume()},'Resume queue'),
+ h('a',{href:details.value?'#list':'#details'},details.value?'Return to list':'Open details'),
+ h('h1',details.value?'Details':'List'),
+ details.value?null:h(GlassToaster,{toaster:window.notes,gather:false}),
+])}).mount('#fixture')

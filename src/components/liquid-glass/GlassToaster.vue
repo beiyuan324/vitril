@@ -7,7 +7,7 @@ import { followGlass, type GlassOptics } from './glass-layer'
 import { canGather, GATHER, gatherPage } from './glass-gather'
 import { SURFACE_CARD, popupTint } from './glass-popup'
 import { springEasing, TOAST_ARRIVE, TOAST_LEAD, TOAST_LEAVE } from './toast-motion'
-import { toaster as defaultToaster, type createToaster, type ToastItem } from './toast'
+import { holdToasterTimers, toaster as defaultToaster, type createToaster, type ToastItem } from './toast'
 
 const props=withDefaults(defineProps<{
  toaster?:ReturnType<typeof createToaster>;gather?:boolean;offset?:number;side?:'top'|'bottom';
@@ -31,12 +31,16 @@ const motion=springEasing(TOAST_ARRIVE)
 let stopGather:(()=>void)|undefined
 let timer:ReturnType<typeof setTimeout>|undefined, headTimer:ReturnType<typeof setTimeout>|undefined
 let hovering=false, focusInside=false
+const interactionPause=shallowRef(false)
 let returnTo:HTMLElement|undefined
 const sourceDialog=shallowRef<HTMLElement>()
 const glass=computed<GlassOptics>(()=>({...SURFACE_CARD.optics,...props.optics,dark:{...SURFACE_CARD.optics.dark,
  ...(props.optics?.borderColor?{borderColor:props.optics.borderColor}:{}),
  ...(props.optics?.borderAlpha!==undefined?{borderAlpha:props.optics.borderAlpha}:{}),...props.optics?.dark}}))
-function keepTimers(){if(hovering||focusInside)api.value.pause();else api.value.resume()}
+watch([api,interactionPause],([queue,active],_,cleanup)=>{
+ if(active){const release=holdToasterTimers(queue);if(release)cleanup(release)}
+},{flush:'sync'})
+function keepTimers(){interactionPause.value=hovering||focusInside}
 function setHover(next:boolean){hovering=next;keepTimers()}
 function setFocus(e:FocusEvent,next:boolean){
  const inside=e.relatedTarget instanceof Node&&Boolean(region.value?.contains(e.relatedTarget))
@@ -169,7 +173,7 @@ watch(items,(current,previous)=>{
   if(tile!==focused)recover(()=>{if(!focused.isConnected&&tile.isConnected)tile.focus()})
  }
 })
-onScopeDispose(()=>{stopGather?.();clearTimeout(timer);clearTimeout(headTimer);api.value.resume()})
+onScopeDispose(()=>{stopGather?.();clearTimeout(timer);clearTimeout(headTimer)})
 function press(e: MouseEvent){
  if(expanded.value||items.value.length<2||!(e.target instanceof Element)||e.target.closest('button,a,input,textarea,select'))return
  const down=lastPress.value
