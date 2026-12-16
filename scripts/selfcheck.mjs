@@ -15,6 +15,7 @@ const regressions = [
  'scripts/demo-chapter-history-test.mjs',
  'scripts/demo-chapter-toast-test.mjs',
  'scripts/slide-hold-visibility-test.mjs',
+ 'scripts/search-editing-test.mjs',
 ]
 const output = resolve('.visual/selfcheck/offline.html')
 mkdirSync(resolve('.visual/selfcheck'), {recursive:true})
