@@ -5,9 +5,10 @@ import { useFieldsetDisabled } from './controls/shared'
 defineOptions({inheritAttrs:false})
 const attrs=useAttrs()
 const model=defineModel<string>({default:''})
-const props=withDefaults(defineProps<{size?:'sm'|'md'|'lg';clearable?:boolean;clearLabel?:string;shake?:boolean;material?:GlassMaterial;tint?:number;blur?:number;optics?:GlassOptics;disabled?:boolean;readOnly?:boolean;readonly?:boolean;invalid?:boolean;error?:string;hideAfter?:number;inputClass?:string}>(),
+const props=withDefaults(defineProps<{multiline?:boolean;size?:'sm'|'md'|'lg';clearable?:boolean;clearLabel?:string;shake?:boolean;material?:GlassMaterial;tint?:number;blur?:number;optics?:GlassOptics;disabled?:boolean;readOnly?:boolean;readonly?:boolean;invalid?:boolean;error?:string;hideAfter?:number;inputClass?:string}>(),
   {size:'md',clearable:true,clearLabel:'Clear',shake:true,material:'clear',tint:.74,blur:3.5,hideAfter:2000})
-const host=shallowRef<HTMLDivElement>(), input=shallowRef<HTMLInputElement>(), errorShown=shallowRef(false)
+const host=shallowRef<HTMLDivElement>(), input=shallowRef<HTMLInputElement|HTMLTextAreaElement>(), errorShown=shallowRef(false)
+defineExpose({input,focus:(options?:FocusOptions)=>input.value?.focus(options)})
 const errorId=useId()
 const nativeInvalid=shallowRef(false)
 const isInvalid=computed(()=>props.invalid || nativeInvalid.value)
@@ -112,12 +113,14 @@ const ease='ease-[cubic-bezier(.2,.8,.2,1)] motion-reduce:transition-none'
 function forwarded(){const {class:_,style:__, ...rest}=attrs;return rest}
 </script>
 <template>
-  <div ref="host" data-glass-host :style="[attrs.style as any,{height:styleSize.h+'px',paddingInline:styleSize.pad+'px'}]"
-    :class="['glass-input-field group/glass relative inline-flex shrink-0 cursor-text items-center gap-2 rounded-full has-[input:disabled]:cursor-not-allowed has-[input:disabled]:opacity-40',styleSize.txt,styleSize.ico,
+  <div ref="host" data-glass-host :style="[attrs.style as any,{height:multiline?'auto':styleSize.h+'px',paddingInline:styleSize.pad+'px'}]"
+    :class="['glass-input-field group/glass relative inline-flex shrink-0 cursor-text items-center gap-2 has-[input:disabled]:cursor-not-allowed has-[input:disabled]:opacity-40',multiline?'rounded-2xl py-2.5':'rounded-full',styleSize.txt,styleSize.ico,
       !/(^|\s)!?(w-|max-w-full)/.test(String(attrs.class ?? '')) && 'w-72 max-w-full',material==='clear' && fallback,attrs.class]">
     <GlassLayer :material="material" :tint="tint" :blur="blur" :swell="false" :droplet="clearable ? (out ? 'apart' : 'merged') : 'none'" :optics="optics" />
     <span v-if="$slots.start" class="flex shrink-0 items-center whitespace-nowrap opacity-60 select-none"><slot name="start" /></span>
-    <input v-bind="forwarded()" ref="input" v-model="model" :aria-invalid="isInvalid || undefined" :aria-describedby="describedBy()" :disabled="disabled" :readonly="locked"
+    <textarea v-if="multiline" v-bind="forwarded()" ref="input" v-model="model" :aria-invalid="isInvalid || undefined" :aria-describedby="describedBy()" :disabled="disabled" :readonly="locked"
+      :class="['min-w-0 flex-1 resize-y bg-transparent outline-none placeholder:text-current/65',inputClass]" @input="onNativeInput" @invalid="onNativeInvalid" />
+    <input v-else v-bind="forwarded()" ref="input" v-model="model" :aria-invalid="isInvalid || undefined" :aria-describedby="describedBy()" :disabled="disabled" :readonly="locked"
       :class="['h-full min-w-0 flex-1 bg-transparent font-medium outline-none placeholder:font-normal placeholder:text-current/65 dark:placeholder:text-current/50 disabled:cursor-not-allowed',inputClass]" @input="onNativeInput" @invalid="onNativeInvalid" />
     <span v-if="$slots.end" class="flex shrink-0 items-center whitespace-nowrap opacity-60 select-none"><slot name="end" /></span>
     <template v-if="clearable">
@@ -136,7 +139,7 @@ function forwarded(){const {class:_,style:__, ...rest}=attrs;return rest}
 <style>
 /* Outline the shell only while the editable field owns focus. Tabbing to
    Clear moves the outline there instead of leaving two focus indicators. */
-.glass-input-field:has(> input:focus-visible),
+.glass-input-field:has(> :is(input,textarea):focus-visible),
 .glass-input-field > [data-glass-drop]:focus-visible {
   outline: 2px solid var(--ring, #2788f5);
   outline-offset: 2px;

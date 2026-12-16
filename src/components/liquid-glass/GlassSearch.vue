@@ -2,17 +2,21 @@
 import { computed, nextTick, onScopeDispose, shallowRef, useId, watch } from 'vue'
 import { GlassLayer, useGlassTempo, type GlassMaterial, type GlassOptics } from './glass-layer'
 import { getGlassEngine, stepSpring, type GlassTempo, type Spring } from './engine'
+import GlassInput from './GlassInput.vue'
 import { usesPerformanceGlass } from './render-budget'
 
 export type SearchItem = {value:string;label:string;description?:string;keywords?:string[];disabled?:boolean}
 export type SearchLayer = {value:string;label:string;items?:SearchItem[];search?:(query:string,signal:AbortSignal)=>Promise<SearchItem[]>}
 type Row = {key:string;item:SearchItem;layer:SearchLayer;score:number}
 const props = withDefaults(defineProps<{
- layers:SearchLayer[];label:string;placeholder?:string;onAction?:(item:SearchItem,layer:SearchLayer)=>unknown;defaultLayer?:string|null;
+ filterOnly?:boolean;clearLabel?:string;layers?:SearchLayer[];label:string;placeholder?:string;onAction?:(item:SearchItem,layer:SearchLayer)=>unknown;defaultLayer?:string|null;
  layersAfter?:number;arrive?:boolean;empty?:string;limit?:number;material?:GlassMaterial;tint?:number;blur?:number;optics?:GlassOptics;tempo?:GlassTempo
-}>(), {layersAfter:2000,limit:50,material:'clear',tint:.74,blur:3.5,empty:'No results'})
+}>(), {layers:()=>[],layersAfter:2000,limit:50,material:'clear',tint:.74,blur:3.5,empty:'No results'})
 const emit = defineEmits<{queryChange:[query:string];layerChange:[layer:string|null]}>()
-const query = shallowRef(''), layerValue = shallowRef<string|null>(props.defaultLayer ?? null)
+const query = defineModel<string>({default:''})
+const filter = shallowRef<InstanceType<typeof GlassInput>>()
+defineExpose({focus:()=>props.filterOnly ? filter.value?.focus() : field.value?.focus()})
+const layerValue = shallowRef<string|null>(props.defaultLayer ?? null)
 const hovered = shallowRef(false), focused = shallowRef(false), rested = shallowRef(false), melting = shallowRef(false)
 const pending = shallowRef<string|null>(null), highlighted = shallowRef<string|null>(null), waiting = shallowRef(0)
 const remote = shallowRef<Record<string,SearchItem[]>>({})
@@ -258,7 +262,11 @@ onScopeDispose(()=>stopMotion?.())
 <template>
  <!-- Match the 48px resting height and 56px layer step. Keep the outer
       width and user-facing label sizes relative to the reader's type. -->
- <div :data-glass-arrive="arrive?'':undefined"
+ <GlassInput v-if="filterOnly" ref="filter" v-model="query" type="search" clearable :clear-label="clearLabel" :aria-label="label"
+   :placeholder="placeholder" :material="material" :tint="tint" :blur="blur" @keydown.esc="!$event.isComposing && (query='')">
+  <template #start><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="size-4"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></template>
+ </GlassInput>
+ <div v-else :data-glass-arrive="arrive?'':undefined"
   :class="['liquid-search relative h-[48px] w-80 max-w-full',showResults&&'z-20']"
   @pointerenter="hovered=$event.pointerType==='mouse'" @pointerleave="hovered=false"
   @focusin="focused=true" @focusout="focused=Boolean(($event.currentTarget as Element).contains($event.relatedTarget as Node))">
@@ -325,6 +333,7 @@ onScopeDispose(()=>stopMotion?.())
  </div>
 </template>
 <style>
+.glass-input-field input[type="search"]::-webkit-search-cancel-button{display:none}
 .liquid-search[data-glass-arrive]{animation:liquid-search-in 149ms cubic-bezier(.2,.9,.3,1.12)}
 @keyframes liquid-search-in{from{opacity:0;scale:1.1;filter:blur(4px)}}
 .liquid-search-flow-mask{mask-image:linear-gradient(to right,transparent,#000 14px,#000 calc(100% - 14px),transparent)}

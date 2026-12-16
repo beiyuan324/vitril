@@ -31,6 +31,7 @@ import { useGlassCanvas } from './glass/useGlassCanvas'
 import { useToggleText, type Theme, type ToggleText } from './shared'
 
 export type CheckboxProps = ToggleText & {
+  indeterminate?: boolean
   checked?: boolean
   onChange?: (checked: boolean) => void
   theme?: Theme
@@ -160,15 +161,15 @@ function drawMark(ctx:CanvasRenderingContext2D, progress:number, cx:number, cy:n
   <div :data-theme="theme" class="inline-flex items-start gap-3">
     <!-- A plain Tailwind install has no bg-muted token. The theme still wins over :where().
          Mark the unchecked edge even when that themed fill matches the card. -->
-    <button ref="button" :id="id" type="button" role="checkbox" :aria-checked="model" :aria-label="text.label" :aria-labelledby="text.labelledBy" :aria-describedby="text.describedBy"
+    <button ref="button" :id="id" type="button" role="checkbox" :aria-checked="indeterminate ? 'mixed' : model" :aria-label="text.label" :aria-labelledby="text.labelledBy" :aria-describedby="text.describedBy"
       :disabled="disabled" :style="{width:boxSize+'px',height:boxSize+'px',borderRadius:(shape==='circle' ? boxSize/2 : boxSize*.3)+'px'}"
       class="relative shrink-0 cursor-pointer bg-muted [:where(&[aria-checked=false])]:bg-neutral-500 [&[aria-checked=false]]:ring-1 [&[aria-checked=false]]:ring-inset [&[aria-checked=false]]:ring-[color:var(--muted-foreground,#737373)] forced-colors:border forced-colors:border-[ButtonText] disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3291FF]"
       @click="model=!model" @pointerdown="pressed=true" @pointerup="pressed=false" @pointerleave="pressed=false" @pointercancel="pressed=false">
       <!-- Match drawMark above without inheriting the surrounding font metrics. -->
-      <svg v-if="model" aria-hidden="true" viewBox="0 0 100 100" class="absolute inset-0 size-full text-white forced-colors:forced-color-adjust-none forced-colors:bg-[Highlight]! forced-colors:text-[color:HighlightText]" :style="{borderRadius:'inherit',background:color || '#3291FF'}">
-        <path d="M23 52 42 70 79 30" fill="none" stroke="currentColor" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+      <svg v-if="model || indeterminate" aria-hidden="true" viewBox="0 0 100 100" class="absolute inset-0 size-full text-white forced-colors:forced-color-adjust-none forced-colors:bg-[Highlight]! forced-colors:text-[color:HighlightText]" :style="{borderRadius:'inherit',background:color || '#3291FF'}">
+        <path :d="indeterminate ? 'M23 50 H77' : 'M23 52 42 70 79 30'" fill="none" stroke="currentColor" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
       </svg>
-      <canvas v-if="optical" ref="canvasRef" aria-hidden="true" class="pointer-events-none absolute" :style="{left:-MARGIN.x*unit+'px',top:-MARGIN.top*unit+'px',width:(BOX+MARGIN.x*2)*unit+'px',height:(BOX+MARGIN.top+MARGIN.bottom)*unit+'px'}" />
+      <canvas v-if="optical" v-show="!indeterminate" ref="canvasRef" aria-hidden="true" class="pointer-events-none absolute" :style="{left:-MARGIN.x*unit+'px',top:-MARGIN.top*unit+'px',width:(BOX+MARGIN.x*2)*unit+'px',height:(BOX+MARGIN.top+MARGIN.bottom)*unit+'px'}" />
     </button>
     <input v-if="name && model" type="hidden" :name="name" value="on" :disabled="disabled" />
     <label v-if="label" :for="id" class="relative flex cursor-pointer flex-col justify-center select-none" :style="{minHeight:boxSize+'px'}">

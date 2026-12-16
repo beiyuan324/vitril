@@ -7,7 +7,7 @@ import { GlassPopupAnchor, GlassPopupSurface, useGlassPopup, usePopupPresence } 
 
 const model = defineModel<string|null>()
 const props = defineProps<{
- label:string; options:{value:string;label:string;disabled?:boolean}[]; defaultValue?:string|null;
+ hideLabel?:boolean;label:string; options:{value:string;label:string;disabled?:boolean}[]; defaultValue?:string|null;
  placeholder?:string;disabled?:boolean;name?:string;tempo?:GlassTempo;class?:HTMLAttributes['class']
 }>()
 const open = shallowRef(false)
@@ -99,7 +99,7 @@ function focusEmpty() {
 <template>
   <SelectRoot :model-value="chosen?.value ?? null" :disabled="disabled" :open="open" @update:open="setOpen" @update:model-value="choose">
     <div ref="field" class="flex w-64 max-w-full flex-col gap-2" :class="props.class">
-      <span :id="id" class="text-sm font-medium text-neutral-900 dark:text-white">{{label}}</span>
+      <span :id="id" :class="hideLabel ? 'sr-only' : 'text-sm font-medium text-neutral-900 dark:text-white'">{{label}}</span>
       <SelectTrigger :aria-labelledby="id" data-glass-host class="flex h-12 w-full cursor-pointer items-center justify-between rounded-full border border-black/10 bg-white/60 pr-4 pl-5 text-[15px] font-medium text-neutral-900 outline-none select-none focus-visible:ring-2 focus-visible:ring-[#3291FF] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/15 dark:bg-white/10 dark:text-white data-[glass-tone=dark]:text-white data-[glass-tone=light]:text-neutral-900">
         <GlassPopupAnchor :popup="popup" />
         <SelectValue :placeholder="placeholder">{{chosen?.label ?? placeholder}}</SelectValue>

@@ -9,7 +9,7 @@ import GlassButton from './GlassButton.vue'
 import { SURFACE_CARD, popupTint } from './glass-popup'
 import type { GlassOptics } from './glass-layer'
 const props=withDefaults(defineProps<{
- trigger:string;title:string;description?:string;alert?:boolean;modal?:boolean;inline?:boolean;dim?:number;tint?:number;blur?:number;optics?:GlassOptics
+ maxWidth?:string;scrollLabel?:string;trigger:string;title:string;description?:string;alert?:boolean;modal?:boolean;inline?:boolean;dim?:number;tint?:number;blur?:number;optics?:GlassOptics
  triggerSize?:'sm'|'md'|'lg'|'xl'; showTrigger?:boolean; disabled?:boolean; trapFocus?:boolean; stack?:boolean
 }>(),{modal:true,dim:.3,blur:10.25,showTrigger:true})
 const open=defineModel<boolean>('open',{default:false})
@@ -59,12 +59,12 @@ function key(e:KeyboardEvent){
       <component v-if="modal && dim>0" :is="parts.overlay" data-glass-skip :class="[inline?'absolute':'fixed','glass-vue-overlay inset-0 z-40']" :style="{background:'rgb(0 0 0 / '+Math.min(1,dim)+')'}" />
       <div v-if="inline && !modal && open && dim>0" aria-hidden="true" data-glass-skip data-state="open" class="glass-vue-overlay pointer-events-none absolute inset-0 z-40" :style="{background:'rgb(0 0 0 / '+Math.min(1,dim)+')'}" />
       <component :is="parts.content" as-child @keydown="key" @open-auto-focus="emit('openAutoFocus',$event)" @close-auto-focus="emit('closeAutoFocus',$event)">
-        <GlassCard data-glass-skip :tint="tint ?? popupTint()" :blur="blur" :optics="glass"
+        <GlassCard :style="maxWidth ? {width:`min(${maxWidth}, calc(100% - 2rem))`} : undefined" data-glass-skip :tint="tint ?? popupTint()" :blur="blur" :optics="glass"
          :class="['glass-vue-dialog group/glass inset-0 z-50 m-auto flex h-fit max-h-[calc(100dvh-2rem)] flex-col rounded-[38px] px-[22px] text-[15px] outline-none',inline?'absolute':'fixed',alert?'w-[min(20rem,calc(100%-2rem))]':'w-[min(28rem,calc(100%-2rem))]']">
           <span aria-hidden="true" class="pointer-events-none absolute inset-0 -z-[3] rounded-[inherit] shadow-[0_28px_70px_rgb(0_0_0/0.16)]" />
           <!-- Scroll the contents, not the surface: its shadow and optical layer
                must stay fixed. The horizontal gutter leaves room for focus rings. -->
-          <div class="-mx-3 flex min-h-0 scroll-py-2 flex-col gap-4 overflow-y-auto overscroll-contain rounded-[inherit] px-3 pt-[23px] pb-3.5 [&>*]:shrink-0">
+          <div :aria-label="scrollLabel" :role="scrollLabel ? 'region' : undefined" :tabindex="scrollLabel ? 0 : undefined" class="-mx-3 flex min-h-0 scroll-py-2 flex-col gap-4 overflow-y-auto overscroll-contain rounded-[inherit] px-3 pt-[23px] pb-3.5 [&>*]:shrink-0">
             <slot name="icon" />
             <component :is="parts.title" class="text-xl font-semibold tracking-tight">{{title}}</component>
             <component :is="parts.desc" :class="description ? 'text-sm leading-relaxed opacity-70' : 'sr-only'">{{description || title}}</component>
