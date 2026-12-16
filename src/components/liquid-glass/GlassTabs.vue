@@ -46,7 +46,10 @@ watch([root,scrollable],([group,scrolls],_,cleanup)=>{
   if (!group || !scrolls || typeof ResizeObserver!=='function') return
   cleanup(observeStrip(group,measureOverflow))
 },{flush:'post'})
-watch(()=>[props.size,...props.options.map(o=>o.label)],measureOverflow,{flush:'post'})
+watch(()=>[props.size,...props.options.map(o=>o.label)],(sizing,previous)=>{
+  // An inline options array can be rebuilt on every selection with no size change.
+  if (sizing.length!==previous.length || sizing.some((value,index)=>value!==previous[index])) measureOverflow()
+},{flush:'post'})
 let gesture: { id:number; x:number; y:number; active:boolean } | null = null
 let silenceClick = false
 const current = computed(() => props.options.find((one) => one.value === model.value && !one.disabled)?.value ?? props.options.find((one) => !one.disabled)?.value)
