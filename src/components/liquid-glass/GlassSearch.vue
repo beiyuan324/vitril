@@ -169,7 +169,10 @@ async function choose(i:number){
  finally {pending.value=null}
 }
 function key(e:KeyboardEvent){
- if(e.isComposing)return
+ // Preserve native text selection, word/caret motion and enclosing shortcuts.
+ // Bare navigation keys still move through suggestions.
+ if(e.defaultPrevented||e.isComposing||e.ctrlKey||e.altKey||e.metaKey
+   ||e.shiftKey&&['Home','End','ArrowDown','ArrowUp','ArrowRight'].includes(e.key))return
  const input=e.currentTarget as HTMLInputElement
  const atEnd=input.selectionStart===query.value.length&&input.selectionEnd===query.value.length
  if(completion.value&&top.value&&((e.key==='Tab'&&!e.shiftKey)||(e.key==='ArrowRight'&&atEnd))){
