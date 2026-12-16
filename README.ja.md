@@ -1,83 +1,76 @@
 # Vitril
 
-[简体中文](README.md) · [English](README.en.md) · **日本語**
+[简体中文](README.md) · [English](README.en.md) · 日本語 · **ローカルドキュメント：** `/docs` · **AI：** `/llms.txt`
 
-**Vue 3 向けのリキッドガラス風コンポーネントライブラリ。** スイッチやスライダーは `v-model` で操作でき、ダイアログの中にセレクトボックスを配置することもできます。標準では CSS で半透明の質感を表現し、必要に応じて WebGL2 による屈折効果を有効にできます。
+Vitril は Vue 3 向けのリキッドガラスコンポーネント集です。タブを切り替えるとハイライトが選択先に移動し、確認用のスライダーから途中で指を離すとつまみが元に戻ります。標準では CSS でガラスの質感を表現し、必要に応じて WebGL による屈折効果を有効にできます。MIT ライセンスです。
 
-[コンポーネント一覧](DEMO-COVERAGE.md) · [デモのソース](src/site/Demo.vue) · [導入方法](#source) · [ボタンの使用例](#button)
+## インストール
 
-## 2 ステップでデモを起動
-
-Node.js 24 と npm を用意し、リポジトリのルートで次のコマンドを実行します。
+Vitril のリポジトリで[ローカルプレビュー](#開発)を起動し、shadcn-vue を設定済みのプロジェクトで次のコマンドを実行します。
 
 ```sh
-npm ci
-npm run dev -- --open /demo
+npx shadcn-vue@latest add http://127.0.0.1:4173/r/liquid-glass.json
 ```
 
-ブラウザで `/demo` が開きます。自動で開かない場合は、ターミナルに表示されたローカル URL の末尾に `/demo` を付けてください。
-
-**試してみましょう：** 確認用スライダーを途中で離すと、元の位置まで跳ね返ります。次はカードを 8 枚から 30 枚に切り替え、背景のアニメーションをオンにして、カードの一覧をスクロールしてみてください。
-
-- **コンポーネントのドキュメント**：英語版は `/docs`、トルコ語版は `/tr/docs` で確認できます。
-- **オフラインデモ**：`npm run build:demo` を実行し、ブラウザで `../Vitril-Demo.html` を開きます。サーバーは不要です。
-
-<a name="source"></a>
-
-## プロジェクトに導入する
-
-**`vitril` はまだ npm で公開していません。** [コンポーネントのソース](src/components/liquid-glass/)を直接使うか、リポジトリのルートでローカルレジストリを起動します。
-
-```sh
-npm run build
-npm run preview -- --host 127.0.0.1
-```
-
-プレビューサーバーの `/demo` で本番ビルドを試せます。レジストリの一覧は `/r/index.json` で確認できます。プレビューの URL に次のいずれかのパスを付け、完全な URL を shadcn-vue に渡してください。
-
-| 導入するもの | レジストリのパス | 必要な環境 |
-| --- | --- | --- |
-| ボタンとその動作に必要なファイル | `/r/button.json` | Vue 3.5、Tailwind CSS 4 |
-| ライブラリ一式 | `/r/liquid-glass.json` | 上記に加えて [Vue JSX プラグイン](vite.config.ts) が必要です。依存パッケージとして Reka UI が指定されています。 |
-
-ソースを直接コピーする場合は、先に `npm run bridge` を実行し、生成された `reka-bridge.js` と型宣言もコピーしてください。必要なファイルはレジストリに含まれます。ポップアップには同じ Vitril を使ってください。Reka UI と併用する場合は、Esc で両方が閉じないように、先に [Vite 用の共有プラグイン](POPUP-RETENTION.md) を設定してください。
-
-<a name="button"></a>
-
-## 押すたびに数が増えるボタン
-
-ボタンのソースを追加したら、プロジェクトの `src/App.vue` に次のコードを貼り付けます。ボタンをクリックするか、フォーカスを合わせて Enter キーを押すと、数が 1 ずつ増えます。
+手動で導入する場合は、Vitril のリポジトリで依存関係をインストールして `npm run bridge` を実行し、[`src/components/liquid-glass/`](src/components/liquid-glass/) をディレクトリごとプロジェクト内の同じパスにコピーします。Vue 3.5、Tailwind CSS v4、Vue JSX の設定、`reka-ui@2.12.0` が必要です。次の例では `@/` が `src/` を指します。
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue'
-import GlassButton from './components/liquid-glass/GlassButton.vue'
-
-const count = ref(0)
+import { GlassButton } from '@/components/liquid-glass'
 </script>
 
 <template>
-  <GlassButton @click="count++">Count: {{ count }}</GlassButton>
+  <GlassButton>新規作成</GlassButton>
+  <GlassButton material="tinted" class="bg-indigo-600 text-white">保存</GlassButton>
+  <GlassButton as-child><a href="/docs">ドキュメントを見る</a></GlassButton>
 </template>
 ```
 
-ライブラリ一式の [Vue エクスポート一覧](src/components/liquid-glass/index.ts)には `setGlassRendering` も含まれます。屈折効果を有効にするには、アプリをマウントする前に `setGlassRendering('optical')` を呼び出します。
+## コンポーネント
 
-## 開発とテスト
+ユーザーにしてほしい操作から選べます。
 
-ブラウザでの検証は[パフォーマンス測定](PERFORMANCE.md)、端末での検証は [Android 実機テスト](ANDROID-TEST.md)を参照してください。エミュレーションの結果だけでは、実機でのフレームレートはわかりません。
+| 操作 | コンポーネント | 使い方 |
+| --- | --- | --- |
+| 押す | `GlassButton` | 透明または色付きのボタンです。`as-child` で既存のリンクもボタンの外観にできます。 |
+| 一体化する | `GlassActionButton` | 非同期処理が始まると矢印がボタンと一体になります。表示を「保存中」から「保存済み」に切り替えられます。 |
+| 切り替える | `GlassTabs` | ドラッグや矢印キーで選択肢の間を移動すると、ハイライトが追従します。 |
+| 流す | `GlassBadge` | 「新着」などの短いラベルを表示します。光学モードでは文字を繰り返しスクロールできます。 |
+| ドラッグする | `GlassSlideToConfirm` | 端まで動かすと確定し、途中で離すと元に戻ります。スペースキーや Enter キーの長押しでも確定できます。 |
+| 囲む | `GlassCard` | すりガラスの上にコンテンツを配置し、色合いやぼかしを調整できます。 |
+| まとめる | `GlassButtonGroup` | 関連する操作を縦または横のツールバーに並べ、矢印キーでボタン間を移動できます。 |
+| 開く | `GlassDropdownMenu` | 名前の変更、移動、アーカイブなどの操作をひとつのボタンから開けます。 |
+| 表示する | `GlassPopover` | ボタンのそばに詳細情報や簡単な設定を表示します。 |
+| 階層化する | `GlassMenu` | 操作をサブメニューに整理し、ラジオボタン、チェックボックス、ショートカット表示を追加できます。 |
+| 確認する | `GlassDialog` | ページ上にフォームを開いたり、`alert` で確認を求めたりできます。 |
+| 展開する | `GlassAccordion` | 見出しを押すと内容が開きます。複数の項目を同時に開けるようにも設定できます。 |
+| 通知する | `GlassToaster` | `toast()` で通知を送ります。重なった通知を一覧に広げたり、1 件ずつスワイプで消したりできます。 |
+| 回す | `GlassDateReel` | ホイールを回して日時を選びます。分の刻み幅と 12 時間制・24 時間制を設定できます。 |
+| めくる | `sweepPage` | 色の帯が画面を横切る間にページを切り替える関数です。開始位置と 4 色を指定できます。 |
+| 調整する | `RangeSlider` | ドラッグや矢印キーで値を調整します。上限、下限、刻み幅を設定できます。 |
+| オン・オフする | `Switch` | スイッチを押すと、設定のオン・オフがすぐに切り替わります。 |
+| チェックする | `Checkbox` | 項目を個別に選べます。`name` を指定すると、チェックした値をフォームと一緒に送信できます。 |
+| 探す | `GlassSearch` | 複数の検索先をまとめて検索したり、ひとつに絞り込んだりできます。非同期の結果にも対応します。 |
+| 入力する | `GlassInput` | テキストを入力し、ワンクリックで消去できます。入力エラーは欄のそばに表示されます。 |
+| 選ぶ | `GlassSelect` | 一覧から 1 項目を選びます。`v-model` で選択値を取得・更新できます。 |
 
-メンテナー向けの手順は[リリースガイド（中国語）](RELEASING.md)を参照してください。
+ローカルドキュメントでは、各コンポーネントを試しながら Vue のサンプルコードとインストールコマンドを確認できます。
 
-<details>
-<summary>フォーム、ハイドレーション、互換性</summary>
+## AI アシスタント
 
-- `<form>` 内で `name` を指定した `GlassSelect` と `Checkbox` は、ネイティブのフォームリセット時に、必要に応じて初期値への更新を通知します。`GlassSelect` の初期 `v-model` が `undefined` の場合は `defaultValue` を使います。`preventDefault()` で `reset` イベントを取り消すと更新は通知されません。`v-model` を親コンポーネントで管理している場合は、更新を拒否したり、別の値を設定したりできます。`Switch` の `v-model` は、引き続きアプリ側でリセットしてください。`GlassActionButton` で送信するときは、フォームの `@submit` ハンドラーで入力を検証し、二重送信を防いでください。
-- 同じページに複数の Vue アプリを配置する場合は、アプリごとに異なる `app.config.idPrefix` を設定し、サーバー側とクライアント側で一致させてください。
-- カルーセルは実験的な機能です。詳しくは[検証範囲と制限](ACCEPTANCE.md)を参照してください。
+ビルドで生成した `dist/llms.txt` をアシスタントに渡してください。各コンポーネントの Markdown ドキュメントへの索引です。コンポーネントのソースをそのまま使い、例の文言、データ、リンクを自分のものに差し替えるように依頼します。
 
-</details>
+## 開発
 
----
+Vitril のリポジトリ直下で Node.js 24 を使用します。
 
-[MIT ライセンス](LICENSE) · [サードパーティに関する表記](THIRD_PARTY_NOTICES.txt)
+```sh
+npm ci
+npm run dev -- --open /demo  # Vite でデモを開く。Ctrl+C で停止
+npm run build                # 英語とトルコ語のページを事前描画し、レジストリ、Markdown、llms.txt を生成
+npm run preview -- --host 127.0.0.1 --port 4173 --strictPort
+```
+
+## ライセンス
+
+[MIT](LICENSE)
