@@ -294,6 +294,14 @@ export const GlassSlideToConfirm = defineComponent({
     /** The one pointer a drag follows (a second finger changes nothing), and where it has been lately: for a flick. */
     let finger = -1
     let trail: { x: number; t: number }[] = []
+    const cancelDrag = () => {
+      const id = finger
+      finger = -1
+      input = 'none'
+      trail = []
+      root.style.cursor = ''
+      if (root.hasPointerCapture(id)) root.releasePointerCapture(id)
+    }
     let hold = 0
     let holdTimer: number | undefined
     const clearHoldTimer = () => {
@@ -432,7 +440,14 @@ export const GlassSlideToConfirm = defineComponent({
       h = root.offsetHeight
       d = thumb.offsetWidth
       pad = (h - d) / 2
-      travel = Math.max(1, W - h)
+      const nextTravel = Math.max(1, W - h)
+      if (input === 'drag' && nextTravel !== travel) {
+        // A shorter rail must not turn an old partial drag into consent.
+        cancelDrag()
+        x.x *= nextTravel / travel
+        tail.x *= nextTravel / travel
+      }
+      travel = nextTravel
       margin = Math.max(0, -bed.offsetTop)
       rim = Math.max(0, pad - fill.offsetTop)
       root.style.setProperty('--glass-slide-ink', getComputedStyle(fill).color)
@@ -996,12 +1011,7 @@ export const GlassSlideToConfirm = defineComponent({
     const stopDisabled = watch(() => props.disabled, disabled => {
       if (!disabled || input === 'none') return
       if (input !== 'drag') { letGo(); return }
-      const id = finger
-      finger = -1
-      input = 'none'
-      trail = []
-      root.style.cursor = ''
-      if (root.hasPointerCapture(id)) root.releasePointerCapture(id)
+      cancelDrag()
       wake()
     }, { flush: 'sync' })
     root.addEventListener('pointerdown', onDown)
