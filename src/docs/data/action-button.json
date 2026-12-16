@@ -114,7 +114,7 @@
       }
     },
     {
-      "type": "demo",
+      "type": "example",
       "id": "glass-action-button-reset",
       "title": {
         "en": "Reset after success, and a failing action",

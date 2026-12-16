@@ -8,7 +8,7 @@ import bundled from '@sparticuz/chromium'
 const dir=resolve(process.env.DRAWER_DIST??'dist')
 const server=await preview({configFile:false,logLevel:'error',build:{outDir:dir},preview:{host:'127.0.0.1',port:0}})
 const origin='http://127.0.0.1:'+server.httpServer.address().port
-const routes={initial:'/sponsors',demo:'/demo'}
+const routes={initial:'/sponsors',docs:'/docs'}
 let browser
 try{
  browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH??await bundled.executablePath(),args:bundled.args})
@@ -92,15 +92,13 @@ try{
    console.log(JSON.stringify({dir,width,height,mode,size,first,last}))
    if(last.nodes-first.nodes>16||last.jsEventListeners-first.jsEventListeners>5)growth.push({mode,first,last})
    await open()
-   await press(dialog.getByRole('link',{name:'Demo',exact:true}))
-   await p.waitForURL(origin+routes.demo)
-   const region=p.locator('[data-showcase-scene]')
+   await press(dialog.locator('a[href="'+prefix+routes.docs+'"]').first())
+   await p.waitForURL(origin+prefix+routes.docs)
+   const region=p.locator('main article')
    await region.waitFor()
    await closed({restoreFocus:false})
-   await press(region.getByText('密度：8',{exact:true}))
-   assert.equal(await region.locator('[data-scene-card]').count(),30)
    await press(outside)
-   await p.waitForURL(origin+routes.initial)
+   await p.waitForURL(origin+prefix+routes.initial)
    await region.waitFor({state:'detached'})
    // Normal interactions work again after changing the route.
    await open()

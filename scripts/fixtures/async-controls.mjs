@@ -5,7 +5,7 @@ import GlassActionButton from '../../src/components/liquid-glass/GlassActionButt
 import GlassSlideToConfirm from '../../src/components/liquid-glass/GlassSlideToConfirm.tsx'
 import '../../src/styles.css'
 
-// The demo has fast actions. A consumer can keep one pending across edits,
+// A consumer can keep an action pending across edits,
 // resets and unmounts. Let the browser test choose exactly when each settles.
 const generation=ref(0), disabled=ref(false), mounted=ref(true)
 const asReset=ref(false)

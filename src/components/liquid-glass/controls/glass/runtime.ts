@@ -27,7 +27,7 @@ export type GlassViewSpec = {
   fgUnderLens?: number
   /** Rim highlight leans toward the cursor. Off = fixed studio lighting. */
   cursorLight?: boolean
-  /** Redraw every frame even while nothing moves (the naive loop the site's demo compares against). */
+  /** Redraw every frame even while nothing moves. */
   alwaysRender?: boolean
 }
 

@@ -75,43 +75,6 @@ try{
    await dialog.waitFor({state:'hidden'})
    await visible(open,name+' trigger return')
   }
-  if(h/scale===120){
-   await page.goto(origin+'/demo',{waitUntil:'networkidle'})
-   await page.getByRole('navigation',{name:'演示章节'}).getByRole('link',{name:'浮层和内容'}).press('Enter')
-   for(const name of ['下拉菜单','带子菜单','Popover','打开对话框','外观']){
-    await page.keyboard.press('Tab')
-    await visible(page.locator('#layers').getByRole('button',{name}).first(),'chapter '+name)
-   }
-
-   for(let i=0;i<2;i++)await page.keyboard.press('Shift+Tab')
-   const popover=page.locator('#layers').getByRole('button',{name:'Popover'}).first()
-   await visible(popover,'popover trigger')
-   const baseline=await page.evaluate(()=>scrollY)
-   await page.keyboard.press('Enter')
-   const panel=page.getByRole('dialog')
-   const menu=panel.getByRole('button',{name:'内层菜单'})
-   const dismiss=panel.getByRole('button',{name:'关闭'})
-   await visible(menu,'popover first action')
-   await page.keyboard.press('Enter')
-   const nested=page.getByRole('menu')
-   await nested.waitFor()
-   await page.keyboard.press('End')
-   await page.keyboard.press('Escape')
-   await nested.waitFor({state:'hidden'})
-   await visible(menu,'nested menu Esc return')
-   assert.equal(await page.evaluate(()=>scrollY),baseline,'nested menu scrolled the page')
-   for(const key of ['Tab','Shift+Tab']){
-    await page.keyboard.press(key)
-    await visible(dismiss,'popover close action')
-    await page.keyboard.press(key)
-    await visible(menu,'popover '+key+' wrap')
-    assert.equal(await page.evaluate(()=>scrollY),baseline,'popover scrolled the page')
-   }
-   await page.keyboard.press('Escape')
-   await panel.waitFor({state:'hidden'})
-   await visible(popover,'popover return')
-   assert.equal(await page.evaluate(()=>scrollY),baseline,'popover Escape scrolled the page')
-  }
   if(scale===1){
    // Exercise Chromium's actual visual viewport zoom without changing the layout.
    const cdp=await page.context().newCDPSession(page)
@@ -138,28 +101,9 @@ try{
    await visible(board,'pinch rename return')
    assert.equal(await page.evaluate(()=>scrollY),y,'rename dialog scrolled the page')
    await cdp.send('Emulation.resetPageScaleFactor')
-   await page.goto(origin+'/demo',{waitUntil:'networkidle'})
-   await cdp.send('Emulation.setPageScaleFactor',{pageScaleFactor:2})
-   assert.deepEqual(await page.evaluate(()=>[innerWidth,innerHeight,visualViewport.width,visualViewport.height,visualViewport.scale]),[568,240,284,120,2])
-   const open=page.getByRole('button',{name:'打开对话框'})
-   await open.press('Shift+Tab')
-   await page.keyboard.press('Tab')
-   await visible(open,'pinch trigger')
-   const start=await page.evaluate(()=>scrollY)
-   await page.keyboard.press('Enter')
-   const modal=page.getByRole('dialog',{name:'复杂弹层'})
-   await visible(modal.getByRole('combobox',{name:'对话框内角色'}),'pinch select')
-   for(const name of ['保存','取消']){
-    await page.keyboard.press('Tab')
-    await visible(modal.getByRole('button',{name,exact:true}),'pinch '+name)
-   }
-   await page.keyboard.press('Escape')
-   await modal.waitFor({state:'hidden'})
-   await visible(open,'pinch return')
-   assert.equal(await page.evaluate(()=>scrollY),start,'pinch dialog scrolled the page')
   }
   await page.close()
  }
  assert.deepEqual(errors,[])
- console.log('PASS: short EN/TR drawer focus wraps, album share, alerts and 2x demo dialog focus stay visible')
+ console.log('PASS: short EN/TR drawer focus wraps, album share, alerts and 2x rename dialog focus stay visible')
 }finally{await browser?.close();await server.close()}

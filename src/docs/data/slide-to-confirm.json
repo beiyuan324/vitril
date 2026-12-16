@@ -111,7 +111,7 @@
       }
     },
     {
-      "type": "demo",
+      "type": "example",
       "id": "glass-slide-to-confirm-compact",
       "title": {
         "en": "A fill, and an action that takes a moment",

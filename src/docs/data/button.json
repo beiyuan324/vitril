@@ -78,7 +78,7 @@
       }
     },
     {
-      "type": "demo",
+      "type": "example",
       "id": "glass-button-props",
       "title": {
         "en": "Every prop, side by side",
@@ -93,7 +93,7 @@
       }
     },
     {
-      "type": "demo",
+      "type": "example",
       "id": "glass-button-tinted",
       "title": {
         "en": "Tinted colours and sizes",
@@ -108,7 +108,7 @@
       }
     },
     {
-      "type": "demo",
+      "type": "example",
       "id": "glass-button-link",
       "title": {
         "en": "As a link (asChild)",
@@ -123,7 +123,7 @@
       }
     },
     {
-      "type": "demo",
+      "type": "example",
       "id": "glass-button-scrim",
       "title": {
         "en": "Over colour with a scrim",
@@ -145,7 +145,7 @@
       }
     },
     {
-      "type": "demo",
+      "type": "example",
       "id": "glass-button-corners",
       "title": {
         "en": "Square corners",
@@ -160,7 +160,7 @@
       }
     },
     {
-      "type": "demo",
+      "type": "example",
       "id": "glass-button-pull",
       "title": {
         "en": "Hold and drag (pull)",

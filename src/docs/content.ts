@@ -1,7 +1,6 @@
 // The single source of truth for the documentation. Plain data, no React:
 // the site renders it (EN + TR), and the build turns it into llms.txt, llms-full.txt,
 // per-page Markdown, the shadcn registry and the agent skill reference (scripts/ai-files.ts).
-// Live examples are files in ./demos — the code shown on a page IS that file.
 import type { L } from '../site/i18n'
 
 export type PropRow = { name: string; type: string; default?: string; description: L }
@@ -11,7 +10,7 @@ export type Block =
   | { type: 'h'; text: L }
   | { type: 'list'; items: L[] }
   | { type: 'note'; text: L }
-  | { type: 'demo'; id: string; title?: L }
+  | { type: 'example'; id: string; title?: L }
   | { type: 'code'; code: string; title?: string }
   | { type: 'install'; item: string }
   | { type: 'props'; rows: PropRow[] }
@@ -61,7 +60,7 @@ export const GROUPS: { id: DocGroup; title: L }[] = [
 ]
 
 /**
- * Components held back from the site for now, by slug. A slug here keeps its page, demos,
+ * Components held back from the site for now, by slug. A slug here keeps its page, examples,
  * registry item and release notes in this file but takes them off the site, the registry,
  * the Markdown and the llms files; the docs menu shows its name with "Soon" beside it,
  * unless it is parked (`PARKED`): then the site does not name it at all.
@@ -630,7 +629,7 @@ export function Toolbar() {
 </GlassButton>`,
       },
       h('Examples', 'Örnekler'),
-      { type: 'demo', id: 'glass-button-props', title: t('Every prop, side by side', 'Bütün prop\'lar yan yana') },
+      { type: 'example', id: 'glass-button-props', title: t('Every prop, side by side', 'Bütün prop\'lar yan yana') },
       {
         type: 'p',
         text: t(
@@ -638,7 +637,7 @@ export function Toolbar() {
           'Her prop için bir satır, değerleri yan yana: `material` (berrak cam ve üç renkte renkli cam), düz renk üstünde 0\'dan 1\'e beş adımda `tint`, dört `size`, `iconPosition` ile `icon` ve `pull`. Bir satırdaki butonlar arasında 10 px var: birini basılı tutup komşusuna doğru çek, ikisi tek gövdede kaynaşır.',
         ),
       },
-      { type: 'demo', id: 'glass-button-tinted', title: t('Tinted colours and sizes', 'Renkli cam ve boyutlar') },
+      { type: 'example', id: 'glass-button-tinted', title: t('Tinted colours and sizes', 'Renkli cam ve boyutlar') },
       {
         type: 'p',
         text: t(
@@ -646,7 +645,7 @@ export function Toolbar() {
           'Renkli camı `bg-sky-700` gibi sıradan bir sınıfla boya; cam kendini o renge boyar, ışık ve gölge ekler. Bir `border-*` sınıfı camın kenarı olur.',
         ),
       },
-      { type: 'demo', id: 'glass-button-link', title: t('As a link (asChild)', 'Bağlantı olarak (asChild)') },
+      { type: 'example', id: 'glass-button-link', title: t('As a link (asChild)', 'Bağlantı olarak (asChild)') },
       {
         type: 'p',
         text: t(
@@ -654,7 +653,7 @@ export function Toolbar() {
           '`asChild` ile cam, `<button>` yerine tek çocuk öğene gelir: bir `<a>`, Next.js `<Link>`, TanStack Router `<Link>`. Öğen kendi prop\'larını ve gezinmesini korur.',
         ),
       },
-      { type: 'demo', id: 'glass-button-scrim', title: t('Over colour with a scrim', 'Örtülü renkler üstünde') },
+      { type: 'example', id: 'glass-button-scrim', title: t('Over colour with a scrim', 'Örtülü renkler üstünde') },
       {
         type: 'p',
         text: t(
@@ -669,7 +668,7 @@ export function Toolbar() {
           'Başka bir kaynaktan gelen görsel CORS başlıklarıyla sunulmalıdır (görsel CDN\'leri çoğunlukla gönderir): cam görseli CORS ile yeniden ister, sunucu izin vermezse onu dışarıda bırakır.',
         ),
       },
-      { type: 'demo', id: 'glass-button-corners', title: t('Square corners', 'Köşeli') },
+      { type: 'example', id: 'glass-button-corners', title: t('Square corners', 'Köşeli') },
       {
         type: 'p',
         text: t(
@@ -677,7 +676,7 @@ export function Toolbar() {
           'Cam, üstünde durduğu öğenin köşelerini alır. Bir `rounded-*` sınıfı ekle; mercek, kenarı ve gölgesi onu izler, bükülme haptaki kadar derin kalır.',
         ),
       },
-      { type: 'demo', id: 'glass-button-pull', title: t('Hold and drag (pull)', 'Basılı tutup çek (pull)') },
+      { type: 'example', id: 'glass-button-pull', title: t('Hold and drag (pull)', 'Basılı tutup çek (pull)') },
       {
         type: 'p',
         text: t(
@@ -781,7 +780,7 @@ export function Toolbar() {
         ],
       },
       h('Examples', 'Örnekler'),
-      { type: 'demo', id: 'glass-action-button-reset', title: t('Reset after success, and a failing action', 'Başarıdan sonra sıfırlama ve başarısız bir eylem') },
+      { type: 'example', id: 'glass-action-button-reset', title: t('Reset after success, and a failing action', 'Başarıdan sonra sıfırlama ve başarısız bir eylem') },
       {
         type: 'p',
         text: t(
@@ -906,8 +905,8 @@ const [view, setView] = useState('week')
 />`,
       },
       h('Examples', 'Örnekler'),
-      { type: 'demo', id: 'glass-tabs-icons', title: t('With icons', 'İkonlarla') },
-      { type: 'demo', id: 'glass-tabs-vertical', title: t('Vertical', 'Dikey') },
+      { type: 'example', id: 'glass-tabs-icons', title: t('With icons', 'İkonlarla') },
+      { type: 'example', id: 'glass-tabs-vertical', title: t('Vertical', 'Dikey') },
       {
         type: 'p',
         text: t(
@@ -1013,7 +1012,7 @@ const [view, setView] = useState('week')
         ),
       },
       h('Examples', 'Örnekler'),
-      { type: 'demo', id: 'glass-badge-colors', title: t('Your colours', 'Kendi renklerin') },
+      { type: 'example', id: 'glass-badge-colors', title: t('Your colours', 'Kendi renklerin') },
       {
         type: 'p',
         text: t(
@@ -1021,7 +1020,7 @@ const [view, setView] = useState('week')
           'Rozet rengini kendi sınıflarından alır: `bg-*` camın, `text-*` içinden akan yazının, `dotColor` ise tekrarlar arasındaki karenin rengidir. İmleç hangi konumlu atanın üstündeyse yalnız onun rozeti hızlanır.',
         ),
       },
-      { type: 'demo', id: 'glass-badge-palette', title: t('A palette', 'Bir palet') },
+      { type: 'example', id: 'glass-badge-palette', title: t('A palette', 'Bir palet') },
       {
         type: 'p',
         text: t(
@@ -1029,7 +1028,7 @@ const [view, setView] = useState('week')
           'Her `bg-*` cam rengi olur. Yanına üstünde okunan bir `text-*` (amberde koyu, diğerlerinde beyaz yazı) ve yazıdan bir ton farklı bir `dotColor` koy. Burada yalnız karşılaştırmak için yan yanalar: üründe ekran başına tek rozet kullan.',
         ),
       },
-      { type: 'demo', id: 'glass-badge-product', title: t('On a product, for a sale', 'Bir ürünün üstünde, indirim için') },
+      { type: 'example', id: 'glass-badge-product', title: t('On a product, for a sale', 'Bir ürünün üstünde, indirim için') },
       {
         type: 'p',
         text: t(
@@ -1037,7 +1036,7 @@ const [view, setView] = useState('week')
           'Gül rengi bir rozet kapağın köşesinden taşar. Yarısı sarının, yarısı sayfanın üstündedir; cam ikisini de gösterir.',
         ),
       },
-      { type: 'demo', id: 'glass-badge-dock', title: t('On a dock item', 'Bir dock öğesinin üstünde') },
+      { type: 'example', id: 'glass-badge-dock', title: t('On a dock item', 'Bir dock öğesinin üstünde') },
       {
         type: 'p',
         text: t(
@@ -1045,7 +1044,7 @@ const [view, setView] = useState('week')
           'Rozeti düğmenin içine koy ve düğmeye `relative` ver: turuncu rozet o zaman bütün dock\'ta değil, yalnız o öğenin üstüne gelince hızlanır.',
         ),
       },
-      { type: 'demo', id: 'glass-badge-tint', title: t('Clearer glass over colour', 'Rengin üstünde daha berrak cam') },
+      { type: 'example', id: 'glass-badge-tint', title: t('Clearer glass over colour', 'Rengin üstünde daha berrak cam') },
       {
         type: 'p',
         text: t(
@@ -1053,7 +1052,7 @@ const [view, setView] = useState('week')
           '`tint`, rozet renginin arkasında kalanı ne kadar örttüğüdür. Varsayılan `0.82` değerinde rozet düz bir renk gibi okunur; renkli bir zeminde düşürürsen zemin camın içinde yumuşakça bulanık görünür. `speed`, dururkenki hızdır (saniyedeki tur sayısı). Rozet varsayılan olarak 64 px genişliğindedir: daha uzun bir kelime için `w-*` sınıfıyla genişlet.',
         ),
       },
-      { type: 'demo', id: 'glass-badge-inline', title: t('Inline, next to a label', 'Satır içinde, bir etiketin yanında') },
+      { type: 'example', id: 'glass-badge-inline', title: t('Inline, next to a label', 'Satır içinde, bir etiketin yanında') },
       {
         type: 'p',
         text: t(
@@ -1137,7 +1136,7 @@ const [view, setView] = useState('week')
         ],
       },
       h('Examples', 'Örnekler'),
-      { type: 'demo', id: 'glass-slide-to-confirm-compact', title: t('A fill, and an action that takes a moment', 'Dolgulu ray ve biraz süren bir eylem') },
+      { type: 'example', id: 'glass-slide-to-confirm-compact', title: t('A fill, and an action that takes a moment', 'Dolgulu ray ve biraz süren bir eylem') },
       {
         type: 'p',
         text: t(
@@ -1239,7 +1238,7 @@ const [view, setView] = useState('week')
           'Temel örnek için yalnızca `card` paketi yeterlidir. Aşağıdaki widget örneği için ayrıca `switch`, `checkbox` ve `slider` paketlerini kurun.',
         ),
       },
-      { type: 'demo', id: 'glass-card-widgets', title: t('Widgets over a wallpaper', 'Bir duvar kâğıdının üstünde widget\'lar') },
+      { type: 'example', id: 'glass-card-widgets', title: t('Widgets over a wallpaper', 'Bir duvar kâğıdının üstünde widget\'lar') },
       {
         type: 'p',
         text: t(
@@ -1320,7 +1319,7 @@ const [volume, setVolume] = useState(60)
         ),
       },
       h('Examples', 'Örnekler'),
-      { type: 'demo', id: 'range-slider-colors', title: t('Colours', 'Renkler') },
+      { type: 'example', id: 'range-slider-colors', title: t('Colours', 'Renkler') },
       {
         type: 'p',
         text: t(
@@ -1401,7 +1400,7 @@ const [on, setOn] = useState(false)
         ),
       },
       h('Examples', 'Örnekler'),
-      { type: 'demo', id: 'switch-colors', title: t('Colours', 'Renkler') },
+      { type: 'example', id: 'switch-colors', title: t('Colours', 'Renkler') },
       {
         type: 'p',
         text: t(
@@ -1481,7 +1480,7 @@ const [remember, setRemember] = useState(true)
         ),
       },
       h('Examples', 'Örnekler'),
-      { type: 'demo', id: 'checkbox-colors', title: t('Colours', 'Renkler') },
+      { type: 'example', id: 'checkbox-colors', title: t('Colours', 'Renkler') },
       {
         type: 'p',
         text: t(
@@ -1740,7 +1739,7 @@ const popup = useGlassPopup()
         ),
       },
       h('Examples', 'Örnekler'),
-      { type: 'demo', id: 'glass-button-group-split', title: t('Tinted, split, text and sizes', 'Renkli cam, bölünmüş buton, metin ve boyutlar') },
+      { type: 'example', id: 'glass-button-group-split', title: t('Tinted, split, text and sizes', 'Renkli cam, bölünmüş buton, metin ve boyutlar') },
       {
         type: 'p',
         text: t(
@@ -1748,7 +1747,7 @@ const popup = useGlassPopup()
           'Camı gruba verdiğin `bg-blue-600 text-white` gibi sıradan bir sınıfla boya; `material="clear"` onu sayfayı büken berrak cam yapar. Ana eylem ile küçük ikinci öğe arasındaki ayraç bölünmüş bir buton yapar. `GlassButtonGroupText` buton olmayan metindir: bir birim, bir dal adı, bir sayı.',
         ),
       },
-      { type: 'demo', id: 'glass-button-group-vertical', title: t('Vertical', 'Dikey') },
+      { type: 'example', id: 'glass-button-group-vertical', title: t('Vertical', 'Dikey') },
       {
         type: 'p',
         text: t(
@@ -1852,7 +1851,7 @@ const popup = useGlassPopup()
           '`over` vermezsen Select\'in hareketi oynar: liste tetikleyicinin tamamından şişer, aralarındaki boyun esneyip kopar ve öğeler birer birer gelir; kapanış bunu tersine oynatır. Yer yoksa öbür tarafa döner.',
         ),
       },
-      { type: 'demo', id: 'glass-dropdown-menu-stretch', title: t('A list that stretches out of its button', 'Butonundan esneyerek çıkan liste') },
+      { type: 'example', id: 'glass-dropdown-menu-stretch', title: t('A list that stretches out of its button', 'Butonundan esneyerek çıkan liste') },
       h('Out of a Button Group', 'Bir Button Group\'tan'),
       {
         type: 'p',
@@ -1876,7 +1875,7 @@ const popup = useGlassPopup()
   </GlassDropdownMenuContent>
 </GlassDropdownMenu>`,
       },
-      { type: 'demo', id: 'glass-dropdown-menu-group', title: t('The three dots of a toolbar', 'Bir araç çubuğunun üç noktası') },
+      { type: 'example', id: 'glass-dropdown-menu-group', title: t('The three dots of a toolbar', 'Bir araç çubuğunun üç noktası') },
             { type: 'note', text: t('Speed: the preview above has a Default / Quick switch. Quick plays Emil Kowalski\'s timings; the default is the speed the glass was made with. Set it on one component with `tempo`, or for the whole page once with `setGlassTempo(\'quick\')`; the prop wins over the page. Nothing extra to install.', 'Hız: yukarıdaki önizlemede Varsayılan / Hızlı seçimi var. Hızlı, Emil Kowalski\'nin sürelerini oynar; varsayılan, camın yapıldığı hızdır. Tek bir bileşende `tempo` ile ya da bütün sayfa için bir kez `setGlassTempo(\'quick\')` ile ayarla; prop sayfadakini geçer. Ek bir kurulum gerekmez.') },
       h('API reference', 'API referansı'),
       {
@@ -2091,7 +2090,7 @@ const popup = useGlassPopup({ opening: 'morph' })
           '`GlassMenuContent` üzerindeki `side` menünün nerede durduğunu (`bottom`, `top`, `left`, `right`), `align` ise butonla nasıl hizalandığını (`start`, `center`, `end`) söyler. Cam oraya kendi yolunu bulur; yer yoksa menü öbür tarafa döner.',
         ),
       },
-      { type: 'demo', id: 'glass-menu-sides', title: t('Four buttons, four sides', 'Dört buton, dört yan') },
+      { type: 'example', id: 'glass-menu-sides', title: t('Four buttons, four sides', 'Dört buton, dört yan') },
       h('Options, groups and shortcuts', 'Seçenekler, gruplar ve kısayollar'),
       {
         type: 'p',
@@ -2100,7 +2099,7 @@ const popup = useGlassPopup({ opening: 'morph' })
           '`GlassMenuCheckboxItem` açık ya da kapalı kalan bir seçenektir; bir `GlassMenuRadioGroup` içindeki `GlassMenuRadioItem` öğeleri tek bir değeri paylaşır. İkisi de menüyü açık tutar; böylece tek seferde birkaçı ayarlanabilir. `GlassMenuLabel` taşıyan bir `GlassMenuGroup` bir öğe kümesine ad verir. `shortcut` verilen öğe, tuşlarını `GlassMenuShortcut` ile gösterir.',
         ),
       },
-      { type: 'demo', id: 'glass-menu-options', title: t('A view menu', 'Bir görünüm menüsü') },
+      { type: 'example', id: 'glass-menu-options', title: t('A view menu', 'Bir görünüm menüsü') },
       h('Submenus', 'Alt menüler'),
       {
         type: 'p',
@@ -2146,7 +2145,7 @@ const popup = useGlassPopup({ opening: 'morph' })
   </GlassMenuContent>
 </GlassMenu>`,
       },
-      { type: 'demo', id: 'glass-button-group-basic', title: t('The three dots of a toolbar', 'Bir araç çubuğunun üç noktası') },
+      { type: 'example', id: 'glass-button-group-basic', title: t('The three dots of a toolbar', 'Bir araç çubuğunun üç noktası') },
       h('The motion on your own popup', 'Hareketi kendi açılır yüzeyinde kullanmak'),
       {
         type: 'p',
@@ -2493,7 +2492,7 @@ import { GlassInput, GlassInputError } from '@/components/liquid-glass/glass-inp
           t('An alert that comes back every time can offer to stop asking: a checkbox ("Don\'t ask again") above the buttons.', 'Her seferinde yeniden çıkan bir uyarı sormayı bırakmayı önerebilir: butonların üstünde bir onay kutusu ("Bir daha sorma").'),
         ],
       },
-      { type: 'demo', id: 'glass-dialog-stack', title: t('Three answers, stacked', 'Alt alta üç yanıt') },
+      { type: 'example', id: 'glass-dialog-stack', title: t('Three answers, stacked', 'Alt alta üç yanıt') },
       h('Forms', 'Formlar'),
       {
         type: 'p',
@@ -2550,7 +2549,7 @@ const [rename] = useState(() => createDialogController())
           '`GlassDialog` üzerindeki `alert` onu bir uyarı dialog\'una çevirir: bir şey olmadan önce ziyaretçinin yanıtlaması gereken bir soru için; bir şeyi silmek, kaydedilmemiş işi bırakmak. Aynı pano, aynı cam. Değişen, ondan nasıl çıkıldığıdır: dışarı basmak onu kapatmaz, odak ilk Close parçasında başlar (bu yüzden hiçbir şey kaybettirmeyen yanıtı başa koy) ve ekran okuyucular onu `alertdialog` olarak duyar. Escape onu yine kapatır; o ilk yanıtın yapacağı gibi. `variant="destructive"` bir şeyi yok eden Close parçasını kırmızıyla yazar.',
         ),
       },
-      { type: 'demo', id: 'glass-dialog-alert', title: t('Empty the trash?', 'Çöp boşaltılsın mı?') },
+      { type: 'example', id: 'glass-dialog-alert', title: t('Empty the trash?', 'Çöp boşaltılsın mı?') },
       {
         type: 'p',
         text: t(
@@ -2587,7 +2586,7 @@ async function remove() {
           '`GlassDialogContent` üzerindeki `inline`, panoyu ve karartısını sayfanın üstü yerine dialog\'u saran konumlandırılmış kutunun içinde tutar: bir uygulama önizlemesi, bir panel, bir kart. Onu `modal="trap-focus"` ile birlikte kullan; Tab panonun içinde kalır, çerçevenin dışındaki sayfa kullanılabilir olur.',
         ),
       },
-      { type: 'demo', id: 'glass-dialog-inline', title: t('An album in its own frame', 'Kendi çerçevesinde bir albüm') },
+      { type: 'example', id: 'glass-dialog-inline', title: t('An album in its own frame', 'Kendi çerçevesinde bir albüm') },
       h('Long content', 'Uzun içerik'),
       {
         type: 'p',
@@ -2715,7 +2714,7 @@ async function remove() {
         ),
       },
       h('Tiles', 'Karolar'),
-      { type: 'demo', id: 'glass-accordion-tiles', title: t('A block of tiles that part (variant="tiles")', 'Ayrılan karolardan bir blok (variant="tiles")') },
+      { type: 'example', id: 'glass-accordion-tiles', title: t('A block of tiles that part (variant="tiles")', 'Ayrılan karolardan bir blok (variant="tiles")') },
       {
         type: 'p',
         text: t(
@@ -2854,7 +2853,7 @@ function finish() {
       { type: 'p', text: t("The collapsed stack displays up to three cards, newest first. Older notifications still count down. Open the stack to see every item. Finite timers pause while the pointer or focus is inside the stack or the document is hidden. They resume with the time left. Losing window focus alone does not pause a visible page.", "Kapalı yığın en yeni bildirim önde olacak şekilde en fazla üç kart gösterir. Eski bildirimlerin süresi işlemeye devam eder. Tümünü görmek için yığını açın. İşaretçi veya odak yığındayken ya da belge gizliyken süreler durur ve ardından kaldığı yerden devam eder. Görünür bir pencerenin odağı kaybetmesi tek başına süreleri durdurmaz.") },
       { type: 'h', text: t("Types and promises", "Türler ve Promise") },
       { type: 'p', text: t("Use success, info, warning, error or loading for a matching icon. toast.promise() shows a loading notification and updates that same item on success or failure. It returns the underlying promise, so handle any rejection in your code.", "Simge seçmek için success, info, warning, error veya loading kullanın. toast.promise() önce yükleme bildirimini gösterir, ardından aynı bildirimi sonuca göre günceller. Asıl Promise nesnesini döndürür. Olası hataları kodunuzda yakalayın.") },
-      { type: 'demo', id: 'glass-toast-types', title: t("Status messages and an upload", "Durum mesajları ve yükleme") },
+      { type: 'example', id: 'glass-toast-types', title: t("Status messages and an upload", "Durum mesajları ve yükleme") },
       { type: 'h', text: t("Actions and cancellation", "İşlemler ve iptal") },
       { type: 'p', text: t("An action button calls onAction (or run if onAction is absent), then dismisses the notification without awaiting a returned promise. The cancel button calls onCancel and dismisses it. Closing with the × button does not invoke either callback.", "İşlem düğmesi onAction işlevini, o yoksa run işlevini çağırır. Ardından dönen Promise sonucunu beklemeden bildirimi kapatır. İptal düğmesi onCancel işlevini çağırıp bildirimi kapatır. × düğmesi bu iki işlevi de çağırmaz.") },
       {
@@ -2882,7 +2881,7 @@ function archive() {
   <GlassToaster />
 </template>`,
       },
-      { type: 'demo', id: 'glass-toast-custom', title: t("Reply from a bottom notification", "Alttaki bildirimden yanıt verme") },
+      { type: 'example', id: 'glass-toast-custom', title: t("Reply from a bottom notification", "Alttaki bildirimden yanıt verme") },
       { type: 'h', text: t("Custom content", "Özel içerik") },
       { type: 'p', text: t("The item slot replaces the default icon, title, description and action. It receives the current item and a dismiss function. The built-in close button and optional cancel button remain available.", "item yuvası varsayılan simgenin, başlığın, açıklamanın ve işlem düğmesinin yerini alır. Yuvaya geçerli item ve dismiss işlevi aktarılır. Yerleşik kapatma düğmesi ve isteğe bağlı iptal düğmesi kullanılabilir.") },
       {
@@ -3108,7 +3107,7 @@ import { toast } from '@/components/liquid-glass/toast'
         ),
       },
       h('Examples', 'Örnekler'),
-      { type: 'demo', id: 'glass-carousel-basic', title: t('Horizontal', 'Yatay') },
+      { type: 'example', id: 'glass-carousel-basic', title: t('Horizontal', 'Yatay') },
       {
         type: 'p',
         text: t(
@@ -3217,7 +3216,7 @@ function open(button: Element) {
           '`from`, dalganın geldiği yerdir: `top` (varsayılan), `bottom`, `left` ya da `right` o kenardan ekranı geçen bir cephe gönderir; `center` ise kontrolün altından açılan bir halkadır: dalga kontrolün üstünden değil çevresinden geçer ve halka onu geride bırakana kadar kontrol önde kalır. Dalga kalkmadan önce sayfayı biraz o yere doğru çeker. `colors`, kendi dört rengindir (hex); `null` kitin kendi paletidir (camgöbeği, mavi, çivit, mor). Dalga dört rengin içinden geçer; renkler arkasından önüne doğru okunur: koyu, canlı, açık, soluk. Soluk olan cephenin önünde gider, koyu olan ardından gelir. Bunları tek bir çağrıya ver ya da her dönüşün varsayılanlarını okuduğu `SWEEP` nesnesinde bütün uygulama için bir kez ayarla. Aşağıda seç ve oynat: bir takım dört rengi doldurur, dördünün her biri de değiştirilebilir. Gördüğün, butonun altındaki çağrının verdiğidir.',
         ),
       },
-      { type: 'demo', id: 'glass-sweep-options', title: t('Choose a side and four colours, then play it', 'Bir kenar ve dört renk seç, sonra oynat') },
+      { type: 'example', id: 'glass-sweep-options', title: t('Choose a side and four colours, then play it', 'Bir kenar ve dört renk seç, sonra oynat') },
       {
         type: 'code',
         title: 'sweep.ts',

@@ -74,7 +74,7 @@
       }
     },
     {
-      "type": "demo",
+      "type": "example",
       "id": "checkbox-colors",
       "title": {
         "en": "Colours",

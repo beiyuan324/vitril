@@ -25,7 +25,7 @@ function finish(value:'empty'|'save'|'discard',close:()=>void){
 }
 function restore(event:Event){
  event.preventDefault()
- frame.value?.querySelector<HTMLElement>('[data-dialog-demo-trigger]')?.focus({preventScroll:true})
+ frame.value?.querySelector<HTMLElement>('[data-dialog-example-trigger]')?.focus({preventScroll:true})
 }
 </script>
 
@@ -52,7 +52,7 @@ function restore(event:Event){
   <div aria-hidden="true" class="pointer-events-none absolute top-1/2 left-1/2 -z-10 grid -translate-x-1/2 -translate-y-1/2 grid-cols-[repeat(13,40px)]">
    <span v-for="i in 91" :key="i" class="size-10 border-l border-t border-black/10 dark:border-white/10" :style="{opacity:gridFade(i-1)}" />
   </div>
-  <GlassButton size="lg" data-dialog-demo-trigger icon-position="start" :aria-haspopup="result?undefined:'dialog'" @click="start">
+  <GlassButton size="lg" data-dialog-example-trigger icon-position="start" :aria-haspopup="result?undefined:'dialog'" @click="start">
    <template #icon>
     <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
      <path v-if="result" d="M3 12a9 9 0 1 1 2 6M3 12V6m0 6h6"/>

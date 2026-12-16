@@ -93,7 +93,7 @@
       }
     },
     {
-      "type": "demo",
+      "type": "example",
       "id": "glass-accordion-tiles",
       "title": {
         "en": "A block of tiles that part (variant=\"tiles\")",

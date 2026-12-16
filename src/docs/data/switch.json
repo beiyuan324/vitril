@@ -70,7 +70,7 @@
       }
     },
     {
-      "type": "demo",
+      "type": "example",
       "id": "switch-colors",
       "title": {
         "en": "Colours",

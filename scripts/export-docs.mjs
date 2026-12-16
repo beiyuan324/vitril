@@ -21,7 +21,7 @@ function textFor(block,lang,page){
   case 'h':return '## '+block.text[lang]
   case 'list':return block.items.map(x=>'- '+x[lang]).join('\n')
   case 'when':return '### Use it for\n'+block.use.map(x=>'- '+x[lang]).join('\n')+'\n\n### Not for\n'+block.avoid.map(x=>'- '+x[lang]).join('\n')
-  case 'demo':return '### '+(block.title?.[lang]??'Vue example')+'\n\n'+vueSample(page.slug,block.id)
+  case 'example':return '### '+(block.title?.[lang]??'Vue example')+'\n\n'+vueSample(page.slug,block.id)
   case 'code':return vueSample(page.slug,block.title??'',block.code)
   case 'install':{
    const link='[/r/'+block.item+'.json](/r/'+block.item+'.json)'

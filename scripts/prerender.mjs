@@ -4,7 +4,7 @@ import {render} from '../.ssr/entry-server.js'
 const template=await readFile('dist/index.html','utf8')
 // Keep the client manifest with the build inputs, outside the published site.
 // Only prerendered docs need this route chunk on every visit. Start it alongside
-// the main module, without eagerly loading examples, demo or unrelated routes.
+// the main module, without eagerly loading examples or unrelated routes.
 await rename('dist/.vite/manifest.json','.ssr/client-manifest.json')
 const manifest=JSON.parse(await readFile('.ssr/client-manifest.json','utf8'))
 const docsEntry=manifest['src/site/Docs.vue']

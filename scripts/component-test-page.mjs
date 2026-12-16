@@ -3,7 +3,7 @@ import {build} from 'vite'
 import {chromium} from 'playwright'
 import packaged from '@sparticuz/chromium'
 
-// Exercise public props in an isolated consumer, without changing the demo
+// Exercise public props in an isolated consumer, without changing the site
 // or replacing its production build. No network or artificial app internals.
 export async function checkComponentPage(entry,run,options={}){
  const built=await build({

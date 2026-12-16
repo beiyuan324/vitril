@@ -67,7 +67,7 @@
       }
     },
     {
-      "type": "demo",
+      "type": "example",
       "id": "glass-tabs-icons",
       "title": {
         "en": "With icons",
@@ -75,7 +75,7 @@
       }
     },
     {
-      "type": "demo",
+      "type": "example",
       "id": "glass-tabs-vertical",
       "title": {
         "en": "Vertical",

@@ -36,9 +36,7 @@ const link='inline-flex items-center justify-center gap-1 rounded-full px-3 py-2
 const small='grid size-9 shrink-0 place-items-center rounded-lg leading-none text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-[#3291ff]'
 </script>
 <template>
- <!-- The demo has its own sticky chapter bar. Let it replace this header
-      rather than cover its links with a second top:0 stacking context. -->
- <header :class="[route.name==='demo'?'relative':'sticky top-0','site-frame z-40 h-16 border-b border-rail bg-background']">
+ <header class="sticky top-0 site-frame z-40 h-16 border-b border-rail bg-background">
   <div class="relative mx-auto flex h-full site-rails max-w-[1320px] items-center justify-between gap-2 border-x border-rail px-3 sm:px-5">
    <Rivets :at="['bl','br']"/>
    <div class="flex shrink-0 flex-col items-start">
@@ -72,7 +70,6 @@ const small='grid size-9 shrink-0 place-items-center rounded-lg leading-none tex
     </NavigationMenuList>
    </NavigationMenuRoot>
    <div class="flex shrink-0 items-center gap-1">
-    <RouterLink to="/demo" :class="['max-sm:hidden!',link]">Demo</RouterLink>
     <RouterLink v-if="['home','docs','changelog','sponsors','lab'].includes(String(route.name))" :to="{name:route.name??'home',params:{...route.params,locale:locale==='tr'?'':'tr'}}"
       :hreflang="locale==='tr'?'en':'tr'" :class="[small,'text-caption']" @click="rememberLocale">{{locale==='tr'?'EN':'TR'}}</RouterLink>
     <a :href="REPO_URL" :class="[small,'hidden sm:grid']" aria-label="GitHub" target="_blank" rel="noreferrer">
@@ -89,7 +86,6 @@ const small='grid size-9 shrink-0 place-items-center rounded-lg leading-none tex
        <div class="flex items-center justify-between"><DialogTitle class="font-display text-xl">Vitril</DialogTitle><DialogClose :class="small" :aria-label="t.nav.close">×</DialogClose></div>
        <nav class="mt-4 grid gap-2"><RouterLink v-for="item in start" :key="item.slug" :to="docs()+(item.slug==='introduction'?'':'/'+item.slug)" :class="link" @click="drawer=false">{{item.title[locale]}}</RouterLink>
         <RouterLink :to="docs()" :class="link" @click="drawer=false">{{t.nav.allComponents}}</RouterLink>
-        <RouterLink to="/demo" :class="link" @click="drawer=false">Demo</RouterLink>
         <RouterLink :to="path('/changelog')" :class="link" @click="drawer=false">{{t.changelog.title}}</RouterLink>
         <RouterLink :to="path('/sponsors')" :class="link" @click="drawer=false">{{t.sponsors.title}}</RouterLink>
         <a :href="REPO_URL" :class="link">GitHub</a>

@@ -90,7 +90,7 @@
       }
     },
     {
-      "type": "demo",
+      "type": "example",
       "id": "glass-menu-sides",
       "title": {
         "en": "Four buttons, four sides",
@@ -112,7 +112,7 @@
       }
     },
     {
-      "type": "demo",
+      "type": "example",
       "id": "glass-menu-options",
       "title": {
         "en": "A view menu",
@@ -158,7 +158,7 @@
       "code": "<GlassMenu>\n  <GlassButtonGroup>\n    <GlassMenuTrigger asChild>\n      <GlassButtonGroupItem aria-label=\"More\" className=\"px-0\"><Ellipsis /></GlassButtonGroupItem>\n    </GlassMenuTrigger>\n  </GlassButtonGroup>\n  <GlassMenuContent align=\"end\">\n    <GlassMenuItem>Mark as read</GlassMenuItem>\n    <GlassMenuItem destructive>Delete</GlassMenuItem>\n  </GlassMenuContent>\n</GlassMenu>"
     },
     {
-      "type": "demo",
+      "type": "example",
       "id": "glass-button-group-basic",
       "title": {
         "en": "The three dots of a toolbar",

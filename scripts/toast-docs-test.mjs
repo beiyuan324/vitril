@@ -77,7 +77,7 @@ async function checkPage(prefix,width) {
   assert.ok(md.includes('reka-ui') && md.includes('Infinity') && md.includes('#item'))
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false)
   const links=await article.locator('a[href]').evaluateAll(els=>els.map(x=>x.getAttribute('href')))
-  for(const url of [path+'.md','/r/toast.json','/demo']){
+  for(const url of [path+'.md','/r/toast.json']){
    assert.ok(links.includes(url),url+' must be linked')
    const response=await page.request.get(origin+url)
    assert.equal(response.status(),200)
@@ -106,10 +106,7 @@ async function checkPage(prefix,width) {
    await pre.locator('..').getByRole('button').press('Enter')
    await page.waitForFunction(text=>window.copied===text,source[i])
   }
-  await article.locator('a[href="/demo"]').press('Enter')
-  await page.waitForURL(origin+'/demo')
-  await page.getByRole('button',{name:'显示三条通知',exact:true}).waitFor()
-  console.log('PASS:',path,width,'six copied SFCs, registry, Markdown and demo links')
+  console.log('PASS:',path,width,'six copied SFCs, registry, Markdown links')
  } finally {await page.close()}
 }
 async function checkExample(index) {

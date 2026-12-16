@@ -105,7 +105,7 @@ const navGroups=computed(()=>['start','components'].map(group=>({group,items:nav
       </RouterLink>
      </div>
      <div v-else-if="block.type==='frameworks'" class="mt-6 flex flex-wrap gap-2"><span v-for="fw in ['Vue','React','Svelte','Solid','Angular']" :key="fw" :class="['rounded-full border border-border px-4 py-2',fw==='Vue'&&'bg-muted font-semibold']">{{fw}}</span></div>
-     <section v-else-if="block.type==='demo'" class="mt-8">
+     <section v-else-if="block.type==='example'" class="mt-8">
       <h3 v-if="block.title" class="mb-3 text-title font-medium">{{block.title[locale]}}</h3>
       <Example :key="previewContent.key+':'+block.id" :content="previewContent" :slug="page.slug" :example="block.id" :locale="locale" :code="codeFor(block.id)" v-model:quick="quick" />
      </section>
@@ -135,7 +135,6 @@ const navGroups=computed(()=>['start','components'].map(group=>({group,items:nav
       <div v-for="entry in [{label:'Use it for',items:block.use},{label:'Not for',items:block.avoid}]" :key="entry.label" class="rounded-xl border border-border p-4"><h3 class="font-semibold">{{entry.label}}</h3><ul class="mt-2 list-disc pl-4 text-body-sm text-muted-foreground"><li v-for="item in entry.items" :key="item[locale]">{{item[locale]}}</li></ul></div>
      </div>
     </template>
-    <RouterLink to="/demo" class="mt-10 inline-block underline">Open the all-components demo →</RouterLink>
    </template>
    <p v-else-if="loading" role="status" class="text-body text-muted-foreground [overflow-wrap:anywhere]">{{UI[locale].docs.loading}}</p>
    <div v-else class="[overflow-wrap:anywhere]">

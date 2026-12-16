@@ -36,15 +36,6 @@ try {
     }).map(node => node.textContent))
     assert.deepEqual(clipped, [], 'The static badge text and optional dot must fit')
    }
-   await open('demo')
-   assert.equal(await page.locator('main header [data-glass-badge]').textContent(), 'CSS 性能模式')
-   assert.equal(await page.locator('#core [data-glass-badge]').textContent(), 'New')
-   await checkBadges()
-   const save = page.getByRole('button', { name: 'Save', exact: true })
-   assert.equal(await save.locator('canvas').count(), 0)
-   assert.equal(await page.locator('#core .demo-cell > canvas').count(), 0)
-   await save.click()
-   await page.getByRole('button', { name: 'Saved', exact: true }).waitFor()
    await open('docs/badge')
    await checkBadges()
    assert.ok(await page.locator('[data-glass-badge] [aria-hidden="true"]').count() > 0, 'Preserve caller dot colors')
@@ -54,7 +45,7 @@ try {
    await page.close()
   }
  }
- console.log('PASS: CSS-only buttons, cards and badges; readable single labels, both themes, desktop and 320px demo and docs')
+ console.log('PASS: CSS-only buttons and badges; readable single labels, both themes, desktop and 320px docs')
 } finally {
  await browser?.close()
  await server.close()

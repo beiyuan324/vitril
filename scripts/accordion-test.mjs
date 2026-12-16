@@ -12,26 +12,6 @@ try{
  const page=await browser.newPage({viewport:{width:1100,height:900},reducedMotion:'reduce'})
  const errors=[]
  page.on('pageerror',e=>errors.push(e.message))
- await page.goto(url+'/demo')
- await page.locator('#app[data-vue-ready="true"]').waitFor()
- const list=page.locator('[data-glass-accordion]').first()
- const one=list.getByRole('button',{name:'外观',exact:true})
- await one.press('Enter')
- const content=list.getByRole('region',{name:'外观',exact:true})
- await content.waitFor()
- assert.equal(await page.evaluate(()=>document.activeElement?.hasAttribute('data-glass-accordion-panel')),true)
- const last=list.getByRole('button',{name:'访问权限',exact:true})
- for(const nav of ['Home','ArrowDown']){
-  await last.press(nav)
-  assert.equal(await page.evaluate(()=>document.activeElement?.textContent?.trim()),'通知')
- }
- const next=list.getByRole('button',{name:'Next',exact:true})
- await next.click()
- await list.getByRole('region',{name:'通知',exact:true}).waitFor()
- assert.equal(await page.evaluate(()=>document.activeElement?.getAttribute('aria-label')),'Next')
- await next.press('Escape')
- await list.getByRole('region',{name:'通知',exact:true}).waitFor({state:'hidden'})
- assert.equal(await page.evaluate(()=>document.activeElement?.textContent?.trim()),'通知')
  await page.goto(url+'/docs/accordion')
  await page.locator('#app[data-vue-ready="true"]').waitFor()
  const tile=page.locator('[data-glass-accordion][data-variant=tiles]').first()
@@ -99,5 +79,5 @@ try{
  assert.equal(await animated.evaluate(()=>window.tileRoute.late),0)
  assert.deepEqual(errors,[])
  console.log('PASS: accordion route exit during a tile transition')
- console.log('PASS: accordion morph dimensions, tiles, keyboard navigation, persistent step focus, Escape and focus return, reduced motion')
+ console.log('PASS: accordion morph dimensions, tiles, keyboard navigation, Escape and focus return, reduced motion')
 }finally{await browser?.close();server.kill()}

@@ -7,9 +7,6 @@ import SiteHeader from './site/SiteHeader.vue'
 const route=useRoute()
 const locale=computed(()=>route.params.locale==='tr'?'tr':'en')
 const home=computed(()=>route.name==='home')
-watch(()=>route.name, name=>{
- if(typeof document!=='undefined')document.title=name==='demo'?'Vitril · 交互演示':'Vitril'
-},{immediate:true})
 const path=(p='')=>(locale.value==='tr'?'/tr':'')+(p||'/')
 watch(locale, lang=>{if(typeof document!=='undefined')document.documentElement.lang=lang},{immediate:true})
 </script>

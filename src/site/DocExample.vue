@@ -6,7 +6,7 @@ import {
  GlassCard, GlassCarousel, GlassCounter, GlassDateReel, GlassDialog, GlassInput, GlassMenu, GlassPopover, GlassSearch, GlassSelect,
  GlassSlideToConfirm, GlassTabs, GlassToaster, Checkbox, RangeSlider, Switch, createToaster, sweepFrom, sweepPage,
 } from '../components/liquid-glass'
-import DialogVariantDemo from './DialogVariantDemo.vue'
+import DialogVariantExample from './DialogVariantExample.vue'
 import type { GlassMenuEntry } from '../components/liquid-glass/GlassMenu.vue'
 const props=defineProps<{slug:string;example:string}>()
 const view=shallowRef('week'),saved=shallowRef(false),volume=shallowRef(50),enabled=shallowRef(false),checked=shallowRef(true)
@@ -162,7 +162,7 @@ function doTurn(){
   </div>
   <GlassButton v-else-if="slug==='button'" :material="variant('tinted')?'tinted':'clear'" :class="[variant('tinted')&&'bg-sky-700 text-white',variant('corner')&&'rounded-xl']"
     :pull="!variant('scrim')" :as-child="variant('link')" :action="async()=>{if(!variant('link')){await wait();saved=!saved}}">
-    <RouterLink v-if="variant('link')" to="/demo">Open demo</RouterLink><template v-else>{{saved?'Saved':'Save'}}</template>
+    <RouterLink v-if="variant('link')" to="/docs">Open docs</RouterLink><template v-else>{{saved?'Saved':'Save'}}</template>
   </GlassButton>
   <GlassActionButton v-else-if="slug==='action-button'" label="Publish" pending-label="Publishing…" success-label="Published" :on-action="wait" :reset-after="variant('reset')?1800:0"/>
   <div v-else-if="example==='glass-tabs-basic'" class="@container flex w-full flex-col items-center gap-8">
@@ -273,7 +273,7 @@ function doTurn(){
     </form>
    </GlassDialog>
   </div>
-  <DialogVariantDemo v-else-if="slug==='dialog'" :example="example" />
+  <DialogVariantExample v-else-if="slug==='dialog'" :example="example" />
   <GlassInput v-else-if="slug==='input'" v-model="input" aria-label="Website" placeholder="your-site"><template #start>https://</template><template #end>.com</template></GlassInput>
   <GlassSearch v-else-if="slug==='search'" label="Search" placeholder="People or places" :layers="[{value:'people',label:'People',items:[{value:'ada',label:'Ada Lovelace'}]},{value:'places',label:'Places',items:[{value:'tokyo',label:'Tokyo'}]}]" :on-action="x=>{label=x.label}"/>
   <div v-else-if="slug==='accordion'&&!variant('tiles')" class="relative isolate flex min-h-[34rem] w-full max-w-xl items-center justify-center gap-4 min-[28rem]:px-4 sm:gap-6">
@@ -303,7 +303,6 @@ function doTurn(){
   <Checkbox v-else-if="slug==='checkbox'" v-model="checked" :shape="variant('colors')?'circle':'rounded'" :color="variant('colors')?'#e16370':undefined"/>
   <div v-else-if="slug==='sweep'" ref="button"><GlassButton @click="doTurn">Turn page</GlassButton></div>
   <GlassCarousel v-else-if="slug==='carousel'" :slides="[{id:'1',title:'One'},{id:'2',title:'Two'},{id:'3',title:'Three'}]"/>
-  <RouterLink v-else to="/demo" class="underline">Open the live Vue demo</RouterLink>
   <span v-if="label" role="status" class="mt-4 text-ui text-muted-foreground">{{label}}</span>
  </section>
 </template>

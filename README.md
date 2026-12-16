@@ -66,7 +66,7 @@ import { GlassButton } from '@/components/liquid-glass'
 
 ```sh
 npm ci
-npm run dev -- --open /demo  # 用 Vite 打开交互示例，按 Ctrl+C 停止
+npm run dev -- --open /docs  # 用 Vite 打开组件文档，按 Ctrl+C 停止
 npm run build                # 预渲染英文和土耳其文页面，生成组件源、Markdown 和 llms.txt
 npm run preview -- --host 127.0.0.1 --port 4173 --strictPort
 ```

@@ -34,24 +34,6 @@ try{
     await run(check)
    }
   }
-  await visit('/demo',async check=>{
-   const list=page.locator('[data-glass-accordion]').first()
-   const title=list.getByRole('button',{name:'外观',exact:true})
-   await list.getByRole('button',{name:'访问权限',exact:true}).press('Home')
-   await check(title,'pill title',true)
-   await page.keyboard.press('Enter')
-   await check(list.locator('[data-open] [data-glass-accordion-panel]'),'pill card',true)
-   await page.keyboard.press('Escape')
-   const search=page.getByRole('combobox',{name:'联想搜索',exact:true})
-   await search.fill(' ')
-   const chips=page.locator('[data-glass-pick]')
-   await chips.first().waitFor()
-   for(let i=0;i<3;i++){
-    await page.keyboard.press('Tab')
-    await check(chips.nth(i),'search category '+i,true)
-   }
-   await page.keyboard.press('Tab')
-  })
   await visit('/docs/accordion',async check=>{
    const tiles=page.locator('[data-glass-accordion][data-variant=tiles]').first()
    await tiles.getByRole('button',{name:'Appearance'}).press('End')
@@ -71,5 +53,5 @@ try{
  }
  assert.deepEqual(errors,[])
  assert.deepEqual(failures,[])
- console.log('PASS: 56 keyboard outlines: Demo pills, open card, search categories, docs tiles and rename field at 320/1280, light/dark and forced colors')
+ console.log('PASS: keyboard outlines: docs tiles and rename field at 320/1280, light/dark and forced colors')
 }finally{await browser?.close();await server.close()}

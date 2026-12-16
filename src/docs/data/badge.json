@@ -77,7 +77,7 @@
       }
     },
     {
-      "type": "demo",
+      "type": "example",
       "id": "glass-badge-colors",
       "title": {
         "en": "Your colours",
@@ -92,7 +92,7 @@
       }
     },
     {
-      "type": "demo",
+      "type": "example",
       "id": "glass-badge-palette",
       "title": {
         "en": "A palette",
@@ -107,7 +107,7 @@
       }
     },
     {
-      "type": "demo",
+      "type": "example",
       "id": "glass-badge-product",
       "title": {
         "en": "On a product, for a sale",
@@ -122,7 +122,7 @@
       }
     },
     {
-      "type": "demo",
+      "type": "example",
       "id": "glass-badge-dock",
       "title": {
         "en": "On a dock item",
@@ -137,7 +137,7 @@
       }
     },
     {
-      "type": "demo",
+      "type": "example",
       "id": "glass-badge-tint",
       "title": {
         "en": "Clearer glass over colour",
@@ -152,7 +152,7 @@
       }
     },
     {
-      "type": "demo",
+      "type": "example",
       "id": "glass-badge-inline",
       "title": {
         "en": "Inline, next to a label",

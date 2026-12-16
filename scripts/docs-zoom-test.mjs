@@ -68,7 +68,6 @@ try {
    await drawer.waitFor()
    assert(await drawer.evaluate(el=>el.scrollWidth<=el.clientWidth+1))
    const links=drawer.getByRole('link')
-   assert.equal(await links.filter({hasText:/^Demo$/}).count(),1)
    for(const link of await links.all()){
     await page.keyboard.press('Tab')
     await checkFocused(link)

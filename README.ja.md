@@ -66,7 +66,7 @@ Vitril のリポジトリ直下で Node.js 24 を使用します。
 
 ```sh
 npm ci
-npm run dev -- --open /demo  # Vite でデモを開く。Ctrl+C で停止
+npm run dev -- --open /docs  # Vite でドキュメントを開く。Ctrl+C で停止
 npm run build                # 英語とトルコ語のページを事前描画し、レジストリ、Markdown、llms.txt を生成
 npm run preview -- --host 127.0.0.1 --port 4173 --strictPort
 ```

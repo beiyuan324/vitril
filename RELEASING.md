@@ -8,13 +8,13 @@
 
 - [ ] 从工作分支向 `main` 提 PR。按 [PR 模板](.github/pull_request_template.md)记录分支最新提交和 CI 实际检出的验收 SHA（可能是 GitHub 的临时合并提交）。审查代码、依赖、工作流和包内容。验收 SHA 变化后重新检查。
 - [ ] 在 GitHub 核对 `CI`（`.github/workflows/ci.yml`）的 `Build and test` 已通过。跳过、取消或只在本地通过均不算。
-- [ ] 维护者在同一验收 SHA 上按改动范围试用生产版 `/demo`，检查键盘、触控、弹层和窄屏。涉及包时，再用打出的 `.tgz` 在独立项目中验证导入和样式。在 PR 中记录验收人、SHA、结果和未测项，确认后再合并。
+- [ ] 维护者在同一验收 SHA 上按改动范围试用生产版组件文档 `/docs`，检查键盘、触控、弹层和窄屏。涉及包时，再用打出的 `.tgz` 在独立项目中验证导入和样式。在 PR 中记录验收人、SHA、结果和未测项，确认后再合并。
 
 当前私有仓库的 GitHub 套餐不支持分支保护，以上是人工清单，不是平台拦截。限制仓库写权限，尤其是工作流修改权限。将来如具备[分支保护](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches)条件，要求 PR 评审和 `Build and test`，禁止强推和绕过。无需公开仓库。
 
 ## 准备正式版本
 
-1. **先完成来源审查。** 旧版 `GlassCounter` 使用过 [Transitions.dev 代码](https://github.com/Jakubantalik/transitions.dev/blob/main/LICENSE)，现已改为单段本地化文本与 Web Animations 位移。复核新实现及来源，检查 npm 包、源码注册表、文档与离线 Demo 均未带入旧版逻辑。将依据记录在 `packages/vue/credits.txt`，经评审后才能把 `Counter redistribution review: pending` 改为 `Counter redistribution review: approved`。替换实现或修改标记本身不构成授权。
+1. **先完成来源审查。** 旧版 `GlassCounter` 使用过 [Transitions.dev 代码](https://github.com/Jakubantalik/transitions.dev/blob/main/LICENSE)，现已改为单段本地化文本与 Web Animations 位移。复核新实现及来源，检查 npm 包、源码注册表与文档 均未带入旧版逻辑。将依据记录在 `packages/vue/credits.txt`，经评审后才能把 `Counter redistribution review: pending` 改为 `Counter redistribution review: approved`。替换实现或修改标记本身不构成授权。
 2. 在发布 PR 中以 `packages/vue/package.json` 为唯一版本来源。选未用过的稳定版本 `X.Y.Z`（升级时应高于当前 `latest`），核对下表，同步更新包描述、`packages/vue/README.md` 和第三方声明，删除开发版专用说明。根目录始终保留 `private: true`。
 3. 用 Node.js 24 在干净的 Linux 环境中复现检查。下面的 `v1.2.3` 仅作示例，不会创建标签。开发包应被最后一项拒绝。
 

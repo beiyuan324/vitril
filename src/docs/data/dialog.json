@@ -114,7 +114,7 @@
       ]
     },
     {
-      "type": "demo",
+      "type": "example",
       "id": "glass-dialog-stack",
       "title": {
         "en": "Three answers, stacked",
@@ -174,7 +174,7 @@
       }
     },
     {
-      "type": "demo",
+      "type": "example",
       "id": "glass-dialog-alert",
       "title": {
         "en": "Empty the trash?",
@@ -208,7 +208,7 @@
       }
     },
     {
-      "type": "demo",
+      "type": "example",
       "id": "glass-dialog-inline",
       "title": {
         "en": "An album in its own frame",

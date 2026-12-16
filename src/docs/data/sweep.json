@@ -96,7 +96,7 @@
       }
     },
     {
-      "type": "demo",
+      "type": "example",
       "id": "glass-sweep-options",
       "title": {
         "en": "Choose a side and four colours, then play it",

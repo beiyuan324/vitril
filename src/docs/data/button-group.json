@@ -131,7 +131,7 @@
       }
     },
     {
-      "type": "demo",
+      "type": "example",
       "id": "glass-button-group-split",
       "title": {
         "en": "Tinted, split, text and sizes",
@@ -146,7 +146,7 @@
       }
     },
     {
-      "type": "demo",
+      "type": "example",
       "id": "glass-button-group-vertical",
       "title": {
         "en": "Vertical",

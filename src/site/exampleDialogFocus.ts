@@ -28,14 +28,7 @@ export const exampleDialogFocus={
   target.removeEventListener('animationend',settled)
   requestAnimationFrame(()=>{
    const trigger=document.activeElement
-   if(trigger?.matches('button:is([aria-haspopup=dialog],[data-dialog-demo-trigger])'))show(trigger)
+   if(trigger?.matches('button:is([aria-haspopup=dialog],[data-dialog-example-trigger])'))show(trigger)
   })
  }
-}
-
-// Both actions share the slot's scrollport. Listen there so reverse Tab can
-// also reveal the close button supplied by the popover itself.
-export const vExamplePopoverFocus={
- mounted(node:HTMLElement){node.closest<HTMLElement>('[data-glass-list]')?.addEventListener('focusin',move)},
- beforeUnmount(node:HTMLElement){node.closest<HTMLElement>('[data-glass-list]')?.removeEventListener('focusin',move)}
 }

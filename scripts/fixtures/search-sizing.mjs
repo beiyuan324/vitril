@@ -4,7 +4,7 @@ import {setGlassRendering} from '../../src/components/liquid-glass/render-budget
 import '../../src/styles.css'
 
 // Isolate input width, font metrics and the optional WebGL surface from
-// the rest of the demo. Only public props and the pre-mount profile are used.
+// the rest of the site. Only public props and the pre-mount profile are used.
 const placeholder=shallowRef('Find')
 const profile=shallowRef('performance')
 const layers=[

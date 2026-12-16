@@ -4,7 +4,7 @@ import {readFileSync,readdirSync,existsSync} from 'node:fs'
 const docs=JSON.parse(readFileSync('src/docs/data/navigation.json','utf8'))
 // A cold docs visit should not wait for the app entry to discover the
 // route import. Do not preload the heavier live examples or the docs
-// route on other pages (including the fallback for /demo).
+// route on other pages.
 const docsChunks=readdirSync('dist/assets').filter(name=>/^Docs-.+\.js$/.test(name))
 assert.equal(docsChunks.length,1,'Expected a separately loaded docs route')
 const docsHint=`<link rel="modulepreload" crossorigin href="/assets/${docsChunks[0]}">`

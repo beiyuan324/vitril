@@ -66,7 +66,7 @@ Use Node.js 24 in the Vitril repository root:
 
 ```sh
 npm ci
-npm run dev -- --open /demo  # Open the demo in Vite. Stop with Ctrl+C.
+npm run dev -- --open /docs  # Open the docs in Vite. Stop with Ctrl+C.
 npm run build                # Prerender English and Turkish pages and generate the registry, Markdown and llms.txt.
 npm run preview -- --host 127.0.0.1 --port 4173 --strictPort
 ```

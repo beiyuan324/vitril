@@ -10,7 +10,7 @@ let browser
 try{
  browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH??await packaged.executablePath(),args:[...packaged.args,'--disable-webgl']})
  const errors=[]
- for(const [width,size,colorScheme,path]of [[320,16,'light','/docs/date-reel'],[320,32,'dark','/tr/docs/date-reel'],[320,32,'light','/demo'],[1280,16,'dark','/demo']]){
+ for(const [width,size,colorScheme,path]of [[320,16,'light','/docs/date-reel'],[320,32,'dark','/tr/docs/date-reel']]){
   const id=[path,width,size,colorScheme].join(' ')
   const page=await browser.newPage({viewport:{width,height:812},colorScheme,reducedMotion:'reduce'})
   page.setDefaultTimeout(5000)
@@ -58,21 +58,6 @@ try{
     await check(i)
    }
    assert.equal(await page.evaluate(()=>scrollY),y,id+' moved the outer page')
-  }
-  if(width===320&&size===32&&path==='/demo'){
-   // Mouse focus on a partially exposed wheel must not shift it during a drag.
-   const point=await wheels[1].evaluate(el=>{
-    const g=el.closest('[role=group]')
-    g.scrollLeft+=el.getBoundingClientRect().left-g.getBoundingClientRect().right+28
-    const r=el.getBoundingClientRect()
-    return {x:r.left+12,y:r.top+r.height/2,left:g.scrollLeft}
-   })
-   await page.mouse.move(point.x,point.y)
-   await page.mouse.down()
-   await wheels[1].and(page.locator(':focus')).waitFor()
-   await page.mouse.move(point.x,point.y-34,{steps:5})
-   await page.mouse.up()
-   assert.equal(await group.evaluate(el=>el.scrollLeft),point.left,'pointer drag scrolled sideways')
   }
   await page.close()
  }

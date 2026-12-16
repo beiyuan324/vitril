@@ -86,7 +86,7 @@
       }
     },
     {
-      "type": "demo",
+      "type": "example",
       "id": "glass-dropdown-menu-stretch",
       "title": {
         "en": "A list that stretches out of its button",
@@ -113,7 +113,7 @@
       "code": "<GlassDropdownMenu over=\"center\">\n  <GlassButtonGroup>\n    <GlassDropdownMenuTrigger asChild>\n      <GlassButtonGroupItem aria-label=\"More\" className=\"px-0\"><Ellipsis /></GlassButtonGroupItem>\n    </GlassDropdownMenuTrigger>\n  </GlassButtonGroup>\n  <GlassDropdownMenuContent>\n    <GlassDropdownMenuItem>Mark as read</GlassDropdownMenuItem>\n    <GlassDropdownMenuItem destructive>Delete</GlassDropdownMenuItem>\n  </GlassDropdownMenuContent>\n</GlassDropdownMenu>"
     },
     {
-      "type": "demo",
+      "type": "example",
       "id": "glass-dropdown-menu-group",
       "title": {
         "en": "The three dots of a toolbar",

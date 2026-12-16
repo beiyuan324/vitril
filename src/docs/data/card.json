@@ -78,7 +78,7 @@
       }
     },
     {
-      "type": "demo",
+      "type": "example",
       "id": "glass-card-widgets",
       "title": {
         "en": "Widgets over a wallpaper",

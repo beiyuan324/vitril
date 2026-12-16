@@ -1,4 +1,3 @@
-// Optional optical-only consumer. Intentionally separate from the CSS /demo.
 import assert from 'node:assert/strict'
 import { checkComponentPage } from './component-test-page.mjs'
 
