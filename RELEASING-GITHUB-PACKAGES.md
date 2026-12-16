@@ -16,10 +16,11 @@
 
 ## 先预演，再逐版审批
 
-1. 合并前检查 PR、代码和 CI，合并后确认 main CI 成功。在 Actions → Private GitHub Packages → Run workflow 选 main，保留默认 `validate`，填入完整 main SHA 与未占用的稳定 X.Y.Z。留空 sha256，不勾选 private_review。预演只读仓库，在私有运行记录保留试装过的候选 3 天，无包写权限。
+1. 合并前检查 PR、代码和 CI，合并后确认 main CI 成功。在 Actions → Private GitHub Packages → Run workflow 选 main，保留默认 `validate`，填入完整 main SHA 与未占用的稳定 X.Y.Z。留空 sha256，保留 package_state 为 `not-checked`，不勾选 private_review。预演只读仓库，在私有运行记录保留试装过的候选 3 天，无包写权限。
 2. 核对摘要中的提交、版本和 SHA-256，下载同次运行的 artifact，解压后计算 **.tgz 本身**的 SHA-256。检查清单、许可证、NOTICE、包内 README 及组件构建结果。复核候选包、源码注册表及文档这三个现行发布面的 Counter 实现；有变动则重新审查。核对作用域试装、样式、SSR 及混合弹层测试结果。在 PR 留下验收人、证据、摘要、未测项和**仅限私有分发**的明确决定。
-3. 使用维护者身份在 GitHub 的个人 Packages 页面检查同名包。首次发布应确认尚不存在；已有包须明确显示 Private、关联该私有仓库并限制在已授权受众内。已有公开包、来源不明、不可见或版本占用时停止。匿名 404 不代表已核实私有权限。
-4. 审批通过后才临时设仓库变量 `VITRIL_GITHUB_PACKAGES_RELEASE_ENABLED=true`。选择 `publish`，填同一 main SHA、版本及预演 SHA-256，确认私有审查。若提交变化、测试失败或重建摘要不同，重新预演和审批，不得改填未审查的摘要。发布作业不检出源码，只提交已核验的包。完成或出错后关闭开关。
-5. 核对 GitHub Packages 页面明确显示 Private、正确关联仓库和版本。以获授权身份从空缓存下载该版本，比对 SHA-256。工作流亦会回读逐字节比较；用户包 API 可能无法确认私有包，不能把 404 当作成功。**提交后即使工作流报错，也先核对是否已入库，不可直接重发**。将验证结果与运行链接记入 PR，未确认可见性和摘要前不要宣告成功。
+3. 以仓库所有者 `beiyuan324` 登录 GitHub，在个人 Packages 页面核对准确的包名和版本。确认尚无同名包时选 `first-private`；GitHub 首次创建 npm 包的默认可见性为 Private。已有包时必须在页面上确认是 Private、关联此私有仓库、没有未授权的访问对象且版本未占用，才选 `existing-private`。公开包、权限不明、查不到可靠状态或版本已占用时停止。这个选项记录所有者的核对结果，不能用 API 空列表代替。
+4. 由所有者先在同一个工作流选 `preflight`，填入同一 main SHA、版本和已核对的 package_state。此作业仅有 `packages: read`，不会写入、不需要打开发布开关；认证或可见性检查失败时不要启用发布。
+5. 审批通过后才临时设仓库变量 `VITRIL_GITHUB_PACKAGES_RELEASE_ENABLED=true`。所有者选择 `publish`，填同一 main SHA、版本及预演 SHA-256，填上述 package_state 并确认私有审查。发布作业不检出源码；用仓库的短期令牌读取包清单的所有分页，API 错误一律停止，既有包必须由 API 正面证实 Private 和关联仓库。若提交变化、测试失败或摘要不同，重新预演和审批。完成或出错后关闭开关。
+6. 核对 GitHub Packages 页面明确显示 Private、正确关联仓库和版本。以获授权身份从空缓存下载该版本，比对 SHA-256。工作流亦会回读逐字节比较，并核对认证 API 返回的私有可见性及仓库关联；无响应、空列表和状态不明均不等于验证通过。**提交后即使工作流报错，也先核对是否已入库，不可直接重发**。将核验结果与运行链接记入 PR。
 
-参考：[GitHub Packages 的 npm 注册表](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-npm-registry)、[GitHub Actions 包发布权限](https://docs.github.com/en/actions/tutorials/publish-packages/publish-nodejs-packages)、[用户包元数据接口](https://docs.github.com/en/rest/packages/packages#get-a-package-for-a-user)。
+参考：[GitHub Packages npm 权限与首次私有可见性](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-npm-registry#publishing-a-package)、[GitHub Actions 包发布权限](https://docs.github.com/en/actions/tutorials/publish-packages/publish-nodejs-packages)、[认证用户命名空间包列表](https://docs.github.com/en/rest/packages/packages#list-packages-for-a-user)、[GraphQL 包的仓库字段](https://docs.github.com/en/graphql/reference/packages#package)。
