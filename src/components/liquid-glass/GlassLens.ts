@@ -633,6 +633,8 @@ export const GlassLens = defineComponent({
     return () => {
       engine.remove(view)
       ctx.clearRect(0, 0, canvas.width, canvas.height)
+      canvas.style.width = '0px'
+      canvas.style.height = '0px'
       io.disconnect()
       ro.disconnect()
       mo.disconnect()
@@ -652,8 +654,10 @@ export const GlassLens = defineComponent({
     }
 
     }
+    // A static style string sets the initial box without Vue reapplying zero
+    // dimensions on selection changes. The attached engine owns the live box.
     return () => [h(GlassStyles), h('canvas', { ref: canvasRef, 'aria-hidden': 'true',
-      style: { position: 'absolute', zIndex: 30, maxWidth: 'none', pointerEvents: 'none', width: 0, height: 0 } })]
+      style: 'position:absolute;z-index:30;max-width:none;pointer-events:none;width:0;height:0' })]
   },
 })
 export default GlassLens
