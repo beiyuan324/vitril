@@ -4,11 +4,11 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: Validate first; publish only the reviewed candidate
+        description: Validate an archive or check the package namespace before publishing
         required: true
         type: choice
         default: validate
-        options: [validate, publish]
+        options: [validate, preflight, publish]
       revision:
         description: Reviewed main commit (40 lowercase hex)
         required: true
@@ -21,6 +21,12 @@ on:
         description: Publish only — scoped tarball SHA-256 from validate for this revision and version
         required: false
         type: string
+      package_state:
+        description: Preflight/publish — owner's signed-in Packages check for this package
+        required: false
+        type: choice
+        default: not-checked
+        options: [not-checked, first-private, existing-private]
       private_review:
         description: Publish only — I checked package visibility and approve Counter and these bytes for private GitHub Packages only
         required: false
@@ -35,7 +41,7 @@ concurrency:
 jobs:
   verify:
     if: >-
-      github.repository == 'beiyuan324/vitril' && github.repository_id == '1495830634' &&
+      inputs.mode != 'preflight' && github.repository == 'beiyuan324/vitril' && github.repository_id == '1495830634' &&
       github.event.repository.private && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 35
@@ -49,6 +55,7 @@ jobs:
         env:
           MODE: ${{ inputs.mode }}
           REVIEWED: ${{ inputs.private_review }}
+          PACKAGE_STATE: ${{ inputs.package_state }}
           ENABLED: ${{ vars.VITRIL_GITHUB_PACKAGES_RELEASE_ENABLED }}
           REVISION: ${{ inputs.revision }}
           VERSION: ${{ inputs.version }}
@@ -57,8 +64,11 @@ jobs:
           set -euo pipefail
           [[ "$GITHUB_REF" == refs/heads/main && "$GITHUB_SHA" == "$REVISION" ]]
           case "$MODE" in
-            validate) [[ -z "$SHA256" && "$REVIEWED" != true ]] ;;
-            publish) [[ "$ENABLED" == true && "$REVIEWED" == true && "$SHA256" =~ ^[0-9a-f]{64}$ ]] ;;
+            validate) [[ -z "$SHA256" && "$REVIEWED" != true && "$PACKAGE_STATE" == not-checked ]] ;;
+            publish)
+              [[ "$ENABLED" == true && "$REVIEWED" == true && "$SHA256" =~ ^[0-9a-f]{64}$ ]]
+              [[ "$GITHUB_ACTOR" == beiyuan324 && "$GITHUB_TRIGGERING_ACTOR" == beiyuan324 ]]
+              [[ "$PACKAGE_STATE" == first-private || "$PACKAGE_STATE" == existing-private ]] ;;
             *) exit 1 ;;
           esac
           [[ "$VERSION" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ && "$VERSION" != 0.0.0 ]]
@@ -102,6 +112,91 @@ jobs:
           if-no-files-found: error
           compression-level: 0
           retention-days: 3
+
+  namespace_preflight:
+    name: Check GitHub package namespace without publishing
+    if: >-
+      inputs.mode == 'preflight' && github.repository == 'beiyuan324/vitril' &&
+      github.repository_id == '1495830634' && github.event.repository.private &&
+      github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - name: Check the owner's observation using read-only credentials
+        shell: bash
+        env:
+          MODE: preflight
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REVISION: ${{ inputs.revision }}
+          PACKAGE_STATE: ${{ inputs.package_state }}
+        run: &private_registry_check |
+          set -euo pipefail
+          [[ "$GITHUB_ACTOR" == beiyuan324 && "$GITHUB_TRIGGERING_ACTOR" == beiyuan324 ]]
+          [[ "$GITHUB_REPOSITORY" == beiyuan324/vitril && "$GITHUB_REF" == refs/heads/main && "$GITHUB_SHA" == "$REVISION" ]]
+          : "${GH_TOKEN:?GitHub token unavailable}"
+          gh api repos/beiyuan324/vitril | jq -e '.private == true and .id == 1495830634'
+          # A successful authenticated inventory sees only what this
+          # installation can access; an empty list is not owner evidence.
+          same_name_packages() {
+            gh api --method GET users/beiyuan324/packages -f package_type=npm -F per_page=100 \
+              --paginate --slurp | jq -ce '
+                if type != "array" or length == 0 or any(.[]; type != "array")
+                  then error("Invalid GitHub Packages inventory") else add end
+                | if any(.[]; type != "object" or (.name | type) != "string" or .package_type != "npm")
+                  then error("Invalid package record") else . end
+                | map(select((.name | ascii_downcase) as $name
+                  | $name == "vitril" or $name == "@beiyuan324/vitril"))'
+          }
+          require_linked_private() {
+            jq -e 'length == 1 and (.[0] |
+              .visibility == "private" and .owner.login == "beiyuan324")' <<< "$1" >/dev/null || return 1
+            if jq -e '.[0].repository != null' <<< "$1" >/dev/null; then
+              jq -e '.[0].repository.id == 1495830634' <<< "$1" >/dev/null
+            else
+              local node
+              node="$(jq -er '.[0].node_id | select(type == "string" and length > 0)' <<< "$1")" || return 1
+              gh api graphql -f packageId="$node" -f query='query($packageId: ID!) {
+                node(id: $packageId) { ... on Package { id repository { databaseId nameWithOwner isPrivate } } }
+              }' | jq -e --arg id "$node" '
+                (has("errors") | not) and .data.node.id == $id
+                and .data.node.repository.databaseId == 1495830634
+                and .data.node.repository.nameWithOwner == "beiyuan324/vitril"
+                and .data.node.repository.isPrivate == true' >/dev/null
+            fi
+          }
+          before="$(same_name_packages)"
+          case "$PACKAGE_STATE" in
+            first-private)
+              # The owner checked their signed-in inventory; GitHub creates
+              # new npm packages as private. Never change existing visibility.
+              jq -e 'length == 0' <<< "$before" >/dev/null
+              ;;
+            existing-private) require_linked_private "$before" ;;
+            *) exit 1 ;;
+          esac
+          [[ "$(gh api repos/beiyuan324/vitril/commits/main --jq .sha)" == "$GITHUB_SHA" ]]
+          if [[ "$MODE" == preflight && "$GITHUB_JOB" == namespace_preflight ]]; then
+            echo "Authenticated package preflight passed for state: $PACKAGE_STATE. No package was uploaded."
+            exit 0
+          fi
+          [[ "$MODE" == publish && "$GITHUB_JOB" == publish ]]
+          registry=https://npm.pkg.github.com/
+          echo "::notice::Attempting one upload. If interrupted, check the registry before any retry."
+          npm publish "$GH_ARCHIVE" --ignore-scripts --access restricted --registry="$registry"
+          echo "::notice::Registry accepted this version. Do not republish if a readback check fails."
+          mkdir "$RUNNER_TEMP/readback"
+          cache="$(mktemp -d "$RUNNER_TEMP/registry-cache.XXXXXXXX")"
+          npm pack "@beiyuan324/vitril@$VERSION" --ignore-scripts --registry="$registry" \
+            --prefer-online --cache "$cache" --pack-destination "$RUNNER_TEMP/readback"
+          cmp "$GH_ARCHIVE" "$RUNNER_TEMP/readback/beiyuan324-vitril-$VERSION.tgz"
+          if ! after="$(same_name_packages)" || ! require_linked_private "$after"; then
+            echo "::error::Bytes matched. Confirm Private and the linked repository in the owner's Packages UI; do not republish."
+            exit 1
+          fi
+          echo "Private package, linked repository and exact registry bytes verified."
 
   publish:
     needs: verify
@@ -154,33 +249,10 @@ jobs:
       - name: Publish only to private GitHub Packages
         shell: bash
         env:
+          MODE: publish
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REVISION: ${{ inputs.revision }}
           VERSION: ${{ inputs.version }}
-        run: |
-          set -euo pipefail
-          export GH_TOKEN="$NODE_AUTH_TOKEN"
-          gh api repos/beiyuan324/vitril | jq -e '.private and .id == 1495830634'
-          # Probe the public user endpoint anonymously. Only 404 passes.
-          # A missing public entry cannot prove private ownership.
-          url=https://api.github.com/users/beiyuan324/packages/npm/vitril
-          reject_public() {
-            local code
-            code="$(curl -q -sS -o /dev/null -w '%{http_code}' "$url")"
-            [[ "$code" == 404 ]] || { echo "::error::Public package check: HTTP $code"; exit 1; }
-          }
-          reject_public
-          [[ "$(gh api repos/beiyuan324/vitril/commits/main --jq .sha)" == "$GITHUB_SHA" ]]
-          registry=https://npm.pkg.github.com/
-          echo "::notice::Attempting one upload. If interrupted, check the registry before any retry."
-          npm publish "$GH_ARCHIVE" --ignore-scripts --access restricted --registry="$registry"
-          echo "::notice::Registry accepted this version. Do not republish if a readback check fails."
-          reject_public
-          mkdir "$RUNNER_TEMP/readback"
-          cache="$(mktemp -d "$RUNNER_TEMP/registry-cache.XXXXXXXX")"
-          npm pack "@beiyuan324/vitril@$VERSION" --ignore-scripts --registry="$registry" \
-            --prefer-online --cache "$cache" --pack-destination "$RUNNER_TEMP/readback"
-          cmp "$GH_ARCHIVE" "$RUNNER_TEMP/readback/beiyuan324-vitril-$VERSION.tgz"
-          if ! gh api users/beiyuan324/packages/npm/vitril | jq -e '.visibility == "private" and .repository.id == 1495830634'; then
-            echo "::error::Bytes matched. Confirm private visibility and repository in GitHub Packages UI; do not republish."
-            exit 1
-          fi
+          PACKAGE_STATE: ${{ inputs.package_state }}
+        run: *private_registry_check
