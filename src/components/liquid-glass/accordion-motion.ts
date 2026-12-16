@@ -189,6 +189,44 @@ function walk(side: Tween, dt: number) {
   return true
 }
 
+/** Only measure natural sizes while their opening animations own the box. */
+function openingSizes(retarget: (host: HTMLElement, source: HTMLElement) => void) {
+  const targets = new Map<HTMLElement, HTMLElement>()
+  let observer: ResizeObserver | undefined
+  return {
+    watch(host: HTMLElement, source?: HTMLElement | null) {
+      if (!source || targets.has(source) || typeof ResizeObserver === 'undefined') return
+      observer ??= new ResizeObserver(entries => {
+        for (const entry of entries) {
+          const source = entry.target as HTMLElement
+          const owner = targets.get(source)
+          if (owner?.isConnected) retarget(owner, source)
+        }
+      })
+      targets.set(source, host)
+      observer.observe(source, { box: 'border-box' })
+    },
+    stop(host: HTMLElement) {
+      for (const [source, owner] of targets) {
+        if (host !== owner) continue
+        observer?.unobserve(source)
+        targets.delete(source)
+      }
+    },
+    prune(root: HTMLElement) {
+      for (const [source, owner] of targets) {
+        if (root.contains(owner) && owner.contains(source)) continue
+        observer?.unobserve(source)
+        targets.delete(source)
+      }
+    },
+    dispose() {
+      observer?.disconnect()
+      targets.clear()
+    },
+  }
+}
+
 /**
  * Drives the pills of one accordion: reads which are open from the DOM whenever that changes,
  * heads each pill that changed for its new size, and writes width and height every frame until
@@ -222,6 +260,7 @@ export function bindPills(root: HTMLElement, report: (entries: Entry[]) => void,
       const wide = walk(pill.width, dt)
       const tall = walk(pill.height, dt)
       pill.moving = wide || tall
+      if (!pill.moving) sizes.stop(host)
       write(host, pill)
       own.add(host)
       moving ||= pill.moving
@@ -230,8 +269,18 @@ export function bindPills(root: HTMLElement, report: (entries: Entry[]) => void,
     return moving
   })
 
+  const sizes = openingSizes((host, card) => {
+    const pill = pills.get(host)
+    if (!pill?.open || !pill.moving || reduced.matches) return
+    const time = quick() ? MORPH_QUICK : MORPH
+    const width = card.offsetWidth, height = card.offsetHeight
+    if (width !== pill.width.to) head(pill.width, pill.width.x, width, time)
+    if (height !== pill.height.to) head(pill.height, pill.height.x, height, time)
+  })
+
   /** Heads every pill that opened or closed for its new size. `still`: go there at once. */
   const aim = (still: boolean) => {
+    sizes.prune(root)
     const hosts = all(TILES)
     const entries = hosts.map((host) => ({ value: host.getAttribute('data-glass-accordion-item') ?? '', disabled: host.hasAttribute('data-disabled') })).filter((entry) => entry.value)
     const key = JSON.stringify(entries)
@@ -251,6 +300,7 @@ export function bindPills(root: HTMLElement, report: (entries: Entry[]) => void,
       }
       if (open === pill.open) continue
       pill.open = open
+      sizes.stop(host)
       // A pill that opens is lit softly as it grows (the engine's rule, above GLOW).
       if (open) lightGlass(host)
       // From what it showed to what it shows now: its label, or its content.
@@ -266,6 +316,7 @@ export function bindPills(root: HTMLElement, report: (entries: Entry[]) => void,
         const time = quick() ? MORPH_QUICK : MORPH
         head(pill.width, from.width, arriving.offsetWidth, time)
         head(pill.height, from.height, arriving.offsetHeight, time)
+        if (open) sizes.watch(host, arriving)
       }
       pill.moving = grows
       // Before the next paint: an opening pill starts from the size it has, not from its card's.
@@ -287,6 +338,7 @@ export function bindPills(root: HTMLElement, report: (entries: Entry[]) => void,
   observer.observe(root, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-open', 'data-disabled'] })
   return () => {
     observer.disconnect()
+    sizes.dispose()
     frames.stop()
   }
 }
@@ -375,8 +427,11 @@ export function bindTiles(root: HTMLElement, feel: () => { k: number; c: number 
       const height = step(tile.height, k, c, dt)
       const edges = [tile.marginTop, tile.marginBottom, tile.top, tile.bottom].map((s) => step(s, k, c, dt)).some(Boolean)
       // Open and at rest: the content keeps its own height from here (it may wrap, or grow).
-      const settles = !height && tile.height.to > 0 && !tile.settled
-      if (settles) tile.settled = true
+      const settles = !height && tile.open && !tile.settled
+      if (settles) {
+        tile.settled = true
+        sizes.stop(host)
+      }
       // A displaced neighbor still needs follow(), not a scan of its panel
       // and a rewrite of the same styles. Include the final settling frame.
       if (settles || springs.some((s, i) => s.x !== was[i])) {
@@ -389,8 +444,18 @@ export function bindTiles(root: HTMLElement, feel: () => { k: number; c: number 
     return moving
   })
 
+  const sizes = openingSizes((host, answer) => {
+    const tile = tiles.get(host)
+    if (!tile?.open || tile.settled || reduced.matches) return
+    const target = answer.offsetHeight
+    if (target === tile.height.to) return
+    tile.height.to = target
+    frames.run()
+  })
+
   /** Aims every tile at its rest for what is open now. `still`: go there at once. */
   const aim = (still: boolean) => {
+    sizes.prune(root)
     const hosts = hostsOf()
     const open = hosts.map((host) => host.hasAttribute('data-open'))
     const own = new Set<HTMLElement>()
@@ -433,6 +498,8 @@ export function bindTiles(root: HTMLElement, feel: () => { k: number; c: number 
       }
       const springs = [tile.height, tile.marginTop, tile.marginBottom, tile.top, tile.bottom]
       const jumps = still || reduced.matches
+      if (open[i] && !tile.settled && !jumps) sizes.watch(host, panel?.firstElementChild as HTMLElement | null)
+      else sizes.stop(host)
       if (jumps) {
         for (const s of springs) {
           s.x = s.to
@@ -458,6 +525,7 @@ export function bindTiles(root: HTMLElement, feel: () => { k: number; c: number 
   observer.observe(root, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-open'] })
   return () => {
     observer.disconnect()
+    sizes.dispose()
     frames.stop()
   }
 }
