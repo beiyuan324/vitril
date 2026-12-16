@@ -1,6 +1,6 @@
 # Vitril
 
-简体中文 · [English](README.en.md) · [日本語](README.ja.md) · **本地文档：** `/docs` · **AI：** `/llms.txt`
+简体中文 · [English](README.en.md) · [日本語](README.ja.md) · [在线体验](https://beiyuan324.github.io/vitril-showcase/) · **本地文档：** `/docs` · **AI：** `/llms.txt`
 
 Vitril 是一套 Vue 3 液态玻璃组件。切换标签时，高亮跟着选项移动；滑动确认时，手指提前松开，滑块就弹回原位。默认用 CSS 渲染玻璃质感，也可开启 WebGL 折射。MIT 许可。
 

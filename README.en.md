@@ -1,6 +1,6 @@
 # Vitril
 
-[简体中文](README.md) · English · [日本語](README.ja.md) · **Local docs:** `/docs` · **AI:** `/llms.txt`
+[简体中文](README.md) · English · [日本語](README.ja.md) · [Live showcase](https://beiyuan324.github.io/vitril-showcase/) · **Local docs:** `/docs` · **AI:** `/llms.txt`
 
 Vitril brings liquid glass to Vue 3. Switch tabs and the highlight follows your selection. Let go halfway through a slide to confirm and the thumb springs back. CSS draws the glass by default, with optional WebGL refraction. MIT licensed.
 

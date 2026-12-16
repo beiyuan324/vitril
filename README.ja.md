@@ -1,6 +1,6 @@
 # Vitril
 
-[简体中文](README.md) · [English](README.en.md) · 日本語 · **ローカルドキュメント：** `/docs` · **AI：** `/llms.txt`
+[简体中文](README.md) · [English](README.en.md) · 日本語 · [オンライン体験](https://beiyuan324.github.io/vitril-showcase/) · **ローカルドキュメント：** `/docs` · **AI：** `/llms.txt`
 
 Vitril は Vue 3 向けのリキッドガラスコンポーネント集です。タブを切り替えるとハイライトが選択先に移動し、確認用のスライダーから途中で指を離すとつまみが元に戻ります。標準では CSS でガラスの質感を表現し、必要に応じて WebGL による屈折効果を有効にできます。MIT ライセンスです。
 
