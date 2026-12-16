@@ -13,6 +13,11 @@ function onMotion(){reduced.value=!!motion?.matches}
 let observer:IntersectionObserver|undefined, ignoreUntil=0
 let pointer:{id:number;from:number;scroll:number;last:number;at:number;speed:number;didMove:boolean}|undefined
 function visibility(){pageVisible.value=!document.hidden}
+// Keyboard users must not lose a slide while reading or operating its
+// controls. Only the rotation button may restart after keyboard focus.
+function stopForKeyboard(e:FocusEvent){
+ if(playing.value&&e.target instanceof Element&&e.target.matches(':focus-visible'))playing.value=false
+}
 onMounted(()=>{
  visibility()
  if(typeof matchMedia==='function'){
@@ -227,7 +232,7 @@ watch([playing,held,seen,pageVisible,()=>props.interval,reduced,()=>props.slides
 onScopeDispose(()=>{stopTouch();clearTimeout(scrollTimer);observer?.disconnect();motion?.removeEventListener('change',onMotion);if(typeof document!=='undefined')document.removeEventListener('visibilitychange',visibility)})
 </script>
 <template>
- <section aria-roledescription="carousel" aria-label="Glass carousel" class="w-full" @pointerenter="held=true" @pointerleave="held=false">
+ <section aria-roledescription="carousel" aria-label="Glass carousel" class="w-full" @focusin="stopForKeyboard" @pointerenter="held=true" @pointerleave="held=false">
   <div ref="viewport" tabindex="0" :class="['relative flex snap-mandatory gap-4 overflow-auto rounded-3xl [scrollbar-width:none] focus-visible:ring-2 focus-visible:ring-[#3291ff]',vertical?'snap-y flex-col':'snap-x flex-row',dragging&&'!snap-none cursor-grabbing select-none']"
     :style="{height,paddingBlock:verticalPad,paddingInline:vertical?undefined:'calc((100% - '+slideSize+') / 2)'}" @scroll.passive="scroll" @scrollend.passive="settlePan" @touchstart.passive="touchStart" @wheel.passive="interrupt" @keydown="key" @pointerdown="startDrag" @pointermove="drag" @pointerup="release" @pointercancel="release" @lostpointercapture="release" @pointerleave="pointer && !dragging ? release($event) : undefined" @click.capture="blockFollowup">
     <article v-for="(item,i) in slides" :key="item.id" :aria-label="String(i+1)+' of '+slides.length" aria-roledescription="slide"
