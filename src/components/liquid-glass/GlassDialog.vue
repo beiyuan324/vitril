@@ -3,7 +3,7 @@ import { computed, shallowRef, watch } from 'vue'
 import {
  DialogRoot, DialogTrigger, DialogPortal, DialogOverlay, DialogContent, DialogTitle, DialogDescription, DialogClose,
  AlertDialogRoot, AlertDialogTrigger, AlertDialogPortal, AlertDialogOverlay, AlertDialogContent, AlertDialogTitle, AlertDialogDescription, AlertDialogCancel,
-} from 'reka-ui'
+} from './reka-bridge.js'
 import GlassCard from './GlassCard.vue'
 import GlassButton from './GlassButton.vue'
 import { SURFACE_CARD, popupTint } from './glass-popup'

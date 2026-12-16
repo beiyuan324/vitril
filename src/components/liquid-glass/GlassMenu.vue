@@ -4,7 +4,7 @@ import {
  DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuItemIndicator, DropdownMenuLabel,
  DropdownMenuPortal, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuRoot, DropdownMenuSeparator,
  DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger,
-} from 'reka-ui'
+} from './reka-bridge.js'
 import GlassCard from './GlassCard.vue'
 import { GlassPopupAnchor, GlassPopupContext, GlassPopupSurface, GlassPopupText, SURFACE_CARD, popupPlacement, popupTint, useGlassPopup, usePopupPresence, type GlassPopupFrom } from './glass-popup'
 import type { GlassTempo } from './engine'

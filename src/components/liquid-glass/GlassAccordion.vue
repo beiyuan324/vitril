@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, shallowRef, watch } from 'vue'
-import { AccordionContent, AccordionHeader, AccordionItem, AccordionRoot, AccordionTrigger } from 'reka-ui'
+import { AccordionContent, AccordionHeader, AccordionItem, AccordionRoot, AccordionTrigger } from './reka-bridge.js'
 import { GlassLayer, useGlassTempo, type GlassOptics } from './glass-layer'
 import GlassButton from './GlassButton.vue'
 import {

@@ -1,5 +1,5 @@
 import { cloneVNode, computed, defineComponent, inject, onBeforeUnmount, onMounted, onScopeDispose, onUnmounted, provide, shallowRef, useId, watch, type InjectionKey, type PropType, type Ref } from 'vue'
-import { ToolbarButton, ToolbarRoot, ToolbarSeparator } from 'reka-ui'
+import { ToolbarButton, ToolbarRoot, ToolbarSeparator } from './reka-bridge.js'
 import { GlassLayer, followGlass, type GlassMaterial } from './glass-layer'
 import { GlassSwap } from './GlassSwap'
 import GlassReveal from './GlassReveal.vue'

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onScopeDispose, onUpdated, shallowRef, useId, watch, type HTMLAttributes } from 'vue'
-import { SelectContent, SelectItem, SelectItemText, SelectPortal, SelectRoot, SelectTrigger, SelectValue, SelectViewport } from 'reka-ui'
+import { SelectContent, SelectItem, SelectItemText, SelectPortal, SelectRoot, SelectTrigger, SelectValue, SelectViewport } from './reka-bridge.js'
 import type { GlassTempo } from './engine'
 import { usePopupItemFocus } from './popup-item-focus'
 import { GlassPopupAnchor, GlassPopupSurface, useGlassPopup, usePopupPresence } from './glass-popup'

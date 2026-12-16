@@ -16,3 +16,7 @@ public/font-licenses.txt
 /packages/vue/LICENSE
 /packages/vue/NOTICE.txt
 /packages/*.tgz
+
+# Deterministic output of scripts/reka-bridge.mjs (source and digest are tracked).
+/src/components/liquid-glass/reka-bridge.js
+/scripts/reka-bridge-notices.txt
