@@ -94,6 +94,18 @@ await checkComponentPage('scripts/fixtures/tabs-overflow.mjs',async page=>{
    assert.deepEqual([verticalWheel.left,verticalWheel.value,verticalWheel.events],[0,'0',[]],'vertical wheel stays native to the outer column')
    await nativeScroll(0,before.outer[3])
    const start=curr.x+curr.width*(mode==='rtl'?.14:.86),finish=curr.x+curr.width*(mode==='rtl'?.86:.14)
+  if(mode==='latin')await page.evaluate(()=>{
+   const strip=document.getElementById('tabs')
+   let released=false
+   window.ltrTouchSettled=false
+   strip.addEventListener('touchend',event=>{released=event.isTrusted},{passive:true,once:true})
+   function onScrollEnd(event){
+    if(!released||!event.isTrusted||event.target!==strip)return
+    window.ltrTouchSettled=true
+    strip.removeEventListener('scrollend',onScrollEnd)
+   }
+   strip.addEventListener('scrollend',onScrollEnd)
+  })
    await moveTouch(start,finish,sy)
    try{await page.waitForFunction(()=>Math.abs(document.getElementById('tabs').scrollLeft)>35,{},{timeout:1000})}catch{}
    const pan=await measure()
@@ -101,6 +113,9 @@ await checkComponentPage('scripts/fixtures/tabs-overflow.mjs',async page=>{
     failures.push({mode,input:'native touch pan',before,pan})
    }
    console.log(mode+' native input',{wheel:wheel.left,pan:pan.left,outerUnchanged:JSON.stringify(pan.outer)===JSON.stringify(before.outer)})
+  // Changing dir on the same scroller while its LTR fling is still active can
+  // leave the next trusted RTL wheel running against the previous gesture.
+  if(mode==='latin')await page.waitForFunction(()=>window.ltrTouchSettled)
   }
 
   await cdp.send('Page.setFontSizes',{fontSizes:{standard:16,fixed:13}})
