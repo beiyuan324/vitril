@@ -20,7 +20,7 @@
     "test:search": "node scripts/search-test.mjs",
     "test:toast": "node scripts/toast-test.mjs && node scripts/toast-compact-test.mjs",
     "registry": "node scripts/generate-registry.mjs",
-    "prebuild": "npm run registry && npm run docs:exports",
+    "prebuild": "npm run docs:exports",
     "test:static": "node scripts/check-static.mjs",
     "test:touch": "node scripts/touch-test.mjs",
     "test:fallback": "node scripts/fallback-test.mjs",

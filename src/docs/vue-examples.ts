@@ -1,3 +1,9 @@
+// These examples combine files beyond a single component's registry closure.
+export const fullLibraryExamples:Record<string,{en:string;tr:string}>={
+ tabs:{en:'Tabs with the animated counter',tr:'Hareketli sayaçlı Tabs'},
+ dialog:{en:'Dialog with Checkbox',tr:'Checkbox içeren Dialog'},
+ card:{en:'Card with form controls',tr:'Form kontrolleri içeren Card'},
+}
 // The single-component registry includes these modules, but not the full index.
 const toastImports = [
  "import GlassButton from '@/components/liquid-glass/GlassButton.vue'",
@@ -13,7 +19,7 @@ const examples:Record<string,Example>={
   label="Publish" pending-label="Publishing…" success-label="Published"
   :on-action="publish"
 />`},
- tabs:{imports:'GlassTabs',setup:"const view = ref('week')\nconst options = [{ value: 'week', label: 'Week' }, { value: 'month', label: 'Month' }]",markup:`<GlassTabs v-model="view" aria-label="View" :options="options" />`},
+ tabs:{imports:["import GlassTabs from '@/components/liquid-glass/GlassTabs.vue'"],setup:"const view = ref('week')\nconst options = [{ value: 'week', label: 'Week' }, { value: 'month', label: 'Month' }]",markup:`<GlassTabs v-model="view" aria-label="View" :options="options" />`},
  badge:{imports:["import { GlassBadge } from '@/components/liquid-glass/GlassBadge'"],markup:`<GlassBadge text="New" dot-color="#ffd60a" class="bg-rose-600" />`},
  card:{imports:["import GlassCard from '@/components/liquid-glass/GlassCard.vue'"],markup:`<GlassCard class="w-64 max-w-full p-5">
   <h3 class="font-semibold">Glass Card</h3>
@@ -23,7 +29,7 @@ const examples:Record<string,Example>={
   size="xl" label="Send" pending-label="Sending" success-label="Sent"
   :on-confirm="send" :reset-after="2600" class="max-w-64"
 />`},
- 'button-group':{imports:'GlassButtonGroup, GlassButtonGroupItem, GlassButtonGroupSeparator',markup:`<GlassButtonGroup aria-label="Message actions">
+ 'button-group':{imports:["import { GlassButtonGroup, GlassButtonGroupItem, GlassButtonGroupSeparator } from '@/components/liquid-glass/GlassButtonGroup'"],markup:`<GlassButtonGroup aria-label="Message actions">
   <GlassButtonGroupItem>Archive</GlassButtonGroupItem>
   <GlassButtonGroupSeparator />
   <GlassButtonGroupItem reveal="Undo">↶</GlassButtonGroupItem>
@@ -31,15 +37,15 @@ const examples:Record<string,Example>={
  slider:{imports:["import RangeSlider from '@/components/liquid-glass/controls/GlassRangeSlider.vue'"],setup:'const volume = ref(50)',markup:`<RangeSlider v-model="volume" label="Volume" :min="0" :max="100" />`},
  switch:{imports:["import Switch from '@/components/liquid-glass/controls/GlassSwitch.vue'"],setup:'const enabled = ref(false)',markup:`<Switch v-model="enabled" label="Notifications" />`},
  checkbox:{imports:["import Checkbox from '@/components/liquid-glass/controls/GlassCheckbox.vue'"],setup:'const checked = ref(true)',markup:`<Checkbox v-model="checked" label="Remember this device" />`},
- select:{imports:'GlassSelect',setup:"const role = ref<string | null>(null)\nconst roles = [{ value: 'admin', label: 'Admin' }, { value: 'editor', label: 'Editor' }]",markup:`<GlassSelect v-model="role" label="Role" placeholder="Pick a role" :options="roles" />`},
- 'dropdown-menu':{imports:'GlassDropdownMenu',setup:"const items = [{ id: 'share', label: 'Share' }, { id: 'rename', label: 'Rename' }]",markup:`<GlassDropdownMenu label="Actions" :items="items" over="center" />`},
- menu:{imports:'GlassMenu',setup:"const items = [{ id: 'move', kind: 'sub' as const, label: 'Move to…', items: [{ id: 'archive', label: 'Archive' }] }]",markup:`<GlassMenu label="Actions" :items="items" side="bottom" />`},
- popover:{imports:'GlassPopover',markup:`<GlassPopover label="Details">
+ select:{imports:["import GlassSelect from '@/components/liquid-glass/GlassSelect.vue'"],setup:"const role = ref<string | null>(null)\nconst roles = [{ value: 'admin', label: 'Admin' }, { value: 'editor', label: 'Editor' }]",markup:`<GlassSelect v-model="role" label="Role" placeholder="Pick a role" :options="roles" />`},
+ 'dropdown-menu':{imports:["import GlassDropdownMenu from '@/components/liquid-glass/GlassDropdownMenu'"],setup:"const items = [{ id: 'share', label: 'Share' }, { id: 'rename', label: 'Rename' }]",markup:`<GlassDropdownMenu label="Actions" :items="items" over="center" />`},
+ menu:{imports:["import GlassMenu from '@/components/liquid-glass/GlassMenu.vue'"],setup:"const items = [{ id: 'move', kind: 'sub' as const, label: 'Move to…', items: [{ id: 'archive', label: 'Archive' }] }]",markup:`<GlassMenu label="Actions" :items="items" side="bottom" />`},
+ popover:{imports:["import GlassPopover from '@/components/liquid-glass/GlassPopover.vue'"],markup:`<GlassPopover label="Details">
   <h3 class="font-semibold">Project details</h3>
   <p>The pane grows out of its trigger.</p>
   <template #close>Done</template>
 </GlassPopover>`},
- dialog:{imports:'GlassDialog, GlassButton',markup:`<GlassDialog trigger="Open dialog" title="Save your changes?" description="Choose how to proceed.">
+ dialog:{imports:["import GlassDialog from '@/components/liquid-glass/GlassDialog.vue'","import GlassButton from '@/components/liquid-glass/GlassButton.vue'"],markup:`<GlassDialog trigger="Open dialog" title="Save your changes?" description="Choose how to proceed.">
   <template #footer="{ close }">
     <GlassButton material="tinted" class="bg-blue-600 text-white" @click="close">Save</GlassButton>
   </template>
@@ -49,23 +55,23 @@ const examples:Record<string,Example>={
   <template #start>https://</template>
   <template #end>.com</template>
 </GlassInput>`},
- search:{imports:'GlassSearch',setup:"const layers = [{ value: 'people', label: 'People', items: [{ value: 'ada', label: 'Ada Lovelace' }] }, { value: 'cities', label: 'Cities', items: [{ value: 'tokyo', label: 'Tokyo' }] }]",markup:`<GlassSearch label="Search" placeholder="People or places" :layers="layers" />`},
- accordion:{imports:'GlassAccordion',setup:"const open = ref<string | string[]>()\nconst items = [{ value: 'style', label: 'Appearance', description: 'Set your theme.' }, { value: 'notice', label: 'Notifications', description: 'Choose when to be notified.' }]",markup:`<GlassAccordion v-model="open" :items="items" variant="pills" />`},
+ search:{imports:["import GlassSearch from '@/components/liquid-glass/GlassSearch.vue'"],setup:"const layers = [{ value: 'people', label: 'People', items: [{ value: 'ada', label: 'Ada Lovelace' }] }, { value: 'cities', label: 'Cities', items: [{ value: 'tokyo', label: 'Tokyo' }] }]",markup:`<GlassSearch label="Search" placeholder="People or places" :layers="layers" />`},
+ accordion:{imports:["import GlassAccordion from '@/components/liquid-glass/GlassAccordion.vue'"],setup:"const open = ref<string | string[]>()\nconst items = [{ value: 'style', label: 'Appearance', description: 'Set your theme.' }, { value: 'notice', label: 'Notifications', description: 'Choose when to be notified.' }]",markup:`<GlassAccordion v-model="open" :items="items" variant="pills" />`},
  toast:{imports:toastImports,markup:`<GlassButton size="lg" @click="toast('Changes saved', { description: 'Your changes are ready.' })">
   Notify
 </GlassButton>
 <GlassToaster />`},
- 'date-reel':{imports:'GlassDateReel',setup:"const date = ref('2026-12-14T09:30')",markup:`<GlassDateReel v-model="date" aria-label="Send at" :minute-step="5" :hour-cycle="24" />`},
- sweep:{imports:'GlassButton, sweepFrom, sweepPage',setup:`const control = ref<HTMLElement>()
+ 'date-reel':{imports:["import GlassDateReel from '@/components/liquid-glass/GlassDateReel.vue'"],setup:"const date = ref('2026-12-14T09:30')",markup:`<GlassDateReel v-model="date" aria-label="Send at" :minute-step="5" :hour-cycle="24" />`},
+ sweep:{imports:["import { sweepFrom, sweepPage } from '@/components/liquid-glass/glass-sweep'"],setup:`const control = ref<HTMLElement>()
 const turned = ref(false)
 const change = () => { turned.value = !turned.value }
 function turn() {
   const host = control.value?.querySelector('button')
   if (!host || !sweepPage({ ...sweepFrom(host, 'center'), work: Promise.resolve(), change })) change()
 }`,markup:`<div ref="control">
-  <GlassButton @click="turn">{{ turned ? 'Turn back' : 'Turn page' }}</GlassButton>
+  <button type="button" @click="turn">{{ turned ? 'Turn back' : 'Turn page' }}</button>
 </div>`},
- carousel:{imports:'GlassCarousel',setup:"const slides = [{ id: 'first', title: 'Morning' }, { id: 'second', title: 'Night' }]",markup:`<GlassCarousel :slides="slides" fade />`},
+ carousel:{imports:["import GlassCarousel from '@/components/liquid-glass/GlassCarousel.vue'"],setup:"const slides = [{ id: 'first', title: 'Morning' }, { id: 'second', title: 'Night' }]",markup:`<GlassCarousel :slides="slides" fade />`},
 }
 const originalHeroes:Record<string,Example>={
  'glass-action-button-reset':{
@@ -171,7 +177,7 @@ const options = Object.keys(distance).map(value => ({ value, label: value[0].toU
 </div>`,
  },
  'glass-dialog-basic':{
-  imports:'GlassDialog',
+  imports:["import GlassDialog from '@/components/liquid-glass/GlassDialog.vue'"],
   setup:`const name = ref('Spring launch')
 const open = ref(false)
 const field = ref<HTMLInputElement>()
@@ -196,7 +202,7 @@ function save() {
 </GlassDialog>`,
  },
  'glass-dialog-inline':{
-  imports:'GlassDialog',
+  imports:["import GlassDialog from '@/components/liquid-glass/GlassDialog.vue'"],
   setup:`const copied = ref(false)`,
   markup:`<div class="relative isolate overflow-clip rounded-[28px]">
   <GlassDialog :trigger="copied ? 'Link copied' : 'Share album'" inline :modal="false" trap-focus
@@ -235,7 +241,7 @@ function confirm(close: () => void) {
 </GlassDialog>`,
  },
  'glass-dialog-stack':{
-  imports:'GlassButton, GlassDialog',
+  imports:examples.dialog.imports,
   setup:`const open = ref(false)
 const result = ref('')
 function choose(message: string, close: () => void) {

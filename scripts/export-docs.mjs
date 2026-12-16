@@ -1,8 +1,9 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import ts from 'typescript'
+import './generate-registry.mjs'
 const src=readFileSync('src/docs/vue-examples.ts','utf8')
 const {outputText}=ts.transpileModule(src,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}})
-const {vueExampleFor}=await import('data:text/javascript;base64,'+Buffer.from(outputText).toString('base64'))
+const {fullLibraryExamples,vueExampleFor}=await import('data:text/javascript;base64,'+Buffer.from(outputText).toString('base64'))
 const nav=JSON.parse(readFileSync('src/docs/data/navigation.json','utf8'))
 const changes=JSON.parse(readFileSync('src/docs/data/releases.json','utf8'))
 const fence=String.fromCharCode(96).repeat(3)
@@ -24,10 +25,12 @@ function textFor(block,lang,page){
   case 'code':return vueSample(page.slug,block.title??'',block.code)
   case 'install':{
    const link='[/r/'+block.item+'.json](/r/'+block.item+'.json)'
-   if(block.item==='toast')return lang==='tr'
-    ? 'Vue kaynak kaydı: '+link+'. Vue 3.5, Tailwind CSS 4 ve reka-ui kullanın.'
-    : 'Vue source registry: '+link+'. Use Vue 3.5, Tailwind CSS 4 and reka-ui.'
-   return 'Vue source registry: '+link+'. Use Vue 3.5, Tailwind CSS 4 and the Vue JSX plugin.'
+   const item=JSON.parse(readFileSync('public/r/'+block.item+'.json','utf8'))
+   const requires=['Vue 3.5','Tailwind CSS 4', ...item.dependencies]
+   if(item.files.some(file=>file.path.endsWith('.tsx')))requires.push('@vitejs/plugin-vue-jsx')
+   const extra=fullLibraryExamples[block.item]
+   return (lang==='tr'?'Vue kaynak kaydı: ':'Vue source registry: ')+link+' · '+requires.join(', ')+'.'
+    +(extra?'\n\n'+extra[lang]+': [/r/liquid-glass.json](/r/liquid-glass.json) · reka-ui, @vitejs/plugin-vue-jsx.':'')
   }
   case 'props':{
    const header=page.slug==='toast'

@@ -26,6 +26,20 @@ for(const prefix of ['','/tr']){
   assert.deepEqual(routeHints(content),[docsHint],out)
   assert.match(content,/<h1[^>]*>/,out)
   assert.match(content,/id="initial-vue-doc"/,out)
+  const markdown=readFileSync('dist'+prefix+'/docs/'+page.slug+'.md','utf8')
+  assert.doesNotMatch(markdown,/@ui-sdk\/react|@hugeicons\/react|React 19|Needs UI SDK|UI SDK gerektirir/,out)
+  if(page.group==='components'){
+   // Source entries ship only their dependency closure, not the shared index.
+   const entry=JSON.parse(readFileSync('dist/r/'+page.slug+'.json','utf8'))
+   const files=new Set(entry.files.map(f=>f.target.slice('~/src/'.length)))
+   const linked=name=>content.includes('href="/r/'+name+'.json"')&&markdown.includes('(/r/'+name+'.json)')
+   assert.ok(linked(page.slug),out)
+   const examples=[...markdown.matchAll(/```vue\n([\s\S]*?)\n```/g)]
+   const canImport=([,file])=>['','.ts','.tsx'].some(ext=>files.has(file+ext))
+   const standalone=examples.map(([,code])=>[...code.matchAll(/from ['"]@\/([^'"]+)['"]/g)].every(canImport))
+   assert.ok(standalone.some(Boolean),'No standalone example for '+out)
+   if(standalone.includes(false))assert.ok(linked('liquid-glass'),'Missing full source for '+out)
+  }
   assert.ok(content.includes(page.title[prefix?'tr':'en']),out)
  }
  for(const page of ['changelog','sponsors','404']){

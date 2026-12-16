@@ -56,13 +56,6 @@
       "item": "input"
     },
     {
-      "type": "note",
-      "text": {
-        "en": "The behaviour (the native field, the form it is in, UI SDK's Field and its label and errors, and the reason each change is made) comes from UI SDK's Input, so Input needs `@ui-sdk/core` and `@ui-sdk/react`. The install command adds them at the exact version this was built on: UI SDK is in beta and its API may still change.",
-        "tr": "Davranış (yerel alan, içinde olduğu form, UI SDK'nın Field'ı ile etiketi ve hataları, her değişikliğin nedeni) UI SDK'nın Input'undan gelir; bu yüzden Input `@ui-sdk/core` ve `@ui-sdk/react` paketlerine ihtiyaç duyar. Kurulum komutu onları, bileşenin yazıldığı tam sürümle ekler: UI SDK beta aşamasında ve API'si hâlâ değişebilir."
-      }
-    },
-    {
       "type": "h",
       "text": {
         "en": "Usage",
@@ -163,14 +156,6 @@
           "description": {
             "en": "As on UI SDK's Input: the value, for a controlled field, or the one it starts with; and the change, with its reason (`input-change`, `clear-press`, `reset`, `imperative`). `details.cancel()` keeps the text as it was.",
             "tr": "UI SDK'nın Input'undaki gibi: kontrollü alan için değer ya da başladığı değer; ve değişiklik, nedeniyle birlikte (`input-change`, `clear-press`, `reset`, `imperative`). `details.cancel()` yazıyı olduğu gibi bırakır."
-          }
-        },
-        {
-          "name": "controller",
-          "type": "InputController",
-          "description": {
-            "en": "From `createInputController()` of `@ui-sdk/react/input`: reads, writes, clears and focuses the field from anywhere.",
-            "tr": "`@ui-sdk/react/input` içindeki `createInputController()` ile: alanı her yerden okur, yazar, temizler ve odaklar."
           }
         },
         {

@@ -90,8 +90,8 @@
     {
       "type": "p",
       "text": {
-        "en": "The kit ships no icons: install an icon set before you build a toolbar. The examples use Hugeicons (`@hugeicons/react` with `@hugeicons/core-free-icons`), written `<HugeiconsIcon icon={PlayIcon} />`; any set of inline SVG icons works. Transport and editing actions (play, skip, undo, redo, split, zoom) are icons, each with an `aria-label`. Choices the user reads (tabs, options, the main call to action) stay words. `GlassButton` takes its icon as `icon`; an icon alone is `className=\"w-10 !px-0\"` at `md`. The component sizes the icon: never set its size.",
-        "tr": "Kit ikon getirmez: araç çubuğu kurmadan önce bir ikon seti kur. Örnekler Hugeicons kullanır (`@hugeicons/react` ile `@hugeicons/core-free-icons`), `<HugeiconsIcon icon={PlayIcon} />` diye yazılır; satır içi SVG olan her set çalışır. Oynatma ve düzenleme eylemleri (oynat, atla, geri al, yinele, böl, yakınlaştır) ikondur ve her biri bir `aria-label` taşır. Kullanıcının okuduğu seçimler (sekmeler, seçenekler, ana eylem) kelime kalır. `GlassButton` ikonunu `icon` ile alır; tek başına ikon `md` boyda `className=\"w-10 !px-0\"` olur. İkonun boyunu bileşen kurar: asla kendin verme."
+        "en": "Use inline SVG or your preferred Vue icon set. Give each icon-only button an accessible name with aria-label. Keep labels visible for tabs, options and primary actions.",
+        "tr": "Satır içi SVG veya tercih ettiğin Vue simge setini kullan. Yalnızca simgeden oluşan düğmelere aria-label ile erişilebilir bir ad ver. Sekmeler, seçenekler ve birincil işlemler için etiketleri görünür tut."
       }
     },
     {

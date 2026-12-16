@@ -58,8 +58,8 @@
     {
       "type": "p",
       "text": {
-        "en": "Tap to flip, or hold the knob and drag it across. Needs UI SDK, like Slider.",
-        "tr": "Dokununca çevrilir; ya da topuzu tutup karşıya sürükle. Slider gibi UI SDK gerektirir."
+        "en": "Tap to flip, or hold the knob and drag it across.",
+        "tr": "Dokununca çevrilir; ya da topuzu tutup karşıya sürükle."
       }
     },
     {
