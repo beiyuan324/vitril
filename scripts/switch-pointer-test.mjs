@@ -26,6 +26,15 @@ await checkComponentPage('scripts/fixtures/form-controls.mjs',async page=>{
  }
  const finish=type=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:[]})
  const label=touch=>touch?caption.tap():caption.click()
+ // A tap's delayed :active release can otherwise cancel native Space
+ // activation between keydown and keyup (also on a plain HTML button).
+ const spaceAfterLabel=async()=>{
+  await page.waitForFunction(()=>!document.querySelector('label:active'))
+  const [,before]=await counts()
+  await toggle.press('Space')
+  assert.deepEqual((await counts())[1].slice(before.length),[{trusted:true,detail:0}])
+  await state(false)
+ }
  const labelAfter=async (on,touch)=>{
   const [starts,clicks]=await counts()
   await label(touch)
@@ -41,9 +50,7 @@ await checkComponentPage('scripts/fixtures/form-controls.mjs',async page=>{
   assert.deepEqual(await counts(),[starts+1,clicks])
   await state(false)
   await labelAfter(true,touch)
-  await toggle.press('Space')
-  assert.deepEqual((await counts())[1].at(-1),{trusted:true,detail:0})
-  await state(false)
+  await spaceAfterLabel()
  }
  // Locking during a press may still be followed by its native synthesized
  // click. Reject the old contact, but not a new activation via the label.
@@ -67,7 +74,7 @@ await checkComponentPage('scripts/fixtures/form-controls.mjs',async page=>{
  assert(await external.evaluate(el=>el.control?.matches('[role=switch]')))
  await begin();await finish('touchCancel');await state(false)
  await external.tap();await state(true)
- await toggle.press('Space');await state(false)
+ await spaceAfterLabel()
  await cdp.detach()
 },{hasTouch:true})
 console.log('PASS: a new label touch or mouse press survives cancelled contacts without reviving the old touch or double-toggling with Space')
