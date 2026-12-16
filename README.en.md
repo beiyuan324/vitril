@@ -70,7 +70,7 @@ Maintainers: see the [release guide (in Chinese)](RELEASING.md).
 <details>
 <summary>Forms, hydration and compatibility</summary>
 
-- Reset `v-model` yourself for `GlassSelect`, `Checkbox` and `Switch`. When submitting with `GlassActionButton`, validate and prevent duplicate requests in the form's `@submit` handler.
+- When `name` is set on `GlassSelect` or `Checkbox` inside a `<form>`, a native form reset requests a return to its initial value. `GlassSelect` uses `defaultValue` when the initial `v-model` is `undefined`. Canceling the `reset` event with `preventDefault()` prevents the update, and a parent that controls `v-model` can decline the update or supply a different value. Reset `Switch`'s `v-model` yourself. When submitting with `GlassActionButton`, validate and prevent duplicate requests in the form's `@submit` handler.
 - Assign each Vue app on a page a distinct `app.config.idPrefix`. Keep it the same on the server and client for each app.
 - The carousel is experimental. See [test coverage and limits](ACCEPTANCE.md).
 

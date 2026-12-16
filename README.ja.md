@@ -70,7 +70,7 @@ const count = ref(0)
 <details>
 <summary>フォーム、ハイドレーション、互換性</summary>
 
-- `GlassSelect`、`Checkbox`、`Switch` は、アプリ側で `v-model` をリセットしてください。`GlassActionButton` で送信するときは、フォームの `@submit` ハンドラーで入力を検証し、二重送信を防いでください。
+- `<form>` 内で `name` を指定した `GlassSelect` と `Checkbox` は、ネイティブのフォームリセット時に、必要に応じて初期値への更新を通知します。`GlassSelect` の初期 `v-model` が `undefined` の場合は `defaultValue` を使います。`preventDefault()` で `reset` イベントを取り消すと更新は通知されません。`v-model` を親コンポーネントで管理している場合は、更新を拒否したり、別の値を設定したりできます。`Switch` の `v-model` は、引き続きアプリ側でリセットしてください。`GlassActionButton` で送信するときは、フォームの `@submit` ハンドラーで入力を検証し、二重送信を防いでください。
 - 同じページに複数の Vue アプリを配置する場合は、アプリごとに異なる `app.config.idPrefix` を設定し、サーバー側とクライアント側で一致させてください。
 - カルーセルは実験的な機能です。詳しくは[検証範囲と制限](ACCEPTANCE.md)を参照してください。
 
