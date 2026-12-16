@@ -49,6 +49,9 @@ function check(label, args) {
 }
 for (const args of steps) check('npm run ' + args.join(' '), [npm, 'run', ...args])
 for (const file of regressions) check('node ' + file, [file])
+// 51b8ffd passed its functional CI but leaked on touch. The standalone
+// bundle is a separate build, so it must pass both collection checks too.
 check('node scripts/popup-retention-test.mjs --offline', ['scripts/popup-retention-test.mjs', '--offline'])
+check('node scripts/popup-trusted-retention-test.mjs --offline', ['scripts/popup-trusted-retention-test.mjs', '--offline'])
 console.log('\nPASS: code, production routes, core interactions, offline fallback, and simulated touch.')
 console.log('Software performance, exact React parity, and physical Android are separate checks.')

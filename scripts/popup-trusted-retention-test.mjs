@@ -1,19 +1,26 @@
 import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
+import { createHash } from 'node:crypto'
 import { chromium } from 'playwright'
 import packaged from '@sparticuz/chromium'
 import { preview } from 'vite'
+import { standaloneFile } from './standalone-demo.mjs'
+import { offlineOutput } from './offline-output.mjs'
 import { fingerprintBuild } from './android-build-fingerprint.mjs'
 
 // Keyboard alone misses the nonmodal Popover path. Use real browser input and
 // perform SPA re-entry in the same document: a page reload would hide the bug.
-const build = await fingerprintBuild('dist')
-const server = await preview({ configFile: false, logLevel: 'error', preview: { host: '127.0.0.1', port: 0 } })
-const origin = 'http://127.0.0.1:' + server.httpServer.address().port
+const offline = process.argv.includes('--offline')
+const single = offline ? await standaloneFile(offlineOutput) : null
+const fingerprint = async () => single ? createHash('sha256').update(await readFile(single.file)).digest('hex') : fingerprintBuild('dist')
+const server = offline ? null : await preview({ configFile: false, logLevel: 'error', preview: { host: '127.0.0.1', port: 0 } })
 const failures = []
 let browser
 try {
+ const origin = server && 'http://127.0.0.1:' + server.httpServer.address().port
+ const build = await fingerprint()
  browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH ?? await packaged.executablePath(), args: packaged.args })
- console.log(JSON.stringify({ build, chromium: browser.version() }))
+ console.log(JSON.stringify({ build, offline, chromium: browser.version() }))
  for (const kind of ['dialog', 'popover']) {
   for (const mode of ['touch', 'keyboard']) {
    const page = await browser.newPage({
@@ -22,13 +29,14 @@ try {
    page.setDefaultTimeout(7000)
    const errors = []
    page.on('pageerror', error => errors.push(error.message))
-   await page.route('**/*', route => route.request().url().startsWith(origin + '/') ? route.continue() : route.abort())
+   if (offline) await page.context().setOffline(true)
+   else await page.route('**/*', route => route.request().url().startsWith(origin + '/') ? route.continue() : route.abort())
    const cdp = await page.context().newCDPSession(page)
-   await page.goto(origin + '/demo')
+   await page.goto(single?.url ?? origin + '/demo')
    // All waits return booleans only; never let the automation client hold
    // an ElementHandle/JSHandle to a retired component, even across visits.
    const wait = async (condition, arg) => (await page.waitForFunction(condition, arg)).dispose()
-   await wait(() => document.getElementById('app')?.dataset.vueReady === 'true')
+   if (!offline) await wait(() => document.getElementById('app')?.dataset.vueReady === 'true')
    await page.evaluate(kind => {
     window.probe = {
      trigger: () => [...document.querySelectorAll('#layers button')].find(button =>
@@ -74,9 +82,11 @@ try {
     console.log(JSON.stringify(row))
     if (retained) failures.push(row)
    }
-   for (const [visit, count] of [mode === 'touch' ? 24 : 8, 2, 2].entries()) {
+   const counts = [mode === 'touch' ? 24 : 8]
+   if (!offline) counts.push(2, 2)
+   for (const [visit, count] of counts.entries()) {
     if (visit) await page.goBack()
-    await wait(() => location.pathname === '/demo' && !!probe.trigger() && !!document.querySelector('[data-showcase-scene]'))
+    await wait(offline => (offline || location.pathname === '/demo') && !!probe.trigger() && !!document.querySelector('[data-showcase-scene]'), offline)
     await page.evaluate(() => probe.trigger().scrollIntoView({ block: 'center', behavior: 'instant' }))
     if (!visit) await measure('base')
     for (let i = 0; i < count; i++) {
@@ -94,6 +104,7 @@ try {
      await wait(() => !probe.panel() && !probe.shield() && probe.trigger() === document.activeElement)
     }
     await measure('close-' + visit)
+    if (offline) break
     await tap('exit')
     await wait(() => location.pathname === '/sponsors' && !document.querySelector('[data-showcase-scene]'))
     await measure('exit-' + visit)
@@ -102,10 +113,12 @@ try {
    await page.close()
   }
  }
- assert.equal(await fingerprintBuild('dist'), build, 'Production files changed during retention test')
+ assert.equal(await fingerprint(), build, 'Production files changed during retention test')
  assert.deepEqual(failures, [], 'Closed popup elements survived collection under trusted input')
- console.log('PASS: trusted touch and keyboard released Dialog and Popover panels after close, SPA exit and two revisits')
+ console.log('PASS: trusted touch and keyboard released Dialog and Popover panels after close' +
+  (offline ? ' in the offline demo' : ', SPA exit and two revisits'))
 } finally {
  await browser?.close()
- await server.close()
+ await server?.close()
+ await single?.dispose()
 }
