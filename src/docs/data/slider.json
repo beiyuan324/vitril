@@ -44,13 +44,6 @@
       "item": "slider"
     },
     {
-      "type": "note",
-      "text": {
-        "en": "Slider, Switch and Checkbox are drawn by their own renderer, in plain WebGL2 with no graphics library, and take their behaviour (keyboard, the label, the input a form reads) from UI SDK: `@ui-sdk/core` and `@ui-sdk/react`. The install command adds both; UI SDK is in beta, so it is added at the exact version this was built on.",
-        "tr": "Slider, Switch ve Checkbox kendi çizicileriyle, grafik kütüphanesi olmadan düz WebGL2 ile çizilir; davranışlarını (klavye, etiket, formun okuduğu girdi) UI SDK'dan alır: `@ui-sdk/core` ve `@ui-sdk/react`. Kurulum komutu ikisini de ekler; UI SDK beta aşamasında olduğu için bileşenin yazıldığı tam sürümle eklenir."
-      }
-    },
-    {
       "type": "h",
       "text": {
         "en": "Usage",
@@ -149,8 +142,8 @@
           "type": "boolean",
           "default": "true",
           "description": {
-            "en": "Shows the value next to the label. Its digits roll to the new value on drums (GlassCounter, in `glass-counter.tsx`), the way the value went.",
-            "tr": "Değeri etiketin yanında gösterir. Basamakları yeni değere tambur üzerinde, değerin gittiği yöne dönerek geçer (GlassCounter, `glass-counter.tsx`)."
+            "en": "Shows the current value beside the label. GlassCounter animates short changes and keeps up with dragging.",
+            "tr": "Güncel değeri etiketin yanında gösterir. GlassCounter kısa değişiklikleri hareketlendirir ve sürükleme sırasında değeri anında günceller."
           }
         },
         {

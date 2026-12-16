@@ -7,7 +7,7 @@ import type { DocPage } from '../docs/content'
 import { hasDoc, loadDoc, readInitialDoc } from '../docs/load'
 import { UI } from './ui'
 import DocCopyButton from './DocCopyButton.vue'
-import {vueExampleFor} from '../docs/vue-examples'
+import {fullLibraryExamples, vueExampleFor} from '../docs/vue-examples'
 import news from '../docs/data/component-news.json'
 import {setGlassTempo} from '../components/liquid-glass/engine'
 import Example from './DocPreview.vue'
@@ -115,8 +115,18 @@ const navGroups=computed(()=>['start','components'].map(group=>({group,items:nav
      </section>
      <section v-else-if="block.type==='install'" class="mt-6 rounded-xl border border-border bg-muted p-4">
       <p class="text-ui font-semibold">Vue 3 · Tailwind CSS 4</p>
-      <p class="mt-2 text-body-sm">Use the Vue checkout, or copy the generated source registry entry into a Vue project. The upstream React shadcn registry installs React components instead.</p>
-      <div class="mt-2 flex flex-wrap justify-between gap-3"><code class="overflow-auto text-xs">npm ci &amp;&amp; npm run dev</code><DocCopyButton :locale="locale" text="npm ci &amp;&amp; npm run dev" class="text-ui"/></div><a :href="'/r/'+block.item+'.json'" class="mt-2 inline-block text-xs underline">Vue source registry JSON</a>
+      <p class="mt-2 text-body-sm">{{locale==='tr'?'Vitril deposunda yerel örnekleri çalıştır:':'Run the local examples in the Vitril checkout:'}}</p>
+      <div class="mt-2 flex flex-wrap justify-between gap-3"><code class="overflow-auto text-xs">npm ci &amp;&amp; npm run dev</code><DocCopyButton :locale="locale" text="npm ci &amp;&amp; npm run dev" class="text-ui"/></div>
+      <p class="mt-3 text-body-sm [overflow-wrap:anywhere]">
+       {{locale==='tr'?'Kendi projene ekle:':'Add to your project:'}}
+       <a :href="'/r/'+block.item+'.json'" class="underline">/r/{{block.item}}.json</a> ·
+       <RouterLink v-if="block.item!=='liquid-glass'" :to="localized('installation')" class="underline">{{locale==='tr'?'Kurulum':'Installation'}}</RouterLink>
+       <span v-else>shadcn-vue</span>
+      </p>
+      <p v-if="fullLibraryExamples[block.item]" class="mt-2 text-body-sm [overflow-wrap:anywhere]">
+       {{fullLibraryExamples[block.item][locale]}}:
+       <a href="/r/liquid-glass.json" class="underline">{{locale==='tr'?'Tüm kütüphane':'Full library'}} (/r/liquid-glass.json)</a>
+      </p>
      </section>
      <dl v-else-if="block.type==='props'" class="mt-6 divide-y divide-border rounded-xl border border-border px-4">
       <div v-for="row in block.rows" :key="row.name" class="grid grid-cols-1 gap-1 py-3 sm:grid-cols-[10rem_minmax(0,1fr)]"><dt class="font-mono text-ui">{{row.name}}</dt><dd class="text-body-sm text-muted-foreground">{{row.description[locale]}} <small v-if="row.default" class="font-mono">({{row.default}})</small></dd></div>

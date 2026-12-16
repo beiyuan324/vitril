@@ -4,6 +4,7 @@
 @import "tailwindcss/theme.css" layer(glass-theme);
 @import "tailwindcss/utilities.css" layer(glass-utilities) source(none);
 @source "../../src/components/liquid-glass";
+@source not "../../src/components/liquid-glass/reka-bridge.js";
 @custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *, .dark, .dark *));
 @theme inline {
   --color-muted: var(--muted, var(--lg-muted, #f3f3f5));

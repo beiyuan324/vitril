@@ -54,8 +54,8 @@
     {
       "type": "note",
       "text": {
-        "en": "The button underneath is UI SDK's, so Button needs `@ui-sdk/core` and `@ui-sdk/react`. Return a Promise from `onClick` and the button stays pending until it settles: it ignores further presses and says so to screen readers. The install command adds both packages at the exact version this was built on: UI SDK is in beta and its API may still change.",
-        "tr": "Alttaki buton UI SDK'nın butonudur; bu yüzden Button `@ui-sdk/core` ve `@ui-sdk/react` paketlerine ihtiyaç duyar. `onClick`'ten bir Promise döndürürsen buton, o sonuçlanana kadar beklemede kalır: yeni basışları yok sayar ve bunu ekran okuyuculara bildirir. Kurulum komutu iki paketi, bileşenin yazıldığı tam sürümle ekler: UI SDK beta aşamasında ve API'si hâlâ değişebilir."
+        "en": "Pass an async function to the action prop to keep the button busy and ignore repeat presses until it settles.",
+        "tr": "İşlem bitene kadar düğmeyi meşgul tutmak ve tekrarlanan basışları yok saymak için action prop’una asenkron bir işlev ver."
       }
     },
     {

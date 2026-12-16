@@ -57,13 +57,6 @@
       "item": "search"
     },
     {
-      "type": "note",
-      "text": {
-        "en": "The behaviour (the list, the highlight and arrow keys, Enter, the announcements, ARIA) comes from UI SDK's Command, so Search needs `@ui-sdk/core` and `@ui-sdk/react`. The install command adds them at the exact version this was built on: UI SDK is in beta and its API may still change.",
-        "tr": "Davranış (liste, vurgu ve ok tuşları, Enter, duyurular, ARIA) UI SDK'nın Command'ından gelir; bu yüzden Search `@ui-sdk/core` ve `@ui-sdk/react` paketlerine ihtiyaç duyar. Kurulum komutu onları, bileşenin yazıldığı tam sürümle ekler: UI SDK beta aşamasında ve API'si hâlâ değişebilir."
-      }
-    },
-    {
       "type": "h",
       "text": {
         "en": "Usage",

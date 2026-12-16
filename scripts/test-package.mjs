@@ -1,6 +1,9 @@
+import { publicLayers } from './public-layers.mjs'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { packagePolicy } from './release-guards.mjs'
+import { verifyMixedLayers } from './consumer-mixed-layers.mjs'
+import { verifyPopupCollection } from './consumer-popup-gc.mjs'
 import { execFileSync } from 'node:child_process'
 import { appendFileSync, cpSync, existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
@@ -90,7 +93,8 @@ try {
   assert.equal(realpathSync(installed), installed)
   assert.equal(read(join(installed, 'LICENSE')), read(join(root, 'LICENSE')))
   const notice = read(join(installed, 'NOTICE.txt'))
-  for (const credit of ['Jakub Antalik', 'Noman Ijaz', 'Transitions.dev', 'Tailwind Labs']) assert.ok(notice.includes(credit))
+  for (const credit of ['Jakub Antalik', 'Noman Ijaz', 'Tailwind Labs', 'Counter redistribution review:']) assert.ok(notice.includes(credit))
+  assert.ok(notice.includes(read(join(root, 'scripts/reka-bridge-notices.txt'))))
   const manifest = json(join(installed, 'package.json'))
   assert.equal(manifest.name, 'vitril')
   assert.deepEqual(manifest, meta, 'The packed manifest must match the source')
@@ -99,11 +103,18 @@ try {
   }, true)
   assert.deepEqual(manifest.files, ['dist', 'LICENSE', 'NOTICE.txt'])
   assert.deepEqual(manifest.sideEffects, ['**/*.css'])
-  assert.deepEqual(Object.keys(manifest.exports).sort(), ['.', './package.json', './style.css'])
-  assert.deepEqual(manifest.peerDependencies, { vue: '^' + vueVersion })
+  assert.deepEqual(Object.keys(manifest.exports).sort(), ['.', './package.json', './style.css', './vite'])
+  assert.deepEqual(manifest.peerDependencies, { vue: '^' + vueVersion, vite: '^7.3.8' })
+  assert.deepEqual(manifest.peerDependenciesMeta, { vite: { optional: true } })
+  assert.ok(!existsSync(join(dir, 'node_modules/vite')), 'Consumers should not have to install Vite')
+  assert.equal(read(join(installed, 'dist/vite.js')), publicLayers)
+  assert.equal(read(join(installed, 'dist/vite.d.ts')), read(join(root, 'scripts/vitril-layers.d.mts')))
   assert.deepEqual(manifest.dependencies, { 'reka-ui': runtime['node_modules/reka-ui'].version })
   assert.ok(!manifest.scripts, 'Local installs must not run lifecycle scripts')
-  assert.equal(read(join(installed, 'dist/GlassCounter.js')).includes('https://transitions.dev/'), true)
+  for (const path of paths.filter(p => p.startsWith('dist/'))) {
+    assert.doesNotMatch(read(join(installed, path)), /t-reel-(?:col|digit|sizer)|spinning-counter|transitions\.dev/i, path)
+  }
+  assert.match(read(join(installed, 'dist/GlassCounter.js')), /data-vitril-counter/)
   assert.ok(!existsSync(join(installed, 'node_modules/vue')))
   assert.ok(!existsSync(join(dir, 'node_modules/vue-router')))
   cpSync(join(pkg, 'test'), dir, { recursive: true })
@@ -128,6 +139,8 @@ try {
   const modules = result.output.flatMap(out => Object.keys(out.modules ?? {}))
   assert.ok(modules.some(id => id.startsWith(installed)))
   assert.ok(modules.every(id => !id.startsWith(root)))
+  assert.equal(modules.filter(id => id.endsWith('/reka-bridge.js')).length, 1)
+  assert.ok(!modules.some(id => id.includes('/node_modules/reka-ui/')), 'Unpatched Reka UI in runtime')
   assert.ok(!modules.some(id => id.includes('/glass-sweep.js')), 'Unused sweep must be tree-shaken')
   assert.ok(result.output.some(asset => asset.fileName.endsWith('.css')))
   console.log('Production Vue build passed without consumer Tailwind or JSX')
@@ -141,7 +154,7 @@ try {
   const [entry] = single.output
   const used = Object.keys(entry.modules)
   assert.ok(used.some(id => id.endsWith('/GlassButton.vue.js')))
-  assert.ok(!used.some(id => /\/(?:reka-ui\/|GlassMenu|GlassSelect|GlassCounter|glass-sweep)/.test(id)))
+  assert.ok(!used.some(id => /\/(?:reka-ui\/|reka-bridge|GlassMenu|GlassSelect|GlassCounter|glass-sweep)/.test(id)))
   console.log('Button only:', gzipSync(entry.code).length, 'bytes gzip JS excluding Vue;',
     gzipSync(read(join(installed, 'dist/style.css'))).length, 'bytes gzip shared CSS')
 
@@ -172,6 +185,7 @@ try {
   assert.deepEqual(await style(page.getByRole('button', { name: 'Test item' }), ['display', 'height']), ['flex', '32px'])
   await volume.press('ArrowRight')
   assert.equal(await page.locator('output').innerText(), '41')
+  assert.equal(await page.locator('[data-vitril-counter]').innerText(), '41')
   await button.click()
   assert.equal(await page.locator('output').innerText(), '40')
   const trigger = page.getByRole('button', { name: 'Details' })
@@ -199,6 +213,9 @@ try {
   assert.equal(await page.evaluate(() => window.opticalCalls), 0)
   assert.deepEqual(errors, [])
   console.log('Style isolation, controls, dark mode, portals, nested select and WebGL-free default passed')
+  await verifyPopupCollection(browser, page.url())
+  console.log('PASS: offline-installed npm consumer released all 8 closed panels')
+  await verifyMixedLayers({ browser, dir, config, vuePlugin: vue({ compiler: fromApp('vue/compiler-sfc') }) })
   if (process.argv.includes('--save-tarball')) {
     // Retain the exact bytes installed by npm ci, never a second build or repack.
     const bytes = readFileSync(join(dir, tar.filename))

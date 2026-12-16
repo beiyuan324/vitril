@@ -40,6 +40,8 @@ npm run preview -- --host 127.0.0.1
 | 一个按钮及其依赖文件 | `/r/button.json` | Vue 3.5、Tailwind CSS 4 |
 | 完整组件库 | `/r/liquid-glass.json` | 另需 [Vue JSX 插件](vite.config.ts)，条目已声明依赖 Reka UI |
 
+直接复制源码前请先运行 `npm run bridge`，连同生成的 `reka-bridge.js` 和类型声明一起复制。注册表已包含所需文件。弹层请使用同一份 Vitril。若要与原生 Reka UI 弹层混用，请先配置 [Vite 共享弹层插件](POPUP-RETENTION.md)，否则按一次 Esc 可能关闭两层。
+
 <a name="button"></a>
 
 ## 一个会计数的按钮

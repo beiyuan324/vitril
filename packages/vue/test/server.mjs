@@ -12,6 +12,11 @@ const app = createSSRApp({ render: () => h('main', [
 ]) })
 const html = await renderToString(app)
 for (const token of ['Save', 'aria-valuenow="37"', 'Info', 'data-lg-ui']) assert.ok(html.includes(token), token)
+const amount = await renderToString(createSSRApp({
+  render: () => h(kit.GlassCounter, { value: -1234.5, locales: 'de-DE', format: { style: 'currency', currency: 'EUR' } }),
+}))
+assert.equal(amount.replace(/<[^>]*>/g, ''), new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(-1234.5))
+assert.ok(!amount.includes('aria-live'))
 const controls = await renderToString(createSSRApp({ render: () => h('main', [
   h(kit.GlassButton, null, () => 'Control'), h(kit.RangeSlider),
 ]) }))

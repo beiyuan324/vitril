@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { PopoverClose, PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger } from 'reka-ui'
+import { PopoverClose, PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger } from './reka-bridge.js'
 import type { GlassTempo } from './engine'
 import { GlassPopupAnchor, GlassPopupSurface, GlassPopupText, popupPlacement, useGlassPopup, usePopupPresence, type GlassPopupFrom } from './glass-popup'
 const props = withDefaults(defineProps<{label:string;disabled?:boolean;from?:GlassPopupFrom;tempo?:GlassTempo;over?:'center'|'edge'|'none';side?:'top'|'right'|'bottom'|'left';align?:'start'|'center'|'end';sideOffset?:number}>(),

@@ -258,6 +258,10 @@ await checkComponentPage('scripts/fixtures/form-controls.mjs',async page=>{
  assert.equal((await read()).form.sound,undefined)
  await page.locator('label').filter({hasText:'Device sound'}).tap()
  assert.equal((await read()).form.sound,'on')
+ // Chromium can keep the tapped label :active after forwarding its click.
+ // Its later release can clear even a native button's Space press before
+ // keyup. Start the independent keyboard action after that touch ends.
+ await page.waitForFunction(()=>!document.querySelector('label:active'))
  await sound.press('Space')
  assert.equal((await read()).form.sound,undefined)
  await clear.click()

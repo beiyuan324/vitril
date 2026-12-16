@@ -31,8 +31,8 @@
       "type": "list",
       "items": [
         {
-          "en": "**One engine.** One WebGL2 context draws every glass surface on the page, in plain TypeScript files with no graphics library; only Slider, Switch and Checkbox keep a renderer of their own, a second context in the same plain WebGL2. Where a component needs behaviour (keyboard, focus, forms, ARIA), it comes from UI SDK.",
-          "tr": "**Tek motor.** Sayfadaki cam yüzeyleri tek bir WebGL2 bağlamı çizer, düz TypeScript dosyalarında, grafik kütüphanesi olmadan; yalnızca Slider, Switch ve Checkbox kendi çizicisini kullanır, o da aynı düz WebGL2 ile ikinci bir bağlamdır. Bir bileşenin davranışa (klavye, odak, formlar, ARIA) ihtiyacı varsa, o UI SDK'dan gelir."
+          "en": "**Rendering.** CSS is the default. In optical mode a shared engine draws glass surfaces, while Slider, Switch and Checkbox use a separate renderer.",
+          "tr": "**Görüntüleme.** Varsayılan olarak CSS kullanılır. Optik modda ortak bir motor cam yüzeyleri çizer; Slider, Switch ve Checkbox ayrı bir çizici kullanır."
         },
         {
           "en": "**Your DOM.** The glass is a canvas behind your own elements, so any router, any styling and your own markup keep working.",

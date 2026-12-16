@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onScopeDispose, shallowRef, watch } from 'vue'
-import { FocusScope } from 'reka-ui'
+import { FocusScope } from './reka-bridge.js'
 import GlassCard from './GlassCard.vue'
 import GlassButton from './GlassButton.vue'
 import { followGlass, type GlassOptics } from './glass-layer'

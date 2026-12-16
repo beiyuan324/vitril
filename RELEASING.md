@@ -14,7 +14,7 @@
 
 ## 准备正式版本
 
-1. **先解决授权。** 核清 `GlassCounter` 所用 [Transitions.dev 代码](https://github.com/Jakubantalik/transitions.dev/blob/main/LICENSE)能否随组件库再分发，或独立重写并复测。将依据记录在 `packages/vue/credits.txt`，经评审后才能把 `Counter redistribution review: pending` 改为 `Counter redistribution review: approved`。改标记本身不构成授权。
+1. **先完成来源审查。** 旧版 `GlassCounter` 使用过 [Transitions.dev 代码](https://github.com/Jakubantalik/transitions.dev/blob/main/LICENSE)，现已改为单段本地化文本与 Web Animations 位移。复核新实现及来源，检查 npm 包、源码注册表、文档与离线 Demo 均未带入旧版逻辑。将依据记录在 `packages/vue/credits.txt`，经评审后才能把 `Counter redistribution review: pending` 改为 `Counter redistribution review: approved`。替换实现或修改标记本身不构成授权。
 2. 在发布 PR 中以 `packages/vue/package.json` 为唯一版本来源。选未用过的稳定版本 `X.Y.Z`（升级时应高于当前 `latest`），核对下表，同步更新包描述、`packages/vue/README.md` 和第三方声明，删除开发版专用说明。根目录始终保留 `private: true`。
 3. 用 Node.js 24 在干净的 Linux 环境中复现检查。下面的 `v1.2.3` 仅作示例，不会创建标签。开发包应被最后一项拒绝。
 

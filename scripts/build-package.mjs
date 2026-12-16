@@ -1,3 +1,5 @@
+import { publicLayers } from './public-layers.mjs'
+import './ensure-reka.mjs'
 import { execFileSync } from 'node:child_process'
 import { copyFileSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve, sep } from 'node:path'
@@ -21,7 +23,7 @@ const markers = {
   name: 'glass:mark-ui',
   enforce: 'post',
   transform(code, id) {
-    if (!id.startsWith(normalizePath(src) + '/') || id.includes('type=style') || !code.includes('class')) return
+    if (id.endsWith('/reka-bridge.js') || !id.startsWith(normalizePath(src) + '/') || id.includes('type=style') || !code.includes('class')) return
     const file = ts.createSourceFile(id, code, ts.ScriptTarget.Latest, false, ts.ScriptKind.JS)
     const positions = []
     function visit(node) {
@@ -87,13 +89,18 @@ for (const name of readdirSync(types, { recursive: true })) {
 }
 writeFileSync(join(dist, 'style.css.d.ts'), 'export {}\n')
 copyFileSync(join(root, 'LICENSE'), join(pkg, 'LICENSE'))
+// Keep the Node-only Vite adapter outside the Vue and browser entry graphs.
+writeFileSync(join(dist, 'vite.js'), publicLayers)
+copyFileSync(join(root, 'scripts/vitril-layers.d.mts'), join(dist, 'vite.d.ts'))
 
 // Keep full upstream notices even if the bundler strips source comments.
-const counter = join(dist, 'GlassCounter.js')
-const credit = read(join(src, 'GlassCounter.ts')).match(/\/\*\*[\s\S]*?\*\//)[0]
-if (!credit.includes('https://transitions.dev/')) throw new Error('Check GlassCounter source credit')
-writeFileSync(counter, credit + '\n' + read(counter))
-const notices = [read(join(pkg, 'credits.txt'))]
+// Do not accidentally reintroduce the old adaptation in code or declarations.
+for (const path of [join(src, 'GlassCounter.ts'), join(dist, 'GlassCounter.js'), join(types, 'GlassCounter.d.ts')]) {
+  if (/t-reel-(?:col|digit|sizer)|spinning-counter|transitions\.dev/i.test(read(path))) {
+    throw new Error('Review legacy counter material: ' + path)
+  }
+}
+const notices = [read(join(pkg, 'credits.txt')), read(join(root, 'scripts/reka-bridge-notices.txt'))]
 for (const file of ['glass-wave-model.ts', 'glass-wave-renderer.ts']) {
   const header = read(join(src, file)).split('\n\n')[0]
   if (!header.includes('MIT License. Copyright (c) 2026 Jakub Antalik.')) throw new Error('Check ' + file + ' notice')

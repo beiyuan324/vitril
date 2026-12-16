@@ -1,4 +1,6 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { publicLayers } from './public-layers.mjs'
+import './ensure-reka.mjs'
+import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, extname, relative, resolve, sep } from 'node:path'
 
 const root=resolve('src/components/liquid-glass')
@@ -14,7 +16,7 @@ const componentFiles={
 function dependency(base,wanted){
  const join=resolve(dirname(base),wanted)
  for(const candidate of [join,join+'.ts',join+'.tsx',join+'.vue',resolve(join,'index.ts')]){
-  if(candidate.startsWith(root+sep)&&existsSync(candidate)&&['.ts','.tsx','.vue'].includes(extname(candidate)))return candidate
+  if(candidate.startsWith(root+sep)&&existsSync(candidate)&&(['.ts','.tsx','.vue'].includes(extname(candidate))||candidate===resolve(root,'reka-bridge.js')))return candidate
  }
  throw new Error('Unresolved local registry dependency '+wanted+' in '+relative(root,base))
 }
@@ -23,6 +25,12 @@ function collect(entry){
  function visit(file){
   if(seen.has(file))return
   const content=readFileSync(file,'utf8');seen.set(file,content)
+  // JS is the runtime; its sibling is the declaration consumed by vue-tsc.
+  // Keep both in every standalone entry at one shared install destination.
+  if(file===resolve(root,'reka-bridge.js')) {
+   visit(resolve(root,'reka-bridge.d.ts'))
+   return
+  }
   const imports=content.matchAll(/(?:\bfrom\s+|\bimport\s*\(\s*)['"](\.[^'"]+)['"]/g)
   for(const [,id] of imports)visit(dependency(file,id))
  }
@@ -35,10 +43,14 @@ function collect(entry){
 const schema='https://shadcn-vue.com/schema/registry-item.json'
 const dirnameOut='public/r'
 mkdirSync(dirnameOut,{recursive:true})
+// Optional Node-only adapter for a host that imports raw Reka overlays too.
+// It is not a registry component, nor a dependency of ordinary source installs.
+writeFileSync(dirnameOut+'/vitril-layers.mjs',publicLayers)
+copyFileSync('scripts/vitril-layers.d.mts',dirnameOut+'/vitril-layers.d.mts')
 const registry=[]
 for(const [name,entry] of Object.entries(componentFiles)){
  const files=collect(entry)
- const dependencies=files.some(file=>file.content.includes("'reka-ui'"))?['reka-ui']:[]
+ const dependencies=files.some(file=>file.path.endsWith('/reka-bridge.d.ts'))?['reka-ui@2.12.0']:[]
  const item={$schema:schema,name,type:'registry:block',
   title:name==='liquid-glass'?'Vitril':name.split('-').map(x=>x[0].toUpperCase()+x.slice(1)).join(' '),
   description:'Vitril component source for Vue 3. Based on Liquid Glass UI (MIT).',

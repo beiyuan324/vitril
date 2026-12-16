@@ -37,5 +37,24 @@ carousel. The default performance profile does not require WebGL. Use
 Server code can import components without importing CSS. Components that
 mount runtime styles assume an app policy that allows those style tags.
 
+Vitril includes a shared, patched subset of Reka UI 2.12.0 for overlay
+cleanup. It does not modify the Reka UI installation in your project.
+Use one Vitril runtime throughout each overlay stack. If your Vite 7 app
+also uses raw Reka overlays, install `reka-ui@2.12.0` directly and opt in
+to a shared layer stack in your ESM Vite configuration:
+
+```ts
+import { defineConfig } from 'vite'
+import vue from '@vitejs/plugin-vue'
+import { vitrilLayers } from 'vitril/vite'
+
+export default defineConfig({ plugins: [vitrilLayers(), vue()] })
+```
+
+This checks the installed Reka version and patches the Vite module graph,
+not files on disk. Without the adapter, raw Reka and Vitril do not share a
+focus stack. Escape may close both overlays. Do not mix them on other
+bundlers, or load a separate registry copy alongside the package.
+
 See LICENSE and NOTICE.txt for upstream and third-party credits. Do not
 distribute this development build until the counter licensing review is resolved.

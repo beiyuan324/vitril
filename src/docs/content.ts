@@ -257,7 +257,7 @@ const EVERY_PAGE: DocPage[] = [
       {
         type: 'list',
         items: [
-          t('**One engine.** One WebGL2 context draws every glass surface on the page, in plain TypeScript files with no graphics library; only Slider, Switch and Checkbox keep a renderer of their own, a second context in the same plain WebGL2. Where a component needs behaviour (keyboard, focus, forms, ARIA), it comes from UI SDK.', '**Tek motor.** Sayfadaki cam yüzeyleri tek bir WebGL2 bağlamı çizer, düz TypeScript dosyalarında, grafik kütüphanesi olmadan; yalnızca Slider, Switch ve Checkbox kendi çizicisini kullanır, o da aynı düz WebGL2 ile ikinci bir bağlamdır. Bir bileşenin davranışa (klavye, odak, formlar, ARIA) ihtiyacı varsa, o UI SDK\'dan gelir.'),
+          t('**Rendering.** CSS is the default. In optical mode a shared engine draws glass surfaces, while Slider, Switch and Checkbox use a separate renderer.', '**Görüntüleme.** Varsayılan olarak CSS kullanılır. Optik modda ortak bir motor cam yüzeyleri çizer; Slider, Switch ve Checkbox ayrı bir çizici kullanır.'),
           t('**Your DOM.** The glass is a canvas behind your own elements, so any router, any styling and your own markup keep working.', '**Senin DOM\'un.** Cam, senin öğelerinin arkasındaki bir tuvaldir; her router, her stil ve kendi işaretlemen çalışmaya devam eder.'),
           t('**Free at rest.** The render loop runs only while a spring moves and stops completely when nothing does.', '**Dururken bedava.** Çizim döngüsü yalnız bir yay hareket ederken çalışır, hiçbir şey kıpırdamıyorsa tamamen durur.'),
         ],
@@ -284,32 +284,22 @@ const EVERY_PAGE: DocPage[] = [
     slug: 'installation',
     group: 'start',
     title: t('Installation', 'Kurulum'),
-    description: t('Add components with the shadcn CLI, or copy the folder by hand.', 'Bileşenleri shadcn CLI ile ekle ya da klasörü elle kopyala.'),
+    description: t('Add one Vue component or copy the complete library into your project.', 'Projene tek bir Vue bileşeni ekle veya tüm kütüphaneyi kopyala.'),
     blocks: [
       h('Requirements', 'Gereksinimler'),
       {
         type: 'list',
         items: [
-          t('React 19 (Next.js 15+, Vite, TanStack Start, React Router…)', 'React 19 (Next.js 15+, Vite, TanStack Start, React Router…)'),
-          t('Tailwind CSS v4', 'Tailwind CSS v4'),
-          t('An `@/` import alias pointing at your source folder (the shadcn default).', 'Kaynak klasörünü gösteren bir `@/` içe aktarma takma adı (shadcn varsayılanı).'),
+          t('Vue 3.5, TypeScript and Tailwind CSS 4. Point the @/ alias at src/.', 'Vue 3.5, TypeScript ve Tailwind CSS 4. @/ takma adını src/ klasörüne yönlendir.'),
+          t('For the complete library, install reka-ui and enable @vitejs/plugin-vue-jsx alongside the Vue plugin in Vite.', 'Tüm kütüphane için reka-ui paketini kur ve Vite içinde Vue eklentisinin yanında @vitejs/plugin-vue-jsx eklentisini etkinleştir.'),
         ],
       },
-      h('Frameworks', 'Framework\'ler'),
+      h('Source registry', 'Kaynak kaydı'),
       {
         type: 'p',
         text: t(
-          'The kit is written for React today. The glass is drawn by an engine in plain TypeScript that knows no framework, and the behaviour comes from UI SDK, which has a package for each framework below. So the same components are on their way to every one of them.',
-          'Kit bugün React için yazılı. Camı, hiçbir framework\'ü bilmeyen düz TypeScript bir motor çizer; davranış da aşağıdaki her framework için bir paketi olan UI SDK\'dan gelir. Bu yüzden aynı bileşenler hepsine geliyor.',
-        ),
-      },
-      { type: 'frameworks' },
-      h('With the CLI', 'CLI ile'),
-      {
-        type: 'p',
-        text: t(
-          'Every component page has its own command. This one installs all of them into `components/liquid-glass/`:',
-          'Her bileşen sayfasının kendi komutu var. Bu komut hepsini birden `components/liquid-glass/` içine kurar:',
+          'In the Vitril checkout, run npm ci, npm run build and npm run preview. In your own project, pass the full preview URL of the JSON file to shadcn-vue. Find individual entries at /r/index.json.',
+          'Vitril deposunda sırasıyla npm ci, npm run build ve npm run preview komutlarını çalıştır. Kendi projende JSON dosyasının tam önizleme adresini shadcn-vue aracına ver. Tek bileşenler için /r/index.json dosyasına bak.',
         ),
       },
       { type: 'install', item: 'liquid-glass' },
@@ -317,18 +307,20 @@ const EVERY_PAGE: DocPage[] = [
       {
         type: 'p',
         text: t(
-          'Copy `src/components/liquid-glass/` from the repository into your project as `components/liquid-glass/`. Nothing else is needed: no npm package, no CSS file (the components inject the few rules they need).',
-          'Depodaki `src/components/liquid-glass/` klasörünü projene `components/liquid-glass/` olarak kopyala. Başka bir şey gerekmez: npm paketi yok, CSS dosyası yok (bileşenler ihtiyaç duydukları birkaç kuralı kendileri ekler).',
+          'Copy src/components/liquid-glass/ into the same path in your project. This includes index.ts, which the example below imports. Keep the folder in the paths scanned by Tailwind.',
+          'src/components/liquid-glass/ klasörünü projenin aynı konumuna kopyala. Aşağıdaki örneğin kullandığı index.ts dosyası bu klasördedir. Tailwind bu klasörü taramalıdır.',
         ),
       },
       {
         type: 'code',
-        title: 'app.tsx',
-        code: `import { GlassButton } from '@/components/liquid-glass'
+        title: 'App.vue',
+        code: `<script setup lang="ts">
+import { GlassButton } from '@/components/liquid-glass'
+</script>
 
-export function Hero() {
-  return <GlassButton material="tinted" className="bg-sky-700 text-white">Get started</GlassButton>
-}`,
+<template>
+  <GlassButton>Get started</GlassButton>
+</template>`,
       },
       h('Dark mode', 'Karanlık mod'),
       {
@@ -336,14 +328,6 @@ export function Hero() {
         text: t(
           'The glass reads its colours from your CSS (the nearest opaque background and the element\'s own colours), so it follows whatever theme system you use. Clear glass picks its text colour from the tone it ends up, so labels stay readable on light and dark backdrops alike.',
           'Cam renklerini senin CSS\'inden okur (en yakın opak arka plan ve öğenin kendi renkleri); hangi tema sistemini kullanırsan onu izler. Berrak cam yazı rengini vardığı tondan seçer; etiketler açık ve koyu zeminlerde aynı şekilde okunur.',
-        ),
-      },
-      h('Next.js', 'Next.js'),
-      {
-        type: 'p',
-        text: t(
-          'The files already start with `"use client"`. Import them from server components as usual.',
-          'Dosyalar zaten `"use client"` ile başlıyor. Sunucu bileşenlerinden her zamanki gibi içe aktar.',
         ),
       },
     ],
@@ -413,8 +397,8 @@ export function Hero() {
       {
         type: 'p',
         text: t(
-          'The kit ships no icons: install an icon set before you build a toolbar. The examples use Hugeicons (`@hugeicons/react` with `@hugeicons/core-free-icons`), written `<HugeiconsIcon icon={PlayIcon} />`; any set of inline SVG icons works. Transport and editing actions (play, skip, undo, redo, split, zoom) are icons, each with an `aria-label`. Choices the user reads (tabs, options, the main call to action) stay words. `GlassButton` takes its icon as `icon`; an icon alone is `className="w-10 !px-0"` at `md`. The component sizes the icon: never set its size.',
-          'Kit ikon getirmez: araç çubuğu kurmadan önce bir ikon seti kur. Örnekler Hugeicons kullanır (`@hugeicons/react` ile `@hugeicons/core-free-icons`), `<HugeiconsIcon icon={PlayIcon} />` diye yazılır; satır içi SVG olan her set çalışır. Oynatma ve düzenleme eylemleri (oynat, atla, geri al, yinele, böl, yakınlaştır) ikondur ve her biri bir `aria-label` taşır. Kullanıcının okuduğu seçimler (sekmeler, seçenekler, ana eylem) kelime kalır. `GlassButton` ikonunu `icon` ile alır; tek başına ikon `md` boyda `className="w-10 !px-0"` olur. İkonun boyunu bileşen kurar: asla kendin verme.',
+          'Use inline SVG or your preferred Vue icon set. Give each icon-only button an accessible name with aria-label. Keep labels visible for tabs, options and primary actions.',
+          'Satır içi SVG veya tercih ettiğin Vue simge setini kullan. Yalnızca simgeden oluşan düğmelere aria-label ile erişilebilir bir ad ver. Sekmeler, seçenekler ve birincil işlemler için etiketleri görünür tut.',
         ),
       },
       {
@@ -577,44 +561,24 @@ export function Toolbar() {
     slug: 'ai',
     group: 'start',
     title: t('For AI agents', 'Yapay zekâ ajanları için'),
-    description: t(
-      'Machine-readable docs and a skill, so assistants install the real components instead of re-inventing them.',
-      'Makinece okunur dokümanlar ve bir skill: asistanlar bileşenleri yeniden icat etmek yerine gerçeğini kursun.',
-    ),
+    description: t('Vue examples and registry files for coding assistants.', 'Kodlama asistanları için Vue örnekleri ve kaynak dosyaları.'),
     blocks: [
-      {
-        type: 'p',
-        text: t(
-          'Every page of these docs exists as Markdown, and the whole set is published as `llms.txt` and `llms-full.txt`. Point your assistant at them, or install the skill.',
-          'Bu dokümanın her sayfası Markdown olarak da var; tamamı `llms.txt` ve `llms-full.txt` olarak yayımlanır. Asistanını bunlara yönlendir ya da skill\'i kur.',
-        ),
-      },
       {
         type: 'list',
         items: [
-          t('`/llms.txt` — index of every page with one line each.', '`/llms.txt` — her sayfanın tek satırlık dizini.'),
-          t('`/llms-full.txt` — every page, every example, every prop in one file.', '`/llms-full.txt` — tüm sayfalar, örnekler ve prop\'lar tek dosyada.'),
-          t('`/docs/<page>.md` — one page as Markdown (also under `/tr/docs/`).', '`/docs/<sayfa>.md` — tek sayfa Markdown olarak (`/tr/docs/` altında da).'),
-          t('`/r/<item>.json` — shadcn registry items.', '`/r/<öğe>.json` — shadcn registry öğeleri.'),
+          t('/llms.txt — documentation index.', '/tr/llms.txt — doküman dizini.'),
+          t('/llms-full.txt — all pages and examples.', '/tr/llms-full.txt — tüm sayfalar ve örnekler.'),
+          t('/docs/button.md — one component as Markdown.', '/tr/docs/button.md — tek bileşenin Markdown sayfası.'),
+          t('/r/index.json — Vue registry entries.', '/r/index.json — Vue bileşen kayıtları.'),
         ],
       },
-      h('Install the skill', 'Skill\'i kur'),
-      { type: 'code', title: 'terminal', code: `npx skills add bilalgursen/liquid-glass` },
+      h('Example prompt', 'Örnek istem'),
       {
         type: 'p',
         text: t(
-          'The skill teaches an agent which component fits which need, the install command, the props, and the rule that matters most: copy the files verbatim and customise only through props and classes. From an example it takes how a component is called; the example\'s text, data and links are placeholders it replaces with yours.',
-          'Skill, ajana hangi bileşenin hangi ihtiyaca uyduğunu, kurulum komutunu, prop\'ları ve en önemli kuralı öğretir: dosyaları birebir kopyala, yalnız prop ve sınıflarla özelleştir. Bir örnekten bileşenin nasıl çağrıldığını alır; örneğin metni, verisi ve bağlantıları yer tutucudur, onları seninkilerle değiştirir.',
+          'Read /docs/action-button.md and use /r/action-button.json to add a Vue button that shows progress while saving. Use the public props rather than editing the renderer.',
+          'Kaydetme sırasında ilerlemeyi gösteren bir Vue düğmesi eklemek için /tr/docs/action-button.md sayfasını oku ve /r/action-button.json dosyasını kullan. Çiziciyi düzenlemek yerine bileşenin prop’larını kullan.',
         ),
-      },
-      h('A prompt that works', 'İşe yarayan bir istem'),
-      {
-        type: 'code',
-        title: 'prompt',
-        code: `Add a glass "Deploy" button that shows Deploying… then Deployed ✓.
-Use Liquid Glass UI (https://liquidglass.onemorethink.dev/llms.txt):
-install it with the shadcn CLI, use its GlassActionButton as documented,
-and do not modify the files in components/liquid-glass/.`,
       },
     ],
   },
@@ -649,8 +613,8 @@ and do not modify the files in components/liquid-glass/.`,
       {
         type: 'note',
         text: t(
-          'The button underneath is UI SDK\'s, so Button needs `@ui-sdk/core` and `@ui-sdk/react`. Return a Promise from `onClick` and the button stays pending until it settles: it ignores further presses and says so to screen readers. The install command adds both packages at the exact version this was built on: UI SDK is in beta and its API may still change.',
-          'Alttaki buton UI SDK\'nın butonudur; bu yüzden Button `@ui-sdk/core` ve `@ui-sdk/react` paketlerine ihtiyaç duyar. `onClick`\'ten bir Promise döndürürsen buton, o sonuçlanana kadar beklemede kalır: yeni basışları yok sayar ve bunu ekran okuyuculara bildirir. Kurulum komutu iki paketi, bileşenin yazıldığı tam sürümle ekler: UI SDK beta aşamasında ve API\'si hâlâ değişebilir.',
+          'Pass an async function to the action prop to keep the button busy and ignore repeat presses until it settles.',
+          'İşlem bitene kadar düğmeyi meşgul tutmak ve tekrarlanan basışları yok saymak için action prop’una asenkron bir işlev ver.',
         ),
       },
       h('Usage', 'Kullanım'),
@@ -923,13 +887,6 @@ function showPage() {
         ],
       },
       { type: 'install', item: 'tabs' },
-      {
-        type: 'note',
-        text: t(
-          'The behaviour (one tab stop, arrow keys, a hidden radio per option for forms) comes from UI SDK\'s segmented control, so Tabs needs `@ui-sdk/core` and `@ui-sdk/react`. The install command adds them at the exact version this was built on: UI SDK is in beta and its API may still change.',
-          'Davranış (tek sekme durağı, ok tuşları, formlar için her seçeneğe gizli bir radio) UI SDK\'nın segmented control\'ünden gelir; bu yüzden Tabs `@ui-sdk/core` ve `@ui-sdk/react` paketlerine ihtiyaç duyar. Kurulum komutu onları, bileşenin yazıldığı tam sürümle ekler: UI SDK beta aşamasında ve API\'si hâlâ değişebilir.',
-        ),
-      },
       h('Usage', 'Kullanım'),
       {
         type: 'code',
@@ -1345,13 +1302,6 @@ const [view, setView] = useState('week')
         ],
       },
       { type: 'install', item: 'slider' },
-      {
-        type: 'note',
-        text: t(
-          'Slider, Switch and Checkbox are drawn by their own renderer, in plain WebGL2 with no graphics library, and take their behaviour (keyboard, the label, the input a form reads) from UI SDK: `@ui-sdk/core` and `@ui-sdk/react`. The install command adds both; UI SDK is in beta, so it is added at the exact version this was built on.',
-          'Slider, Switch ve Checkbox kendi çizicileriyle, grafik kütüphanesi olmadan düz WebGL2 ile çizilir; davranışlarını (klavye, etiket, formun okuduğu girdi) UI SDK\'dan alır: `@ui-sdk/core` ve `@ui-sdk/react`. Kurulum komutu ikisini de ekler; UI SDK beta aşamasında olduğu için bileşenin yazıldığı tam sürümle eklenir.',
-        ),
-      },
       h('Usage', 'Kullanım'),
       {
         type: 'code',
@@ -1387,7 +1337,7 @@ const [volume, setVolume] = useState(60)
           { name: 'min / max / step', type: 'number', default: '0 / 100 / 1', description: t('The range and its step.', 'Aralık ve adımı.') },
           { name: 'label', type: 'string', default: "'Volume'", description: t('Label above the track; an empty string hides it.', 'Rayın üstündeki etiket; boş dize gizler.') },
           { name: 'name', type: 'string', description: t('Submits the value under this name with the form around it.', 'Değeri, çevresindeki formla bu adla gönderir.') },
-          { name: 'showValue', type: 'boolean', default: 'true', description: t('Shows the value next to the label. Its digits roll to the new value on drums (GlassCounter, in `glass-counter.tsx`), the way the value went.', 'Değeri etiketin yanında gösterir. Basamakları yeni değere tambur üzerinde, değerin gittiği yöne dönerek geçer (GlassCounter, `glass-counter.tsx`).') },
+          { name: 'showValue', type: 'boolean', default: 'true', description: t('Shows the current value beside the label. GlassCounter animates short changes and keeps up with dragging.', 'Güncel değeri etiketin yanında gösterir. GlassCounter kısa değişiklikleri hareketlendirir ve sürükleme sırasında değeri anında günceller.') },
           { name: 'size', type: "'sm' | 'md' | 'lg' | 'xl'", default: "'md'", description: t('Track height 8, 12, 18 or 26 px; the glass scales with it.', 'Ray yüksekliği 8, 12, 18 ya da 26 px; cam onunla ölçeklenir.') },
           { name: 'startIcon / endIcon', type: "IconName | 'none'", default: "'none'", description: t('Icons at either end of the track.', 'Rayın iki ucundaki ikonlar.') },
           { name: 'color', type: 'string', default: "'#3291FF'", description: t('The filled part of the track: a hex, `rgb()` or named colour, not a CSS variable.', 'Rayın dolu kısmı: hex, `rgb()` ya da adlandırılmış bir renk; CSS değişkeni olmaz.') },
@@ -1446,8 +1396,8 @@ const [on, setOn] = useState(false)
       {
         type: 'p',
         text: t(
-          'Tap to flip, or hold the knob and drag it across. Needs UI SDK, like Slider.',
-          'Dokununca çevrilir; ya da topuzu tutup karşıya sürükle. Slider gibi UI SDK gerektirir.',
+          'Tap to flip, or hold the knob and drag it across.',
+          'Dokununca çevrilir; ya da topuzu tutup karşıya sürükle.',
         ),
       },
       h('Examples', 'Örnekler'),
@@ -1526,8 +1476,8 @@ const [remember, setRemember] = useState(true)
       {
         type: 'p',
         text: t(
-          'The glass cap is there at rest, not only while pressed. Needs UI SDK, like Slider.',
-          'Cam kapak yalnız basılıyken değil, dururken de oradadır. Slider gibi UI SDK gerektirir.',
+          'The glass cap is there at rest, not only while pressed.',
+          'Cam kapak yalnız basılıyken değil, dururken de oradadır.',
         ),
       },
       h('Examples', 'Örnekler'),
@@ -1594,13 +1544,6 @@ const [remember, setRemember] = useState(true)
         ],
       },
       { type: 'install', item: 'select' },
-      {
-        type: 'note',
-        text: t(
-          'The behaviour (keyboard, typeahead, focus, positioning, ARIA) comes from UI SDK, so Select needs `@ui-sdk/core` and `@ui-sdk/react`. The install command adds them at the exact version this was built on: UI SDK is in beta and its API may still change.',
-          'Davranış (klavye, harfle arama, odak, konumlandırma, ARIA) UI SDK\'dan gelir; bu yüzden Select `@ui-sdk/core` ve `@ui-sdk/react` paketlerine ihtiyaç duyar. Kurulum komutu onları, bileşenin yazıldığı tam sürümle ekler: UI SDK beta aşamasında ve API\'si hâlâ değişebilir.',
-        ),
-      },
       h('Usage', 'Kullanım'),
       {
         type: 'code',
@@ -1721,13 +1664,6 @@ const popup = useGlassPopup()
         ],
       },
       { type: 'install', item: 'button-group' },
-      {
-        type: 'note',
-        text: t(
-          'The group is a toolbar, and its behaviour (one tab stop, the arrow keys between its items, disabled items that stay reachable, ARIA) comes from UI SDK, so Button Group needs `@ui-sdk/core` and `@ui-sdk/react`. The install command adds them at the exact version this was built on: UI SDK is in beta and its API may still change.',
-          'Grup bir araç çubuğudur ve davranışı (tek Tab durağı, öğeler arasında ok tuşları, erişilebilir kalan devre dışı öğeler, ARIA) UI SDK\'dan gelir; bu yüzden Button Group `@ui-sdk/core` ve `@ui-sdk/react` paketlerine ihtiyaç duyar. Kurulum komutu onları, bileşenin yazıldığı tam sürümle ekler: UI SDK beta aşamasında ve API\'si hâlâ değişebilir.',
-        ),
-      },
       h('Usage', 'Kullanım'),
       {
         type: 'code',
@@ -1879,13 +1815,6 @@ const popup = useGlassPopup()
         ],
       },
       { type: 'install', item: 'dropdown-menu' },
-      {
-        type: 'note',
-        text: t(
-          'The behaviour (keyboard, typeahead, focus, positioning, ARIA) comes from UI SDK, so Dropdown Menu needs `@ui-sdk/core` and `@ui-sdk/react`. The install command adds them at the exact version this was built on: UI SDK is in beta and its API may still change.',
-          'Davranış (klavye, harfle arama, odak, konumlandırma, ARIA) UI SDK\'dan gelir; bu yüzden Dropdown Menu `@ui-sdk/core` ve `@ui-sdk/react` paketlerine ihtiyaç duyar. Kurulum komutu onları, bileşenin yazıldığı tam sürümle ekler: UI SDK beta aşamasında ve API\'si hâlâ değişebilir.',
-        ),
-      },
       h('Usage', 'Kullanım'),
       {
         type: 'code',
@@ -2004,13 +1933,6 @@ const popup = useGlassPopup()
         ],
       },
       { type: 'install', item: 'popover' },
-      {
-        type: 'note',
-        text: t(
-          'The behaviour (the top layer, positioning, focus, Escape, the outside press, ARIA) comes from UI SDK, so Popover needs `@ui-sdk/core` and `@ui-sdk/react`. The install command adds them at the exact version this was built on: UI SDK is in beta and its API may still change.',
-          'Davranış (üst katman, konumlandırma, odak, Escape, dışarı basma, ARIA) UI SDK\'dan gelir; bu yüzden Popover `@ui-sdk/core` ve `@ui-sdk/react` paketlerine ihtiyaç duyar. Kurulum komutu onları, bileşenin yazıldığı tam sürümle ekler: UI SDK beta aşamasında ve API\'si hâlâ değişebilir.',
-        ),
-      },
       h('Usage', 'Kullanım'),
       {
         type: 'code',
@@ -2132,13 +2054,6 @@ const popup = useGlassPopup({ opening: 'morph' })
         ],
       },
       { type: 'install', item: 'menu' },
-      {
-        type: 'note',
-        text: t(
-          'The behaviour (keyboard, typeahead, focus, submenus, positioning, ARIA) comes from UI SDK, so Menu needs `@ui-sdk/core` and `@ui-sdk/react`. The install command adds them at the exact version this was built on: UI SDK is in beta and its API may still change.',
-          'Davranış (klavye, harfle arama, odak, alt menüler, konumlandırma, ARIA) UI SDK\'dan gelir; bu yüzden Menu `@ui-sdk/core` ve `@ui-sdk/react` paketlerine ihtiyaç duyar. Kurulum komutu onları, bileşenin yazıldığı tam sürümle ekler: UI SDK beta aşamasında ve API\'si hâlâ değişebilir.',
-        ),
-      },
       h('Usage', 'Kullanım'),
       {
         type: 'code',
@@ -2304,13 +2219,6 @@ const popup = useGlassPopup({ opening: 'morph' })
         ],
       },
       { type: 'install', item: 'search' },
-      {
-        type: 'note',
-        text: t(
-          'The behaviour (the list, the highlight and arrow keys, Enter, the announcements, ARIA) comes from UI SDK\'s Command, so Search needs `@ui-sdk/core` and `@ui-sdk/react`. The install command adds them at the exact version this was built on: UI SDK is in beta and its API may still change.',
-          'Davranış (liste, vurgu ve ok tuşları, Enter, duyurular, ARIA) UI SDK\'nın Command\'ından gelir; bu yüzden Search `@ui-sdk/core` ve `@ui-sdk/react` paketlerine ihtiyaç duyar. Kurulum komutu onları, bileşenin yazıldığı tam sürümle ekler: UI SDK beta aşamasında ve API\'si hâlâ değişebilir.',
-        ),
-      },
       h('Usage', 'Kullanım'),
       {
         type: 'code',
@@ -2439,13 +2347,6 @@ const popup = useGlassPopup({ opening: 'morph' })
         ],
       },
       { type: 'install', item: 'input' },
-      {
-        type: 'note',
-        text: t(
-          'The behaviour (the native field, the form it is in, UI SDK\'s Field and its label and errors, and the reason each change is made) comes from UI SDK\'s Input, so Input needs `@ui-sdk/core` and `@ui-sdk/react`. The install command adds them at the exact version this was built on: UI SDK is in beta and its API may still change.',
-          'Davranış (yerel alan, içinde olduğu form, UI SDK\'nın Field\'ı ile etiketi ve hataları, her değişikliğin nedeni) UI SDK\'nın Input\'undan gelir; bu yüzden Input `@ui-sdk/core` ve `@ui-sdk/react` paketlerine ihtiyaç duyar. Kurulum komutu onları, bileşenin yazıldığı tam sürümle ekler: UI SDK beta aşamasında ve API\'si hâlâ değişebilir.',
-        ),
-      },
       h('Usage', 'Kullanım'),
       {
         type: 'code',
@@ -2489,7 +2390,6 @@ import { GlassInput, GlassInputError } from '@/components/liquid-glass/glass-inp
           { name: 'clearLabel', type: 'string', default: "'Clear'", description: t('The clear button\'s accessible name. Write it in the page\'s language.', 'Temizle düğmesinin erişilebilir adı. Sayfanın dilinde yaz.') },
           { name: 'shake', type: 'boolean', default: 'true', description: t('Shake from side to side when the value fails its check: on a submit, and when the Field marks it invalid. Inside a Field the whole Field shakes, its label and its message too.', 'Değer kontrolden geçemeyince iki yana sallanır: bir gönderimde ve Field onu geçersiz işaretlediğinde. Bir Field içindeyse etiketi ve mesajıyla birlikte bütün Field sallanır.') },
           { name: 'value / defaultValue / onValueChange', type: 'UI SDK Input', description: t('As on UI SDK\'s Input: the value, for a controlled field, or the one it starts with; and the change, with its reason (`input-change`, `clear-press`, `reset`, `imperative`). `details.cancel()` keeps the text as it was.', 'UI SDK\'nın Input\'undaki gibi: kontrollü alan için değer ya da başladığı değer; ve değişiklik, nedeniyle birlikte (`input-change`, `clear-press`, `reset`, `imperative`). `details.cancel()` yazıyı olduğu gibi bırakır.') },
-          { name: 'controller', type: 'InputController', description: t('From `createInputController()` of `@ui-sdk/react/input`: reads, writes, clears and focuses the field from anywhere.', '`@ui-sdk/react/input` içindeki `createInputController()` ile: alanı her yerden okur, yazar, temizler ve odaklar.') },
           { name: 'material', type: "'clear' | 'tinted'", default: "'clear'", description: t('Clear glass frosts and bends what is behind; tinted takes the colour of your own `bg-*` class.', 'Berrak cam arkasındakini buzlar ve büker; renkli cam kendi `bg-*` sınıfının rengini alır.') },
           { name: 'tint', type: 'number', default: '0.74', description: t('Clear glass: how much tint covers the backdrop (0–1).', 'Berrak cam: arka planı ne kadar ton örter (0–1).') },
           { name: 'blur', type: 'number', default: '3.5', description: t('Clear glass: how much the backdrop is frosted, in px.', 'Berrak cam: arka planın ne kadar buzlandığı, px.') },
@@ -2542,13 +2442,6 @@ import { GlassInput, GlassInputError } from '@/components/liquid-glass/glass-inp
         ],
       },
       { type: 'install', item: 'dialog' },
-      {
-        type: 'note',
-        text: t(
-          'The behaviour (the top layer, the inert page, the focus trap, Escape, the outside press, forms, ARIA) comes from UI SDK, so Dialog needs `@ui-sdk/core` and `@ui-sdk/react`. The install command adds them at the exact version this was built on: UI SDK is in beta and its API may still change.',
-          'Davranış (üst katman, etkisiz sayfa, odak tuzağı, Escape, dışarı basma, formlar, ARIA) UI SDK\'dan gelir; bu yüzden Dialog `@ui-sdk/core` ve `@ui-sdk/react` paketlerine ihtiyaç duyar. Kurulum komutu onları, bileşenin yazıldığı tam sürümle ekler: UI SDK beta aşamasında ve API\'si hâlâ değişebilir.',
-        ),
-      },
       h('Usage', 'Kullanım'),
       {
         type: 'code',
@@ -2767,13 +2660,6 @@ async function remove() {
         ],
       },
       { type: 'install', item: 'accordion' },
-      {
-        type: 'note',
-        text: t(
-          'The behaviour (which items are open, the keyboard, the headings, ARIA, find in page) comes from UI SDK, so Accordion needs `@ui-sdk/core` and `@ui-sdk/react`. The install command adds them at the exact version this was built on: UI SDK is in beta and its API may still change.',
-          'Davranış (hangi öğelerin açık olduğu, klavye, başlıklar, ARIA, sayfada bul) UI SDK\'dan gelir; bu yüzden Accordion `@ui-sdk/core` ve `@ui-sdk/react` paketlerine ihtiyaç duyar. Kurulum komutu onları, bileşenin yazıldığı tam sürümle ekler: UI SDK beta aşamasında ve API\'si hâlâ değişebilir.',
-        ),
-      },
       h('Usage', 'Kullanım'),
       {
         type: 'code',
@@ -3087,13 +2973,6 @@ import { toast } from '@/components/liquid-glass/toast'
         ],
       },
       { type: 'install', item: 'date-reel' },
-      {
-        type: 'note',
-        text: t(
-          'The behaviour (the segments in the locale\'s order, the arrow keys, typing digits, AM and PM, min and max, unavailable dates, the hidden input the form submits, the Field it is in) comes from UI SDK\'s Date Input (Time Input with `mode="time"`), so Date Reel needs `@ui-sdk/core` and `@ui-sdk/react`. The install command adds them at the exact version this was built on: UI SDK is in beta and its API may still change.',
-          'Davranış (yerel ayarın sırasıyla segmentler, ok tuşları, rakam yazmak, 12 saatlik düzende ÖÖ ve ÖS, min ve max, seçilemeyen tarihler, formun gönderdiği gizli input, içinde durduğu Field) UI SDK\'nın Date Input\'undan (`mode="time"` ile Time Input) gelir; bu yüzden Date Reel `@ui-sdk/core` ve `@ui-sdk/react` paketlerine ihtiyaç duyar. Kurulum komutu onları, bileşenin yazıldığı tam sürümle ekler: UI SDK beta aşamasında ve API\'si hâlâ değişebilir.',
-        ),
-      },
       h('Usage', 'Kullanım'),
       {
         type: 'code',
@@ -3171,13 +3050,6 @@ import { toast } from '@/components/liquid-glass/toast'
         ],
       },
       { type: 'install', item: 'carousel' },
-      {
-        type: 'note',
-        text: t(
-          'The behaviour (native scrolling and snapping, the drag and its pull past an end, the arrow keys, Home and End, the loop, rotation and what pauses it, the roles and the announcements) comes from UI SDK\'s Carousel, so Carousel needs `@ui-sdk/core` and `@ui-sdk/react`. The install command adds them at the exact version this was built on: UI SDK is in beta and its API may still change.',
-          'Davranış (yerel kaydırma ve yerine oturma, sürükleme ve uçtan öteye çekme, ok tuşları, Home ve End, döngü, kendi kendine dönme ve onu duraklatanlar, roller ve duyurular) UI SDK\'nın Carousel\'inden gelir; bu yüzden Carousel `@ui-sdk/core` ve `@ui-sdk/react` paketlerine ihtiyaç duyar. Kurulum komutu onları, bileşenin yazıldığı tam sürümle ekler: UI SDK beta aşamasında ve API\'si hâlâ değişebilir.',
-        ),
-      },
       h('Usage', 'Kullanım'),
       {
         type: 'code',

@@ -49,13 +49,6 @@
       "item": "popover"
     },
     {
-      "type": "note",
-      "text": {
-        "en": "The behaviour (the top layer, positioning, focus, Escape, the outside press, ARIA) comes from UI SDK, so Popover needs `@ui-sdk/core` and `@ui-sdk/react`. The install command adds them at the exact version this was built on: UI SDK is in beta and its API may still change.",
-        "tr": "Davranış (üst katman, konumlandırma, odak, Escape, dışarı basma, ARIA) UI SDK'dan gelir; bu yüzden Popover `@ui-sdk/core` ve `@ui-sdk/react` paketlerine ihtiyaç duyar. Kurulum komutu onları, bileşenin yazıldığı tam sürümle ekler: UI SDK beta aşamasında ve API'si hâlâ değişebilir."
-      }
-    },
-    {
       "type": "h",
       "text": {
         "en": "Usage",

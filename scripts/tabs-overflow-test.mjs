@@ -75,47 +75,61 @@ await checkComponentPage('scripts/fixtures/tabs-overflow.mjs',async page=>{
    await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})
    await settle()
   }
-  for(const mode of ['latin','rtl']){
+  const prepareStrip=async mode=>{
    await page.evaluate(mode=>window.fixture.set({mode,width:192,value:'0'}),mode)
    const curr=await dimensions(),sx=curr.x+curr.width/2,sy=curr.y+15
+   assert(await page.evaluate(([x,y])=>document.getElementById('tabs').contains(document.elementFromPoint(x,y)),[sx,sy]),mode+' native input must start over the strip')
    const before=await measure()
+   assert.equal(before.left,0)
+   return {curr,sx,sy,before}
+  }
+  // Probe both wheel axes before any touchscreen flings. Even after a trusted
+  // touch scrollend, Chromium can route the next vertical wheel to the previous
+  // horizontal scroller (also reproduced with two plain nested scrollboxes).
+  for(const mode of ['latin','rtl']){
+   const {sx,sy,before}=await prepareStrip(mode)
    await page.mouse.move(sx,sy)
    await page.mouse.wheel(mode==='rtl'?-94:94,0)
-   try{await page.waitForFunction(()=>Math.abs(document.getElementById('tabs').scrollLeft)>35,{},{timeout:1000})}catch{}
+   await page.waitForFunction(()=>Math.abs(document.getElementById('tabs').scrollLeft)>35,{},{timeout:1000})
    const wheel=await measure()
-   if(Math.abs(wheel.left)<35||JSON.stringify(wheel.outer)!==JSON.stringify(before.outer)||wheel.events.length){
-    failures.push({mode,input:'horizontal wheel',before,wheel})
-   }
+   assert(Math.abs(wheel.left)>35)
+   assert.deepEqual([wheel.outer,wheel.value,wheel.events],[before.outer,'0',[]],mode+' horizontal wheel stays local')
    await nativeScroll(0,before.outer[3])
    await page.mouse.move(sx,sy)
    await page.mouse.wheel(0,53)
-   await page.waitForFunction(start=>document.getElementById('scroller').scrollTop>start,before.outer[3],{timeout:1500})
+   try{
+    await page.waitForFunction(start=>document.getElementById('scroller').scrollTop>start,before.outer[3],{timeout:1500})
+   }catch(error){
+    console.error(mode+' vertical wheel failed',{before,wheel,after:await measure()})
+    throw error
+   }
    const verticalWheel=await measure()
    assert.deepEqual([verticalWheel.left,verticalWheel.value,verticalWheel.events],[0,'0',[]],'vertical wheel stays native to the outer column')
-   await nativeScroll(0,before.outer[3])
+   console.log(mode+' wheel',{horizontal:wheel.left,outerTop:[before.outer[3],verticalWheel.outer[3]]})
+  }
+  for(const mode of ['latin','rtl']){
+   const {curr,sy,before}=await prepareStrip(mode)
    const start=curr.x+curr.width*(mode==='rtl'?.14:.86),finish=curr.x+curr.width*(mode==='rtl'?.86:.14)
-  if(mode==='latin')await page.evaluate(()=>{
-   const strip=document.getElementById('tabs')
-   let released=false
-   window.ltrTouchSettled=false
-   strip.addEventListener('touchend',event=>{released=event.isTrusted},{passive:true,once:true})
-   function onScrollEnd(event){
-    if(!released||!event.isTrusted||event.target!==strip)return
-    window.ltrTouchSettled=true
-    strip.removeEventListener('scrollend',onScrollEnd)
-   }
-   strip.addEventListener('scrollend',onScrollEnd)
-  })
+   await page.evaluate(()=>{
+    const strip=document.getElementById('tabs')
+    let released=false
+    window.touchSettled=false
+    strip.addEventListener('touchend',event=>{released=event.isTrusted},{passive:true,once:true})
+    function onScrollEnd(event){
+     if(!released||!event.isTrusted||event.target!==strip)return
+     window.touchSettled=true
+     strip.removeEventListener('scrollend',onScrollEnd)
+    }
+    strip.addEventListener('scrollend',onScrollEnd)
+   })
    await moveTouch(start,finish,sy)
-   try{await page.waitForFunction(()=>Math.abs(document.getElementById('tabs').scrollLeft)>35,{},{timeout:1000})}catch{}
+   await page.waitForFunction(()=>Math.abs(document.getElementById('tabs').scrollLeft)>35,{},{timeout:1000})
    const pan=await measure()
-   if(Math.abs(pan.left)<35||JSON.stringify(pan.outer)!==JSON.stringify(before.outer)||pan.events.length){
-    failures.push({mode,input:'native touch pan',before,pan})
-   }
-   console.log(mode+' native input',{wheel:wheel.left,pan:pan.left,outerUnchanged:JSON.stringify(pan.outer)===JSON.stringify(before.outer)})
-  // Changing dir on the same scroller while its LTR fling is still active can
-  // leave the next trusted RTL wheel running against the previous gesture.
-  if(mode==='latin')await page.waitForFunction(()=>window.ltrTouchSettled)
+   assert(Math.abs(pan.left)>35)
+   assert.deepEqual([pan.outer,pan.value,pan.events],[before.outer,'0',[]],mode+' native touch pan stays local')
+   // Finish each real pan before changing direction or resizing the strip.
+   await page.waitForFunction(()=>window.touchSettled)
+   console.log(mode+' native touch pan',{left:pan.left})
   }
 
   await cdp.send('Page.setFontSizes',{fontSizes:{standard:16,fixed:13}})

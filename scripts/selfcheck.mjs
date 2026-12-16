@@ -18,6 +18,8 @@ const regressions = [
  'scripts/slide-hold-visibility-test.mjs',
  'scripts/search-editing-test.mjs',
  'scripts/header-drawer-lifecycle-test.mjs',
+ 'scripts/popup-trusted-retention-test.mjs',
+ 'scripts/popup-retention-test.mjs',
  'scripts/date-reel-fieldset-test.mjs',
  'scripts/select-form-owner-test.mjs',
  'scripts/carousel-focus-rotation-test.mjs',
@@ -27,6 +29,8 @@ const regressions = [
  'scripts/input-native-validation-test.mjs',
  'scripts/input-error-neighbor-test.mjs',
  'scripts/accordion-opening-size-test.mjs',
+ 'scripts/counter-format-test.mjs',
+ 'scripts/counter-visibility-test.mjs',
  'scripts/tabs-overflow-test.mjs',
  'scripts/tabs-no-resize-observer-test.mjs',
  'scripts/toast-timers-test.mjs',
@@ -45,5 +49,9 @@ function check(label, args) {
 }
 for (const args of steps) check('npm run ' + args.join(' '), [npm, 'run', ...args])
 for (const file of regressions) check('node ' + file, [file])
+// 51b8ffd passed its functional CI but leaked on touch. The standalone
+// bundle is a separate build, so it must pass both collection checks too.
+check('node scripts/popup-retention-test.mjs --offline', ['scripts/popup-retention-test.mjs', '--offline'])
+check('node scripts/popup-trusted-retention-test.mjs --offline', ['scripts/popup-trusted-retention-test.mjs', '--offline'])
 console.log('\nPASS: code, production routes, core interactions, offline fallback, and simulated touch.')
 console.log('Software performance, exact React parity, and physical Android are separate checks.')

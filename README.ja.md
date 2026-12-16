@@ -40,6 +40,8 @@ npm run preview -- --host 127.0.0.1
 | ボタンとその動作に必要なファイル | `/r/button.json` | Vue 3.5、Tailwind CSS 4 |
 | ライブラリ一式 | `/r/liquid-glass.json` | 上記に加えて [Vue JSX プラグイン](vite.config.ts) が必要です。依存パッケージとして Reka UI が指定されています。 |
 
+ソースを直接コピーする場合は、先に `npm run bridge` を実行し、生成された `reka-bridge.js` と型宣言もコピーしてください。必要なファイルはレジストリに含まれます。ポップアップには同じ Vitril を使ってください。Reka UI と併用する場合は、Esc で両方が閉じないように、先に [Vite 用の共有プラグイン](POPUP-RETENTION.md) を設定してください。
+
 <a name="button"></a>
 
 ## 押すたびに数が増えるボタン

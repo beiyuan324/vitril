@@ -13,7 +13,7 @@ const outDir = process.env.TOAST_DOCS_DIST || 'dist'
 const root = file => resolve(outDir,file)
 const registry = JSON.parse(await read(root('r/toast.json')))
 const full = JSON.parse(await read(root('r/liquid-glass.json')))
-assert.deepEqual(registry.dependencies,['reka-ui'])
+assert.deepEqual(registry.dependencies,['reka-ui@2.12.0'])
 const examples = md => [...md.matchAll(/```vue\n([\s\S]*?)\n```/g)].map(m=>m[1])
 const source = examples(await read(root('docs/toast.md')))
 assert.equal(source.length,6)
@@ -21,7 +21,7 @@ assert.equal(new Set(source).size,6,'the six examples must not repeat one generi
 await mkdir('.visual',{recursive:true})
 const isolated = await mkdtemp(resolve('.visual/toast-docs-'))
 for(const item of registry.files) {
- assert.match(item.target,/^~\/src\/components\/liquid-glass\/[\w-]+\.(?:vue|ts)$/)
+ assert.match(item.target,/^~\/src\/components\/liquid-glass\/(?:[\w-]+\.(?:vue|ts)|reka-bridge\.(?:js|d\.ts))$/)
  const path = item.target.slice(2)
  assert.equal(item.content,full.files.find(x=>x.target===item.target)?.content)
  assert.equal(item.content,await read(path))

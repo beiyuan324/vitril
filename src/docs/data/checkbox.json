@@ -62,8 +62,8 @@
     {
       "type": "p",
       "text": {
-        "en": "The glass cap is there at rest, not only while pressed. Needs UI SDK, like Slider.",
-        "tr": "Cam kapak yalnız basılıyken değil, dururken de oradadır. Slider gibi UI SDK gerektirir."
+        "en": "The glass cap is there at rest, not only while pressed.",
+        "tr": "Cam kapak yalnız basılıyken değil, dururken de oradadır."
       }
     },
     {

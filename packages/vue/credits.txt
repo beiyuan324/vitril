@@ -17,14 +17,12 @@ These works are credited under the MIT terms reproduced in LICENSE.
 The slide label also references the look of Text Shimmer (Motion-Primitives).
 
 Counter redistribution review: pending
-GlassCounter.ts: Spinning counter (Jakub Antalik / Transitions.dev).
-https://transitions.dev/detail.html?t=spinning-counter
-https://github.com/Jakubantalik/transitions.dev/blob/main/LICENSE
-https://github.com/bilalgursen/liquid-glass/blob/ce60ac1/src/components/liquid-glass/glass-counter.tsx
-Upstream credits the REEL parameters and look, place, wave and landing logic.
-The exact version and grant for this adaptation are not established. Current
-terms separately address UI kits. Confirm the applicable redistribution rights
-or independently replace this logic before distributing this package.
+The current GlassCounter renders one Intl.NumberFormat string and uses
+a short, interruptible Web Animations translation. It replaces the former
+Transitions.dev adaptation rather than repackaging that implementation.
+The source and distribution review of this replacement is still pending;
+this notice does not authorize publication.
 
-Vue and Reka UI are external dependencies, not bundled. No site fonts are
-shipped. The notices below cover Distortion Waves and compiled Tailwind CSS.
+Vue is external. This package includes a patched subset of Reka UI and
+its runtime dependencies, with notices below. No site fonts are shipped.
+The notices also cover Distortion Waves and compiled Tailwind CSS.

@@ -9,7 +9,7 @@ const pkg=JSON.parse(await readFile(source,'utf8'))
 await mkdir('.visual',{recursive:true})
 const root=await mkdtemp(resolve('.visual/group-contrast-'))
 for(const item of pkg.files){
- assert.match(item.target,/^~\/src\/components\/liquid-glass\/[\w-]+\.(?:ts|tsx|vue)$/)
+ assert.match(item.target,/^~\/src\/components\/liquid-glass\/(?:[\w-]+\.(?:ts|tsx|vue)|reka-bridge\.(?:js|d\.ts))$/)
  const dest=resolve(root,item.target.slice(2))
  await mkdir(dirname(dest),{recursive:true})
  await writeFile(dest,item.content)
