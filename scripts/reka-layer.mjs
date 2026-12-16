@@ -64,8 +64,10 @@ export function vitrilLayers() {
       if (importer && id.endsWith('/reka-bridge.js') &&
           bridges.has(slash(resolve(dirname(importer), id)))) return reka.entry
     },
-    transform(source, id) {
-      if (id === reka.layer) return repairLayer(source)
+    load(id) {
+      // Vite dev attaches ?v=… and may normalize the source-map trailer.
+      // Read the pinned bytes before import analysis, as for production.
+      if (id.split('?', 1)[0] === reka.layer) return repairLayer(readFileSync(reka.layer, 'utf8'))
     },
     generateBundle() {
       // An entry with only standalone controls may legitimately omit Reka.
