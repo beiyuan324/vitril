@@ -222,11 +222,19 @@ function resize(){
  const quick=tempo.value==='quick'
  const mass=quick?1:opening?7:4, stiffness=quick?(opening?545:841):(opening?586:307), damping=quick?(opening?47:58):132
  const spring={omega:Math.sqrt(stiffness/mass),zeta:damping/(2*Math.sqrt(stiffness*mass))}
- // Let slow CSS frames advance the analytic spring further without
- // jumping straight to its destination after a stalled or hidden tab.
- // Quick and optical motion retain their tighter step limit.
- const maxStep=performanceGlass&&!quick?1/15:1/30
+ // Slow optical frames otherwise inherit the engine's 33ms draw cap:
+ // the list opens a few pixels per frame even after many seconds.
+ // Only this analytic expansion catches up, with the same small bound
+ // as CSS mode. Leave the renderer, quick motion and exit unchanged.
+ const catchUp=opening&&!performanceGlass&&!quick
+ const maxStep=(performanceGlass||catchUp)&&!quick?1/15:1/30
+ let lastOpenFrame=0
  const advance=(dt:number)=>{
+  if(catchUp){
+   const now=performance.now()
+   if(lastOpenFrame&&!document.hidden)dt=Math.max(dt,(now-lastOpenFrame)/1000)
+   lastOpenFrame=now
+  }
   const moving=stepSpring(height,goal,spring,Math.min(maxStep,dt))
   if(!moving){land();return false}
   inside.style.height=el.style.height
