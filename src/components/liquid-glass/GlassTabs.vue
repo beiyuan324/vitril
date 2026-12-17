@@ -17,18 +17,22 @@ function observeStrip(element:HTMLElement,measure:()=>void){
 }
 </script>
 
-<script setup lang="ts">
-import { computed, nextTick, shallowRef, useAttrs, watch } from 'vue'
+<script setup lang="ts" generic="T extends string | number = string">
+import { computed, nextTick, shallowRef, useAttrs, useId, watch } from 'vue'
 import GlassLens from './GlassLens'
 import { usesPerformanceGlass } from './render-budget'
 defineOptions({ inheritAttrs: false })
-const model = defineModel<string | null>({ default: null })
+const model = defineModel<T | null>({ default: null })
 const props = withDefaults(defineProps<{
-  options: readonly { value: string; label: string; 'aria-label'?: string; disabled?: boolean }[];
-  orientation?: 'horizontal'|'vertical'; name?: string; size?: 'sm'|'md'|'lg'; highlightClassName?: string; renderGlass?:boolean;
-}>(), {orientation:'horizontal', size:'md', highlightClassName:'bg-white dark:bg-neutral-700',renderGlass:true})
+  options: readonly { value: T; label: string; count?: number; 'aria-label'?: string; disabled?: boolean }[];
+  orientation?: 'horizontal'|'vertical'; name?: string; size?: 'sm'|'md'|'lg'; density?: 'default'|'compact'; highlightClassName?: string; renderGlass?:boolean;
+}>(), {orientation:'horizontal', highlightClassName:'bg-white dark:bg-neutral-700',renderGlass:true})
 const attrs = useAttrs()
 const root = shallowRef<HTMLDivElement>()
+const countId = useId()
+const visualSize = computed(() => props.size ?? 'md')
+const compact = computed(() => !props.size && props.density === 'compact')
+const compactSize = 'gap-[var(--vitril-control-gap,.375rem)] px-[var(--vitril-control-padding-inline,.75rem)] text-[length:var(--vitril-control-font-size,.8125rem)] [&_svg]:size-3.5'
 const sizes = {sm:'px-3 text-xs gap-1.5 [&_svg]:size-3.5',md:'px-3.5 text-[13px] gap-1.5 [&_svg]:size-4',lg:'px-4 text-sm gap-2 [&_svg]:size-4'}
 const height = {sm:'h-7',md:'h-8',lg:'h-10'}
 const minHeight = {sm:'min-h-7',md:'min-h-8',lg:'min-h-10'}
@@ -46,7 +50,7 @@ watch([root,scrollable],([group,scrolls],_,cleanup)=>{
   if (!group || !scrolls || typeof ResizeObserver!=='function') return
   cleanup(observeStrip(group,measureOverflow))
 },{flush:'post'})
-watch(()=>[props.size,...props.options.map(o=>o.label)],(sizing,previous)=>{
+watch(()=>[visualSize.value,compact.value,...props.options.flatMap(o=>[o.label,o.count])],(sizing,previous)=>{
   // An inline options array can be rebuilt on every selection with no size change.
   if (sizing.length!==previous.length || sizing.some((value,index)=>value!==previous[index])) measureOverflow()
 },{flush:'post'})
@@ -130,28 +134,32 @@ function end(e:PointerEvent) {
   if(!active||e.type!=='pointerup')return
   silenceClick=true
   const option=document.elementFromPoint(e.clientX,e.clientY)?.closest<HTMLButtonElement>('button[role=radio]')
-  if(!option||option.disabled||!root.value?.contains(option)||!option.dataset.value)return
+  if (!option || option.disabled || option.parentElement !== root.value) return
+  // DOM datasets coerce numbers to strings. Keep the caller's value and
+  // distinguish, for example, 0 from '0' and an empty-string option.
+  const picked=props.options[Number(option.dataset.glassOptionIndex)]
+  if (!picked || picked.disabled) return
   option.focus({preventScroll:true})
-  model.value=option.dataset.value
+  model.value=picked.value
 }
-function clickOption(e:MouseEvent,value:string){
+function clickOption(e:MouseEvent,value:T){
   if(e.detail&&silenceClick){silenceClick=false;return}
   model.value=value
 }
 function leave(){ if(!gesture?.active)gesture=null }
 </script>
 <template>
-  <div v-bind="$attrs" ref="root" role="radiogroup" :aria-orientation="orientation" data-glass-host
+  <div v-bind="$attrs" ref="root" role="radiogroup" :aria-orientation="orientation" :data-vitril-density="compact ? 'compact' : undefined" data-glass-host
     :class="['relative isolate inline-flex gap-1 bg-black/[0.05] p-1 dark:bg-white/[0.08]',vertical ? 'flex-col items-stretch' : 'items-center',
       scrollable && ['max-w-full overflow-x-auto touch-pan-y',overflows && 'touch-pan-x'],
       !optical && vertical && 'touch-pan-x',
-      !/(^|\s)!?rounded-/.test(String(attrs.class ?? '')) && (vertical ? stacked[size] : 'rounded-full')]"
+      !/(^|\s)!?rounded-/.test(String(attrs.class ?? '')) && (vertical ? stacked[visualSize] : 'rounded-full')]"
     @keydown="key" @pointerdown="down" @pointermove="move" @pointerup="end" @pointercancel="end" @pointerleave="leave" @lostpointercapture.self="end">
     <GlassLens v-if="optical" :value="model" :orientation="orientation" />
-    <button v-for="o in options" :key="o.value" :data-value="o.value" role="radio" type="button"
-      :aria-checked="o.value === model" :aria-label="o['aria-label']" :disabled="o.disabled" :tabindex="o.value === current ? 0 : -1"
-      :class="['relative inline-flex cursor-pointer items-center justify-center rounded-full font-semibold outline-none select-none focus-visible:ring-2 focus-visible:ring-[#3291FF] [&_svg]:shrink-0', sizes[size],
-        scrollable ? ['max-w-full shrink-0 whitespace-normal [overflow-wrap:anywhere] forced-colors:focus-visible:outline-solid forced-colors:focus-visible:outline-2 forced-colors:focus-visible:outline-[color:Highlight]',minHeight[size]] : ['whitespace-nowrap',height[size]],
+    <button v-for="(o,index) in options" :key="o.value" :data-value="o.value" :data-glass-option-index="index" role="radio" type="button"
+      :aria-checked="o.value === model" :aria-label="o['aria-label']" :aria-describedby="o['aria-label'] && o.count !== undefined ? countId+'-'+index : undefined" :disabled="o.disabled" :tabindex="o.value === current ? 0 : -1"
+      :class="['relative inline-flex cursor-pointer items-center justify-center rounded-full font-semibold outline-none select-none focus-visible:ring-2 focus-visible:ring-[#3291FF] [&_svg]:shrink-0', compact ? compactSize : sizes[visualSize],
+        scrollable ? ['max-w-full shrink-0 whitespace-normal [overflow-wrap:anywhere] forced-colors:focus-visible:outline-solid forced-colors:focus-visible:outline-2 forced-colors:focus-visible:outline-[color:Highlight]',compact ? 'min-h-[max(1.5rem,calc(var(--vitril-control-min-height,2rem)-.5rem))]' : minHeight[visualSize]] : ['whitespace-nowrap',compact ? 'h-[max(1.5rem,calc(var(--vitril-control-min-height,2rem)-.5rem))]' : height[visualSize]],
         optical && 'motion-safe:transition-colors motion-safe:duration-200 [[data-glass-moving]_&]:transition-none',
         o.value === model ? 'text-neutral-900 dark:text-white [[data-glass-traveling]_&]:text-neutral-500 dark:[[data-glass-traveling]_&]:text-neutral-400' : 'text-neutral-600 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-white']" @click="clickOption($event,o.value)">
       <!-- Keep the lightweight box in layout across clicks. GlassLens still sees only the selected marker. -->
@@ -159,6 +167,7 @@ function leave(){ if(!gesture?.active)gesture=null }
         :data-glass-highlight="o.value === model ? '' : undefined"
         :class="['absolute inset-0 rounded-full forced-colors:outline-2 forced-colors:-outline-offset-2 [[data-glass-moving]_&]:opacity-0',o.value === model ? highlightClassName : 'invisible']" />
       <span class="relative z-20"><slot name="option" :option="o">{{o.label}}</slot></span>
+      <span v-if="o.count !== undefined" :id="countId+'-'+index" class="relative z-20 shrink-0 rounded-full bg-current/10 px-1.5 text-[.85em] tabular-nums">{{o.count}}</span>
     </button>
     <input v-if="name && model !== null && model === current" type="hidden" :name="name" :value="model" />
   </div>

@@ -31,6 +31,16 @@ const regressions = [
  'scripts/workbench-fields-test.mjs',
  'scripts/workbench-dialog-button-test.mjs',
  'scripts/workbench-choice-test.mjs',
+ 'scripts/workbench-feedback-test.mjs',
+ 'scripts/workbench-field-password-test.mjs',
+ 'scripts/workbench-number-test.mjs',
+ 'scripts/workbench-pagination-test.mjs',
+ 'scripts/workbench-tabs-test.mjs',
+ 'scripts/workbench-badge-card-test.mjs',
+ 'scripts/workbench-panels-test.mjs',
+ 'scripts/workbench-data-test.mjs',
+ 'scripts/workbench-combobox-test.mjs',
+ 'scripts/workbench-confirm-tooltip-test.mjs',
 ]
 function check(label, args) {
  console.log('\n== ' + label + ' ==')

@@ -21,4 +21,9 @@ const controls = await renderToString(createSSRApp({ render: () => h('main', [
   h(kit.GlassButton, null, () => 'Control'), h(kit.RangeSlider),
 ]) }))
 assert.ok(!controls.includes('<canvas'), 'The default button and slider must not render optical canvases')
+const password = await renderToString(createSSRApp({ render: () =>
+  h(kit.GlassPasswordInput, { modelValue: 'synthetic-package-ssr-value', name: 'fixture-password' }),
+}))
+assert.ok(password.includes('type="password"') && !password.includes('synthetic-package-ssr-value'),
+  'The package must omit initial password values from server markup')
 console.log(JSON.stringify(Object.keys(kit).sort()))

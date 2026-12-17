@@ -12,7 +12,7 @@
 // badge's positioned parent speeds the flow up. Reduced motion: still, centred text.
 // Without WebGL2 a CSS marquee runs instead. COPY VERBATIM. MIT.
 
-import { defineComponent, shallowRef, watch } from 'vue'
+import { defineComponent, shallowRef, watch, type PropType } from 'vue'
 
 import { drawAround, drawDom } from './dom-snapshot'
 import { GlassStyles } from './glass-layer'
@@ -21,6 +21,10 @@ import { getGlassEngine, rgbCss, surfaceColorOf, type GlassView, type Rgb } from
 
 export type GlassBadgeProps = {
   children: string
+  /** Opt into a still badge in both rendering profiles. */
+  static?: boolean
+  /** Semantic status badges are always still. */
+  variant?: 'neutral' | 'success' | 'warning' | 'danger'
   /** Separator colour (CSS). Default: the text colour. */
   dotColor?: string
   /** Loops per second at rest. */
@@ -35,23 +39,40 @@ const OPTICS = (OPTION_UNITS * 1.35) / 120
 const HOVER_SPEED = 3.5
 const HOVER_ACCEL = 1.6
 
+const status = {
+  neutral: 'bg-current/10 text-[color:var(--vitril-text,#404040)] dark:text-[color:var(--vitril-text,#e5e5e5)]',
+  success: 'bg-current/10 text-[color:var(--vitril-success,#007044)] dark:text-[color:var(--vitril-success,#4fd6a0)]',
+  warning: 'bg-current/10 text-[color:var(--vitril-warning,#954f00)] dark:text-[color:var(--vitril-warning,#f2c27b)]',
+  danger: 'bg-[var(--vitril-danger,#b4234a)] text-white',
+}
+
 
 export const GlassBadge = defineComponent({
   name: 'GlassBadge',
-  props: { text: { type: String, required: true }, dotColor: String, speed: { type: Number, default: .4 }, tint: { type: Number, default: .82 } },
+  props: {
+    text: { type: String, required: true },
+    static: Boolean,
+    variant: String as PropType<GlassBadgeProps['variant']>,
+    dotColor: String, speed: { type: Number, default: .4 }, tint: { type: Number, default: .82 },
+  },
   setup(props) {
     // A paused marquee cuts a long label in half and repeats a short one.
     // The CSS profile needs only a single readable label, not a canvas or mask.
     // Truncation also clips vertically. Keep a full text line for accents,
     // without stretching the 22px pill to the height of a flex row.
-    if (usesPerformanceGlass()) return () => (
-      <span data-glass-host="" data-glass-badge=""
-        class="pointer-events-none inline-flex h-[max(22px,1lh)] min-w-12 max-w-full items-center justify-center gap-1 rounded-full px-1.5 text-xs font-semibold tracking-[-0.01em] [:where(&)]:bg-[#0069c4] [:where(&)]:text-white">
-        <GlassStyles />
-        <span class="truncate">{props.text}</span>
-        {props.dotColor && <span aria-hidden="true" class="size-1 shrink-0 rounded-full" style={{ background: props.dotColor }} />}
-      </span>
-    )
+    const flat = () => {
+      const decorated = !props.static && !props.variant
+      return (
+        <span data-glass-host={decorated ? '' : undefined} data-glass-badge=""
+          class={['pointer-events-none inline-flex h-[max(22px,1lh)] min-w-12 max-w-full items-center justify-center gap-1 rounded-full px-1.5 text-xs font-semibold tracking-[-0.01em]',
+            props.variant ? status[props.variant] : '[:where(&)]:bg-[#0069c4] [:where(&)]:text-white']}>
+          {decorated && <GlassStyles />}
+          <span class="truncate">{props.text}</span>
+          {props.dotColor && <span aria-hidden="true" class="size-1 shrink-0 rounded-full" style={{ background: props.dotColor }} />}
+        </span>
+      )
+    }
+    if (usesPerformanceGlass()) return flat
 
     const canvasRef = shallowRef<HTMLCanvasElement | null>(null)
     watch([canvasRef, () => props.text, () => props.dotColor, () => props.speed, () => props.tint],
@@ -264,6 +285,7 @@ export const GlassBadge = defineComponent({
 
     }
     return () => {
+      if (props.static || props.variant) return flat()
       const { text: children, dotColor } = props
       const className = ''
       return (

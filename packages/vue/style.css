@@ -1,6 +1,6 @@
 /* Import only the tokens and utilities used by this library. No global
    Tailwind Preflight, site styles, fonts or automatic project scanning. */
-@layer glass-theme, glass-base, components, glass-utilities;
+@layer glass-theme, glass-tokens, glass-base, components, glass-utilities, glass-workbench;
 @import "tailwindcss/theme.css" layer(glass-theme);
 @import "tailwindcss/utilities.css" layer(glass-utilities) source(none);
 @source "../../src/components/liquid-glass";
@@ -8,6 +8,107 @@
 @custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *, .dark, .dark *));
 @theme inline {
   --color-muted: var(--muted, var(--lg-muted, #f3f3f5));
+}
+/* Opt-in workbench defaults, independent of Tailwind's theme and runtime.
+   Keep these inherited: portalled panels use the document's theme, and
+   nested regions may adjust density without touching unrelated controls. */
+@layer glass-tokens {
+  :where([data-vitril-theme]) {
+    --vitril-surface: #fbfbfc;
+    --vitril-text: #0b0b0c;
+    --vitril-text-muted: #66666e;
+    --vitril-border: #d1d5db;
+    --vitril-focus: #1b5bcc;
+    --vitril-primary: #1b5bcc;
+    --vitril-primary-hover: #164ba8;
+    --vitril-danger: #b4234a;
+    --vitril-danger-hover: #941d3d;
+    --vitril-success: #007044;
+    --vitril-warning: #954f00;
+    --vitril-font-sans: ui-sans-serif, system-ui, sans-serif;
+    --vitril-font-mono: ui-monospace, monospace;
+    --vitril-text-size-caption: .8125rem;
+    --vitril-text-size-body: .875rem;
+    --vitril-text-size-title: 1.25rem;
+    --vitril-text-leading-caption: 1.35;
+    --vitril-text-leading-body: 1.625;
+    --vitril-text-leading-title: 1.4;
+    --vitril-text-weight-normal: 400;
+    --vitril-text-weight-strong: 600;
+    --vitril-radius-control: .5rem;
+    --vitril-radius-panel: 1rem;
+    --vitril-shadow-floating: 0 .25rem 1rem rgb(0 0 0 / 18%);
+    --vitril-shadow-dialog: 0 28px 70px rgb(0 0 0 / 16%);
+    /* A suggested scale within one stacking context, not a new layer manager. */
+    --vitril-z-backdrop: 40;
+    --vitril-z-panel: 50;
+    --vitril-z-tooltip: 52;
+    --vitril-z-submenu: 60;
+    --vitril-z-toast: 80;
+    --vitril-motion-fast: 120ms;
+    --vitril-motion-normal: 200ms;
+  }
+  :where([data-vitril-theme][data-theme=dark], [data-vitril-theme].dark:not([data-theme=light])) {
+    --vitril-surface: #08090a;
+    --vitril-text: #f4f4f5;
+    --vitril-text-muted: #8e8f98;
+    --vitril-border: #3f4147;
+    --vitril-focus: #3291ff;
+    --vitril-success: #4fd6a0;
+    --vitril-warning: #f2c27b;
+  }
+  :where([data-vitril-theme]:not([data-vitril-density=compact]), [data-vitril-density=default]) {
+    --vitril-control-min-height: 2.5rem;
+    --vitril-control-padding-inline: 1rem;
+    --vitril-control-gap: .5rem;
+    --vitril-control-font-size: .875rem;
+  }
+  :where([data-vitril-density=compact]) {
+    --vitril-control-min-height: 2rem;
+    --vitril-control-padding-inline: .75rem;
+    --vitril-control-gap: .375rem;
+    --vitril-control-font-size: .8125rem;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :where([data-vitril-theme]) {
+      --vitril-motion-fast: 1ms;
+      --vitril-motion-normal: 1ms;
+    }
+  }
+}
+/* Only explicitly marked descendants opt into a role. In particular, the
+   document opt-in does not reset fonts on the consuming application's DOM. */
+@layer glass-workbench {
+  :where([data-vitril-theme]) :where([data-vitril-text-role="caption"]) {
+    font-family: var(--vitril-font-sans);
+    font-size: var(--vitril-text-size-caption);
+    line-height: var(--vitril-text-leading-caption);
+    font-weight: var(--vitril-text-weight-normal);
+  }
+  :where([data-vitril-theme]) :where([data-vitril-text-role="body"]) {
+    font-family: var(--vitril-font-sans);
+    font-size: var(--vitril-text-size-body);
+    line-height: var(--vitril-text-leading-body);
+    font-weight: var(--vitril-text-weight-normal);
+  }
+  :where([data-vitril-theme]) :where([data-vitril-text-role="title"]) {
+    font-family: var(--vitril-font-sans);
+    font-size: var(--vitril-text-size-title);
+    line-height: var(--vitril-text-leading-title);
+    font-weight: var(--vitril-text-weight-strong);
+  }
+  :where([data-vitril-theme]) :where([data-vitril-radius-role="control"]) {
+    border-radius: var(--vitril-radius-control);
+  }
+  :where([data-vitril-theme]) :where([data-vitril-radius-role="panel"]) {
+    border-radius: var(--vitril-radius-panel);
+  }
+  :where([data-vitril-theme]) :where([data-vitril-elevation="floating"]) {
+    box-shadow: var(--vitril-shadow-floating);
+  }
+  :where([data-vitril-theme]) :where([data-vitril-elevation="dialog"]) {
+    box-shadow: var(--vitril-shadow-dialog);
+  }
 }
 @layer glass-base {
   :where([data-theme=dark], .dark) [data-lg-ui] { --lg-muted: #303035; }

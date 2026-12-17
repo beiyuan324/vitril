@@ -12,6 +12,9 @@ const props = withDefaults(defineProps<{
 }>(), { material: 'clear', variant: 'default', iconPosition: 'end', pull: true, type: 'button', renderGlass: true })
 const slots = useSlots(), attrs = useAttrs()
 const pending = shallowRef(false)
+const scopeSize = computed(() => props.size === undefined && props.density === undefined
+  ? props.iconOnly ? 'icon-button' : 'button'
+  : undefined)
 // A semantic action must keep its contrast in either profile. An optical
 // layer replaces its host background, so these variants use CSS only.
 const glass = computed(() => props.variant === 'default' && props.renderGlass)
@@ -76,7 +79,7 @@ function child(): VNode | null {
   const label = () => children && typeof children === 'object' && !Array.isArray(children) && 'default' in children
     ? (children.default as (() => unknown))() : children
   const next = cloneVNode(vnode, { ...attrs, class: [attrs.class, classes(vnode.props?.class)],
-    'data-glass-host': '', 'data-glass-tempo': props.tempo,
+    'data-glass-host': '', 'data-glass-tempo': props.tempo, 'data-vitril-implicit-size': scopeSize.value,
     'aria-busy': pending.value || undefined, 'aria-disabled': blocked.value || undefined, onClickCapture: invoke })
   const items = decorated(label)
   next.children = typeof next.type === 'string' ? items as VNode[] : { default: () => items }
@@ -87,7 +90,7 @@ const AsChild = () => child()
 </script>
 <template>
   <AsChild v-if="asChild" />
-  <button v-else v-bind="$attrs" :class="classes()" data-glass-host :data-glass-tempo="tempo"
+  <button v-else v-bind="$attrs" :class="classes()" data-glass-host :data-glass-tempo="tempo" :data-vitril-implicit-size="scopeSize"
     :type="type" :disabled="disabled" :aria-disabled="pending || undefined" :aria-busy="pending || undefined"
     @click.capture="invoke">
     <GlassLayer v-if="glass" :material="material" :tint="tint" :pull="pull" />
@@ -102,3 +105,28 @@ const AsChild = () => child()
     </template>
   </button>
 </template>
+
+<style>
+@layer glass-workbench {
+  :where([data-vitril-density=compact]) {
+    --_vitril-scope-button-height: var(--vitril-control-min-height, 2rem);
+    --_vitril-scope-button-padding: 1rem;
+    --_vitril-scope-button-gap: var(--vitril-control-gap, .375rem);
+  }
+  :where([data-vitril-density=default]) {
+    --_vitril-scope-button-height: initial;
+    --_vitril-scope-button-padding: initial;
+    --_vitril-scope-button-gap: initial;
+  }
+  :where([data-vitril-implicit-size="button"], [data-vitril-implicit-size="icon-button"]) {
+    height: var(--_vitril-scope-button-height, revert-layer);
+    gap: var(--_vitril-scope-button-gap, revert-layer);
+  }
+  :where([data-vitril-implicit-size="button"]) {
+    padding-inline: var(--_vitril-scope-button-padding, revert-layer);
+  }
+  :where([data-vitril-implicit-size="icon-button"]) {
+    width: var(--_vitril-scope-button-height, revert-layer);
+  }
+}
+</style>
