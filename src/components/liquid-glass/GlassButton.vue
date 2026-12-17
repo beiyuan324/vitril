@@ -6,22 +6,35 @@ import type { GlassTempo } from './engine'
 defineOptions({ inheritAttrs: false })
 const props = withDefaults(defineProps<{
   material?: GlassMaterial; size?: 'sm'|'md'|'lg'|'xl'; iconPosition?: 'start'|'end';
+  variant?: 'default'|'primary'|'danger'|'ghost'; density?: 'default'|'compact'; iconOnly?: boolean;
   tint?: number; pull?: boolean; asChild?: boolean; tempo?: GlassTempo; type?: 'button'|'submit'|'reset';
   disabled?: boolean; renderGlass?: boolean; action?: (event: MouseEvent) => void | Promise<unknown>;
-}>(), { material: 'clear', size: 'md', iconPosition: 'end', pull: true, type: 'button', renderGlass: true })
+}>(), { material: 'clear', variant: 'default', iconPosition: 'end', pull: true, type: 'button', renderGlass: true })
 const slots = useSlots(), attrs = useAttrs()
 const pending = shallowRef(false)
+// A semantic action must keep its contrast in either profile. An optical
+// layer replaces its host background, so these variants use CSS only.
+const glass = computed(() => props.variant === 'default' && props.renderGlass)
+const variants = {
+  primary: 'bg-[var(--vitril-primary,#1b5bcc)] text-white hover:bg-[var(--vitril-primary-hover,#164ba8)]',
+  danger: 'bg-[var(--vitril-danger,#b4234a)] text-white hover:bg-[var(--vitril-danger-hover,#941d3d)]',
+  ghost: 'bg-transparent text-inherit hover:bg-current/10',
+}
 const sizes = {
-  sm: 'h-8 gap-1.5 px-4 text-[13px] [&_svg]:size-3.5',
-  md: 'h-10 gap-2 px-5 text-sm [&_svg]:size-4',
-  lg: 'h-12 gap-2 px-6 text-[15px] [&_svg]:size-[18px]',
-  xl: 'h-16 gap-2.5 px-8 text-lg [&_svg]:size-5',
+  sm: ['h-8 gap-1.5 text-[13px] [&_svg]:size-3.5', 'px-4', 'w-8 p-0'],
+  md: ['h-10 gap-2 text-sm [&_svg]:size-4', 'px-5', 'w-10 p-0'],
+  lg: ['h-12 gap-2 text-[15px] [&_svg]:size-[18px]', 'px-6', 'w-12 p-0'],
+  xl: ['h-16 gap-2.5 text-lg [&_svg]:size-5', 'px-8', 'w-16 p-0'],
 }
 const fallback = 'border border-black/10 bg-white/60 text-neutral-900 shadow-sm dark:border-white/15 dark:bg-white/10 dark:text-white data-[glass-tone=dark]:text-white data-[glass-tone=light]:text-neutral-900'
 const base = 'inline-flex shrink-0 cursor-pointer items-center justify-center font-semibold whitespace-nowrap select-none outline-none focus-visible:ring-2 focus-visible:ring-[#3291FF] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-40 aria-disabled:opacity-40 [&_svg]:shrink-0'
 function classes(extra?: unknown) {
   const own = [attrs.class, extra].flat().join(' ')
-  return [base, /(^|\s)!?rounded-/.test(own) ? '' : 'rounded-full', sizes[props.size], props.material === 'clear' && fallback, props.material === 'clear' && props.renderGlass && 'backdrop-blur-md']
+  const [size, padding, square] = sizes[props.size ?? (props.density === 'compact' ? 'sm' : 'md')]
+  const tone = props.variant === 'default'
+    ? props.material === 'clear' && [fallback, glass.value && 'backdrop-blur-md']
+    : variants[props.variant]
+  return [base, /(^|\s)!?rounded-/.test(own) ? '' : 'rounded-full', size, props.iconOnly ? square : padding, tone]
 }
 async function invoke(e: MouseEvent) {
   if (pending.value || props.disabled) {
@@ -40,8 +53,16 @@ async function invoke(e: MouseEvent) {
 }
 const blocked = computed(() => props.disabled || pending.value)
 function decorated(label: () => any) {
+  const layer = glass.value ? h(GlassLayer, { material: props.material, tint: props.tint, pull: props.pull }) : null
+  if (props.iconOnly && slots.icon) {
+    return [
+      layer,
+      h('span', { 'aria-hidden': 'true', class: 'inline-flex' }, slots.icon()),
+      h('span', { class: 'sr-only' }, label()),
+    ]
+  }
   return [
-    props.renderGlass ? h(GlassLayer, { material: props.material, tint: props.tint, pull: props.pull }) : null,
+    layer,
     slots.icon && props.iconPosition === 'start' ? h(GlassSwap, null, { default: slots.icon }) : null,
     h(GlassSwap, null, { default: label }),
     slots.icon && props.iconPosition === 'end' ? h(GlassSwap, null, { default: slots.icon }) : null,
@@ -69,9 +90,15 @@ const AsChild = () => child()
   <button v-else v-bind="$attrs" :class="classes()" data-glass-host :data-glass-tempo="tempo"
     :type="type" :disabled="disabled" :aria-disabled="pending || undefined" :aria-busy="pending || undefined"
     @click.capture="invoke">
-    <GlassLayer v-if="renderGlass" :material="material" :tint="tint" :pull="pull" />
-    <GlassSwap v-if="$slots.icon && iconPosition === 'start'"><slot name="icon" /></GlassSwap>
-    <GlassSwap><slot /></GlassSwap>
-    <GlassSwap v-if="$slots.icon && iconPosition === 'end'"><slot name="icon" /></GlassSwap>
+    <GlassLayer v-if="glass" :material="material" :tint="tint" :pull="pull" />
+    <template v-if="iconOnly && $slots.icon">
+      <span aria-hidden="true" class="inline-flex"><slot name="icon" /></span>
+      <span class="sr-only"><slot /></span>
+    </template>
+    <template v-else>
+      <GlassSwap v-if="$slots.icon && iconPosition === 'start'"><slot name="icon" /></GlassSwap>
+      <GlassSwap><slot /></GlassSwap>
+      <GlassSwap v-if="$slots.icon && iconPosition === 'end'"><slot name="icon" /></GlassSwap>
+    </template>
   </button>
 </template>

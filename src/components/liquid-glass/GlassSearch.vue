@@ -15,7 +15,21 @@ const props = withDefaults(defineProps<{
 const emit = defineEmits<{queryChange:[query:string];layerChange:[layer:string|null]}>()
 const query = defineModel<string>({default:''})
 const filter = shallowRef<InstanceType<typeof GlassInput>>()
-defineExpose({focus:()=>props.filterOnly ? filter.value?.focus() : field.value?.focus()})
+function focus(options?:FocusOptions){
+ if(props.filterOnly)filter.value?.focus(options)
+ else field.value?.focus(options)
+}
+function clear(){
+ const input=props.filterOnly ? filter.value?.input : field.value
+ if(!query.value || !input || input.readOnly || input.matches(':disabled'))return false
+ query.value=''
+ return true
+}
+function filterEscape(e:KeyboardEvent){
+ if(e.defaultPrevented||e.isComposing||e.ctrlKey||e.altKey||e.metaKey||e.shiftKey)return
+ if(clear()){e.preventDefault();e.stopPropagation()}
+}
+defineExpose({focus,clear})
 const layerValue = shallowRef<string|null>(props.defaultLayer ?? null)
 const hovered = shallowRef(false), focused = shallowRef(false), rested = shallowRef(false), melting = shallowRef(false)
 const pending = shallowRef<string|null>(null), highlighted = shallowRef<string|null>(null), waiting = shallowRef(0)
@@ -26,7 +40,9 @@ const width = shallowRef(0), bodyHeight = shallowRef(0), flow = shallowRef(0)
 const listId=useId(), normalize=(s:string)=>s.normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/ı/g,'i').toLowerCase()
 const selected=computed(()=>props.layers.find(x=>x.value===layerValue.value))
 const targets=computed(()=>selected.value ? [selected.value] : props.layers)
-const looking=computed(()=>!!query.value || !!selected.value)
+// A filter never queries suggestion providers, even if layers are supplied.
+// Switching modes also invalidates the previous remote request.
+const looking=computed(()=>!props.filterOnly && (!!query.value || !!selected.value))
 const term=computed(()=>normalize(query.value.trim()))
 const loading=computed(()=>waiting.value>0)
 const tempo=useGlassTempo(()=>props.tempo)
@@ -159,7 +175,11 @@ function pick(value:string|null){
 // A successful action may clear its own input, never a later edit (even
 // when the user has dismissed and retyped the very same query).
 let version=0
-watch([query,layerValue],()=>{version++},{flush:'sync'})
+watch([query,layerValue,()=>props.filterOnly],()=>{version++},{flush:'sync'})
+watch(()=>props.filterOnly,()=>{
+ // Removing the focused branch doesn't guarantee a focusout event.
+ focused.value=hovered.value=showResults.value=false
+})
 async function choose(i:number){
  const row=rows.value[i]
  if(!row || row.item.disabled || pending.value)return
@@ -260,16 +280,16 @@ onScopeDispose(()=>stopMotion?.())
 </script>
 
 <template>
- <!-- Match the 48px resting height and 56px layer step. Keep the outer
-      width and user-facing label sizes relative to the reader's type. -->
  <GlassInput v-if="filterOnly" ref="filter" v-model="query" type="search" clearable :clear-label="clearLabel" :aria-label="label"
-   :placeholder="placeholder" :material="material" :tint="tint" :blur="blur" @keydown.esc="!$event.isComposing && (query='')">
+   :placeholder="placeholder" :material="material" :tint="tint" :blur="blur" @keydown.esc="filterEscape">
   <template #start><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="size-4"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></template>
  </GlassInput>
  <div v-else :data-glass-arrive="arrive?'':undefined"
   :class="['liquid-search relative h-[48px] w-80 max-w-full',showResults&&'z-20']"
   @pointerenter="hovered=$event.pointerType==='mouse'" @pointerleave="hovered=false"
   @focusin="focused=true" @focusout="focused=Boolean(($event.currentTarget as Element).contains($event.relatedTarget as Node))">
+  <!-- Match the 48px resting height and 56px layer step. Keep the outer
+      width and user-facing label sizes relative to the reader's type. -->
   <div ref="host" data-glass-host :data-glass-tempo="tempo" :data-state="open?'open':'closed'"
    :class="['absolute inset-x-0 top-0 h-12 [--spacing:4px] cursor-text rounded-[24px] text-[16px] has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-[#3291ff]',
      material==='clear'&&['border border-black/10 text-neutral-900 shadow-sm backdrop-blur-md dark:border-white/15 dark:text-white data-[glass-tone=dark]:text-white data-[glass-tone=light]:text-neutral-900',

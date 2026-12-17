@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import {
-  GlassButton, GlassPopover, RangeSlider, GlassInput, GlassBadge,
+  GlassButton, GlassPopover, RangeSlider, GlassInput, GlassSearch, GlassBadge,
   GlassDialog, GlassSelect, GlassButtonGroup, GlassButtonGroupItem, GlassDropdownMenu,
 } from 'vitril'
 
@@ -28,4 +28,5 @@ const choice = ref('a')
     <GlassSelect v-model="choice" label="App mode" :options="[{value:'a', label:'Auto'}, {value:'b', label:'Manual'}]" />
     <template #close>Done</template>
   </GlassDialog>
+  <GlassSearch filter-only label="Locked filter" model-value="Kept" readonly />
 </template>

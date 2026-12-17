@@ -284,6 +284,8 @@ try {
   assert.equal(await page.locator('[data-vitril-counter]').innerText(), '41')
   await button.click()
   assert.equal(await page.locator('output').innerText(), '40')
+  // The packaged SFC must still forward attributes when template comments are retained.
+  assert.ok(await page.getByRole('searchbox', { name: 'Locked filter' }).evaluate(input => input.readOnly))
   const trigger = page.getByRole('button', { name: 'Details' })
   await trigger.click()
   const panel = page.locator('[data-glass-popup]')

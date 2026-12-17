@@ -28,6 +28,9 @@ const regressions = [
  'scripts/checkbox-named-reset-test.mjs',
  'scripts/engine-empty-wake-test.mjs',
  'scripts/slide-geometry-change-test.mjs',
+ 'scripts/workbench-fields-test.mjs',
+ 'scripts/workbench-dialog-button-test.mjs',
+ 'scripts/workbench-choice-test.mjs',
 ]
 function check(label, args) {
  console.log('\n== ' + label + ' ==')

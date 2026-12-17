@@ -1,15 +1,20 @@
-<script setup lang="ts">
+<script setup lang="ts" generic="T extends string | number = string">
 import { computed, nextTick, onMounted, onScopeDispose, onUpdated, shallowRef, useId, watch, type HTMLAttributes } from 'vue'
 import { SelectContent, SelectItem, SelectItemText, SelectPortal, SelectRoot, SelectTrigger, SelectValue, SelectViewport } from './reka-bridge.js'
 import type { GlassTempo } from './engine'
 import { usePopupItemFocus } from './popup-item-focus'
 import { GlassPopupAnchor, GlassPopupSurface, useGlassPopup, usePopupPresence } from './glass-popup'
 
-const model = defineModel<string|null>()
+const model = defineModel<T|null>()
 const props = defineProps<{
- hideLabel?:boolean;label:string; options:{value:string;label:string;disabled?:boolean}[]; defaultValue?:string|null;
+ hideLabel?:boolean;label:string; options:readonly {value:T;label:string;disabled?:boolean}[]; defaultValue?:T|null;
+ density?:'default'|'compact';
  placeholder?:string;disabled?:boolean;name?:string;tempo?:GlassTempo;class?:HTMLAttributes['class']
 }>()
+// Reka reserves the empty string for clearing. Keep raw values for v-model
+// and native form fields; only the portal uses these nonempty, typed keys.
+const optionKey = (value:T) => typeof value === 'number' ? 'n:'+value : 's:'+value
+const compact = computed(() => props.density === 'compact')
 const open = shallowRef(false)
 const {present,state} = usePopupPresence(open)
 const popup=useGlassPopup({matchWidth:true,tempo:() => props.tempo})
@@ -25,7 +30,7 @@ const field = shallowRef<HTMLDivElement>()
 const formOwner = () => props.name ? field.value?.closest('form') ?? null : null
 let owner: HTMLFormElement | null = null
 let resetTask: ReturnType<typeof setTimeout> | undefined
-let resets: {event:Event;before:string|null|undefined}[] | undefined
+let resets: {event:Event;before:T|null|undefined}[] | undefined
 function reset(event: Event) {
   if (event.defaultPrevented || event.target !== formOwner()) return
   const entry = {event,before:model.value}
@@ -78,8 +83,11 @@ watch(open, (active, _, cleanup) => {
   }
   cleanup(() => observer.disconnect())
 }, {flush:'sync'})
-async function choose(value: unknown) {
-  if (blocked() || typeof value !== 'string' || !props.options.some(o => o.value === value && !o.disabled)) return
+async function choose(key: unknown) {
+  if (blocked()) return
+  const option = props.options.find(o => optionKey(o.value) === key)
+  if (!option || option.disabled) return
+  const value = option.value
   const previous = chosen.value?.value
   model.value = value
   if (!props.name || previous === value) return
@@ -97,10 +105,12 @@ function focusEmpty() {
 }
 </script>
 <template>
-  <SelectRoot :model-value="chosen?.value ?? null" :disabled="disabled" :open="open" @update:open="setOpen" @update:model-value="choose">
+  <SelectRoot :model-value="chosen ? optionKey(chosen.value) : null" :disabled="disabled" :open="open" @update:open="setOpen" @update:model-value="choose">
     <div ref="field" class="flex w-64 max-w-full flex-col gap-2" :class="props.class">
       <span :id="id" :class="hideLabel ? 'sr-only' : 'text-sm font-medium text-neutral-900 dark:text-white'">{{label}}</span>
-      <SelectTrigger :aria-labelledby="id" data-glass-host class="flex h-12 w-full cursor-pointer items-center justify-between rounded-full border border-black/10 bg-white/60 pr-4 pl-5 text-[15px] font-medium text-neutral-900 outline-none select-none focus-visible:ring-2 focus-visible:ring-[#3291FF] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/15 dark:bg-white/10 dark:text-white data-[glass-tone=dark]:text-white data-[glass-tone=light]:text-neutral-900">
+      <SelectTrigger :aria-labelledby="id" data-glass-host
+        :class="compact ? 'h-9 pr-3 pl-3.5 text-sm' : 'h-12 pr-4 pl-5 text-[15px]'"
+        class="flex w-full cursor-pointer items-center justify-between rounded-full border border-black/10 bg-white/60 font-medium text-neutral-900 outline-none select-none focus-visible:ring-2 focus-visible:ring-[#3291FF] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/15 dark:bg-white/10 dark:text-white data-[glass-tone=dark]:text-white data-[glass-tone=light]:text-neutral-900">
         <GlassPopupAnchor :popup="popup" />
         <SelectValue :placeholder="placeholder">{{chosen?.label ?? placeholder}}</SelectValue>
         <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4 shrink-0 opacity-60"><path d="m6 9 6 6 6-6" /></svg>
@@ -113,12 +123,14 @@ function focusEmpty() {
     </div>
     <SelectPortal v-if="present">
       <SelectContent position="popper" :side-offset="12" :collision-padding="8" prioritize-position sticky="always" data-glass-popup data-glass-skip v-bind="state"
-        class="relative z-50 max-h-[calc(100dvh-16px)] rounded-3xl p-1.5 text-[15px] text-neutral-900 outline-none data-[glass-tone=dark]:text-white data-[glass-tone=light]:text-neutral-900"
+        :class="compact ? 'p-1 text-sm' : 'p-1.5 text-[15px]'"
+        class="relative z-50 max-h-[calc(100dvh-16px)] rounded-3xl text-neutral-900 outline-none data-[glass-tone=dark]:text-white data-[glass-tone=light]:text-neutral-900"
         :style="{width:'var(--reka-select-trigger-width)'}">
         <GlassPopupSurface :popup="popup" />
         <SelectViewport :id="listId" @vue:mounted="focusEmpty" data-glass-list class="max-h-72 overflow-y-auto rounded-[18px] outline-none">
-          <SelectItem v-for="(o,i) in options" :key="o.value" :value="o.value" :disabled="o.disabled" :style="{'--glass-i':i}"
-            class="relative flex h-10 cursor-pointer items-center rounded-2xl px-3.5 font-medium outline-none select-none data-[disabled]:cursor-not-allowed data-[disabled]:opacity-40 data-[highlighted]:bg-black/8 data-[state=checked]:font-semibold dark:data-[highlighted]:bg-white/12 forced-colors:data-[highlighted]:[outline:2px_solid_Highlight] forced-colors:data-[highlighted]:-outline-offset-2">
+          <SelectItem v-for="(o,i) in options" :key="optionKey(o.value)" :value="optionKey(o.value)" :disabled="o.disabled" :style="{'--glass-i':i}"
+            :class="compact ? 'h-8 px-3' : 'h-10 px-3.5'"
+            class="relative flex cursor-pointer items-center rounded-2xl font-medium outline-none select-none data-[disabled]:cursor-not-allowed data-[disabled]:opacity-40 data-[highlighted]:bg-black/8 data-[state=checked]:font-semibold dark:data-[highlighted]:bg-white/12 forced-colors:data-[highlighted]:[outline:2px_solid_Highlight] forced-colors:data-[highlighted]:-outline-offset-2">
             <SelectItemText>{{o.label}}</SelectItemText>
           </SelectItem>
         </SelectViewport>
