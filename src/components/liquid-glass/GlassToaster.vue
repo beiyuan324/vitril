@@ -234,7 +234,8 @@ function beforeLeave(el:Element){
 const placement=computed(()=>{
  const edge=`${Math.max(0,props.offset)}px`
  return {
-  maxHeight:expanded.value?`calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - env(keyboard-inset-height, 0px) - ${edge} - ${edge})`:undefined,
+  '--toast-available-height':`calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - env(keyboard-inset-height, 0px) - ${edge} - ${edge})`,
+  maxHeight:expanded.value?'var(--toast-available-height)':undefined,
   [props.side]:props.side==='top'?`calc(env(safe-area-inset-top, 0px) + ${edge})`:`calc(env(keyboard-inset-height, 0px) + env(safe-area-inset-bottom, 0px) + ${edge})`,
   ...(props.align==='center'?{left:'50%',translate:'-50% 0'}:props.align==='start'?{insetInlineStart:edge}:{insetInlineEnd:edge}),
  }
@@ -291,13 +292,25 @@ const placement=computed(()=>{
 aside:not([data-listed]) > .liquid-toast-head[inert] + [data-toast-list] > * > .liquid-toast-move{transition:none}
 :root:not([data-glass-profile=optical]) .liquid-toast-tile{border-color:color-mix(in srgb,currentColor 14%,transparent)}
 .liquid-toast-content{transition:opacity .2s}
-/* Let enlarged copy keep its own row instead of letting the counter and close
-   buttons squeeze it to zero. Custom item slots own their layout. */
-@media(width < 20rem){
- .liquid-toast-standard{--spacing:min(.25rem,4px);width:min(22.5rem,calc(100vw - 32px))}
- .liquid-toast-standard .liquid-toast-content{flex-wrap:wrap;justify-content:flex-end;gap:8px;overflow-wrap:anywhere}
- .liquid-toast-standard .liquid-toast-content>span{width:1em}
- .liquid-toast-standard .liquid-toast-content>div{flex:1 1 calc(100% - 1em - 8px)}
+.liquid-toast-standard{container:vitril-notices / inline-size}
+.liquid-toast-standard .liquid-toast-content{flex-wrap:wrap;justify-content:flex-end;overflow-wrap:anywhere}
+.liquid-toast-standard .liquid-toast-content>div{flex:1 1 7rem}
+.liquid-toast-standard .liquid-toast-content :is(.liquid-toast-close,[data-toast-more]){flex-shrink:0;min-inline-size:32px;min-block-size:32px}
+@media(pointer:coarse){
+ .liquid-toast-standard .liquid-toast-content :is(.liquid-toast-close,[data-toast-more]){min-inline-size:40px;min-block-size:40px}
+}
+/* Reserve space for the list even with enlarged header controls. A single
+   long error must remain scrollable without moving the page underneath. */
+.liquid-toast-standard .liquid-toast-head{max-block-size:calc(var(--toast-available-height) / 2);overflow:auto;overscroll-behavior:contain;overflow-wrap:anywhere}
+.liquid-toast-standard:not([data-listed]) .liquid-toast-tile[data-front]{max-block-size:var(--toast-available-height);overflow-y:auto;overscroll-behavior:contain}
+/* Unlike a rem viewport query, the container also tracks root text zoom.
+   Keep the controls above long messages and the entire copy on its own row. */
+@container vitril-notices (width < 17rem){
+ .liquid-toast-standard .liquid-toast-content{gap:8px}
+ .liquid-toast-standard .liquid-toast-content>span{width:1em;margin-inline-end:auto}
+ .liquid-toast-standard .liquid-toast-content>div{order:1;flex:1 1 100%}
+ .liquid-toast-standard .liquid-toast-head,.liquid-toast-standard .liquid-toast-head>div{gap:4px;padding-inline:4px}
+ .liquid-toast-standard .liquid-toast-head button{padding-inline:10px;min-height:40px;height:auto;white-space:normal}
 }
 .liquid-toast-enter-active[data-arriving]{animation:liquid-toast-grow var(--toast-motion-time,.6s) var(--toast-motion-ease,ease-out) var(--toast-motion-delay,0ms) both,liquid-toast-fade .2s ease-out var(--toast-motion-delay,0ms) both}
 /* A retired front must fade in place, not add a flex row and move the

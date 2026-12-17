@@ -14,6 +14,7 @@ const bundle=await build({
  define:{'process.env.NODE_ENV':JSON.stringify('production')},
  build:{write:false,lib:{entry:fileURLToPath(new URL('./fixtures/workbench-theme.mjs',import.meta.url)),name:'Fixture',formats:['iife']}},
 })
+const script=[bundle].flat().flatMap(output=>output.output).find(file=>file.type==='chunk').code
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH??await packaged.executablePath(),args:packaged.args})
 try{
  const page=await browser.newPage({reducedMotion:'no-preference',viewport:{width:393,height:720}})
@@ -43,7 +44,7 @@ try{
    transition: none var(--vitril-motion-fast, 0ms);
   }
  `})
- await page.addScriptTag({content:[bundle].flat().flatMap(output=>output.output).find(file=>file.type==='chunk').code})
+ await page.addScriptTag({content:script})
  const set=({theme=null,density=null,enabled=true,cls=false}={})=>page.evaluate(({theme,density,enabled,cls})=>{
   const el=document.documentElement
   el.toggleAttribute('data-vitril-theme',enabled)
@@ -178,7 +179,109 @@ try{
   return [s.display,s.paddingLeft]
  }),['block','0px'],'workbench styles must not enable unscoped Tailwind utilities')
  assert.deepEqual(errors,[])
+ await checkNarrowPackage(browser,script,css)
 }finally{
  await browser.close()
 }
 console.log('PASS: package opt-in, palette, typography/radius/elevation roles, density, reduced/forced colors, Dialog/Tooltip portals and layer isolation')
+
+// The trigger must stay a single line, but options and dialogs must not
+// truncate identifiers: entries can differ only in their last characters.
+async function checkNarrowPackage(browser,script,css){
+ const mobile=await browser.newPage({viewport:{width:320,height:480},hasTouch:true,reducedMotion:'reduce'})
+ const errors=[]
+ mobile.setDefaultTimeout(5000)
+ mobile.on('pageerror',e=>errors.push(e.message))
+ await mobile.route('**/*',r=>r.abort())
+ await mobile.setContent('<!doctype html><html data-glass-profile="performance" data-vitril-theme data-vitril-density="compact"><body><div id="narrow"></div></body></html>')
+ await mobile.addStyleTag({content:css})
+ await mobile.addScriptTag({content:script})
+ const by=(role,name)=>mobile.getByRole(role,{name,exact:true})
+ const trigger=by('combobox','Group')
+ const list=mobile.getByRole('listbox')
+ const focus=locator=>locator.and(mobile.locator(':focus')).waitFor()
+ const key=code=>mobile.keyboard.press(code)
+ const ascii='A'.repeat(40),chinese='分组'.repeat(20)
+ const contains=(outer,inner)=>inner.evaluate((el,selector)=>{
+  const parent=el.closest(selector).getBoundingClientRect(),box=el.getBoundingClientRect()
+  return box.left>=parent.left-1&&box.right<=parent.right+1&&box.top>=parent.top-1&&box.bottom<=parent.bottom+1
+ },outer)
+ const fits=el=>el.evaluate(node=>node.scrollWidth<=node.clientWidth+1)
+ const card=mobile.locator('[data-glass-toast][data-front]')
+ for(const [size,height] of [[16,480],[32,240]]){
+  await mobile.setViewportSize({width:320,height})
+  await mobile.evaluate(size=>{document.documentElement.style.fontSize=size+'px'},size)
+  assert.equal(await mobile.evaluate(()=>document.documentElement.scrollWidth),320)
+  assert(await fits(trigger))
+  assert(await contains('[role=combobox]',trigger.locator('svg')))
+  assert.equal(await trigger.locator('span').evaluate(el=>getComputedStyle(el).textOverflow),'ellipsis')
+  await trigger.tap()
+  const last=by('option','Last')
+  await focus(by('option',size===16?ascii:chinese))
+  for(const label of [ascii,chinese]){
+   const row=by('option',label)
+   assert(await fits(row))
+   assert(await contains('[role=option]',row.locator('span')))
+  }
+  assert(await list.evaluate(el=>{
+   const rect=el.getBoundingClientRect()
+   return rect.top>=0&&rect.bottom<=innerHeight&&el.scrollHeight<=el.clientHeight+1
+  }))
+  await key('End')
+  await focus(last)
+  assert(await last.evaluate(el=>el.offsetHeight>=44))
+  assert(await contains('[data-glass-list]',last))
+  await key('Enter')
+  await list.waitFor({state:'detached'})
+  await focus(trigger)
+  assert.equal((await trigger.textContent()).trim(),'Last')
+  await trigger.press('Enter')
+  await focus(last)
+  assert(await contains('[data-glass-list]',last))
+  await key('Home')
+  await focus(by('option',ascii))
+  await key('ArrowDown')
+  await focus(by('option',chinese))
+  await key('Enter')
+  await list.waitFor({state:'detached'})
+  assert.equal((await trigger.textContent()).trim(),chinese)
+
+  const show=by('button','Details')
+  await show.press('Enter')
+  const dialog=by('dialog',ascii), body=by('region','Content')
+  await dialog.waitFor()
+  await focus(body)
+  assert(await fits(body))
+  assert(await body.evaluate(el=>el.scrollHeight>el.clientHeight))
+  await key('Tab')
+  const close=by('button','Close')
+  await focus(close)
+  assert(await contains('[role=region]',close))
+  await key('Escape')
+  await dialog.waitFor({state:'detached'})
+  await focus(show)
+
+  await by('button','Notify').tap()
+  await card.waitFor()
+  await mobile.waitForFunction(()=>!document.querySelector('.liquid-toast-enter-active'))
+  assert(await fits(card))
+  assert(await card.locator('.liquid-toast-content>div').evaluate(el=>el.clientWidth>90&&el.scrollWidth<=el.clientWidth+1))
+  const dismiss=card.getByRole('button',{name:'Dismiss'})
+  for(const control of [dismiss,card.locator('[data-toast-more]')]){
+   assert(await control.evaluate(el=>{
+    const r=el.getBoundingClientRect()
+    return r.width>=40&&r.height>=40&&el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
+   }))
+  }
+  await key('F6')
+  await focus(card)
+  assert(await mobile.locator('[data-toast-list]').evaluate(el=>el.clientHeight>=48))
+  await key('Escape')
+  await mobile.waitForFunction(()=>document.querySelectorAll('[data-glass-toast]').length===1)
+  await dismiss.tap()
+  await card.waitFor({state:'detached'})
+ }
+ assert.deepEqual(errors,[])
+ await mobile.close()
+ console.log('PASS: packaged 320px Select, Dialog, Toast long content, touch, focus and scroll at 100% and 200%')
+}

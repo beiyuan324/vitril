@@ -77,8 +77,8 @@ function key(e:KeyboardEvent){
                must stay fixed. The horizontal gutter leaves room for focus rings. -->
           <div :aria-label="scrollLabel" :role="scrollLabel ? 'region' : undefined" :tabindex="scrollLabel ? 0 : undefined" class="-mx-3 flex min-h-0 scroll-py-2 flex-col gap-4 overflow-y-auto overscroll-contain rounded-[inherit] px-3 pt-[23px] pb-3.5 [&>*]:shrink-0">
             <slot name="icon" />
-            <component :is="parts.title" data-vitril-text-role="title" class="text-xl font-semibold tracking-tight"><slot name="title">{{title || trigger}}</slot></component>
-            <component :is="parts.desc" data-vitril-text-role="body" :class="description || $slots.description ? 'text-sm leading-relaxed opacity-70' : 'sr-only'"><slot name="description">{{description || title || trigger}}</slot></component>
+            <component :is="parts.title" data-vitril-text-role="title" class="wrap-anywhere text-xl font-semibold tracking-tight"><slot name="title">{{title || trigger}}</slot></component>
+            <component :is="parts.desc" data-vitril-text-role="body" :class="description || $slots.description ? 'wrap-anywhere text-sm leading-relaxed opacity-70' : 'sr-only'"><slot name="description">{{description || title || trigger}}</slot></component>
             <slot />
             <div v-if="$slots.footer || $slots.close" :class="['flex gap-2.5',stack?'flex-col':'flex-wrap justify-end']">
               <slot name="footer" :close="closeThisOpening" />

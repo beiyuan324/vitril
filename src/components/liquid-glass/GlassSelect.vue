@@ -106,13 +106,13 @@ function focusEmpty() {
 </script>
 <template>
   <SelectRoot :model-value="chosen ? optionKey(chosen.value) : null" :disabled="disabled" :open="open" @update:open="setOpen" @update:model-value="choose">
-    <div ref="field" class="flex w-64 max-w-full flex-col gap-2" :class="props.class">
-      <span :id="id" :class="hideLabel ? 'sr-only' : 'text-sm font-medium text-neutral-900 dark:text-white'">{{label}}</span>
+    <div ref="field" class="flex w-64 max-w-full min-w-0 flex-col gap-2" :class="props.class">
+      <span :id="id" :class="hideLabel ? 'sr-only' : 'wrap-anywhere text-sm font-medium text-neutral-900 dark:text-white'">{{label}}</span>
       <SelectTrigger :aria-labelledby="id" data-glass-host :data-vitril-implicit-size="density === undefined ? 'select' : undefined"
         :class="compact ? 'h-9 pr-3 pl-3.5 text-sm' : 'h-12 pr-4 pl-5 text-[15px]'"
-        class="flex w-full cursor-pointer items-center justify-between rounded-full border border-black/10 bg-white/60 font-medium text-neutral-900 outline-none select-none focus-visible:ring-2 focus-visible:ring-[#3291FF] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/15 dark:bg-white/10 dark:text-white data-[glass-tone=dark]:text-white data-[glass-tone=light]:text-neutral-900">
+        class="flex w-full min-w-0 cursor-pointer items-center justify-between rounded-full border border-black/10 bg-white/60 font-medium text-neutral-900 outline-none select-none focus-visible:ring-2 focus-visible:ring-[#3291FF] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/15 dark:bg-white/10 dark:text-white data-[glass-tone=dark]:text-white data-[glass-tone=light]:text-neutral-900">
         <GlassPopupAnchor :popup="popup" />
-        <SelectValue :placeholder="placeholder">{{chosen?.label ?? placeholder}}</SelectValue>
+        <SelectValue class="min-w-0 truncate text-start" :placeholder="placeholder">{{chosen?.label ?? placeholder}}</SelectValue>
         <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4 shrink-0 opacity-60"><path d="m6 9 6 6 6-6" /></svg>
       </SelectTrigger>
       <!-- Keep one successful form option, not a second copy of a long list.
@@ -124,14 +124,14 @@ function focusEmpty() {
     <SelectPortal v-if="present">
       <SelectContent position="popper" :side-offset="12" :collision-padding="8" prioritize-position sticky="always" data-glass-popup data-glass-skip v-bind="state"
         :class="compact ? 'p-1 text-sm' : 'p-1.5 text-[15px]'"
-        class="relative z-50 max-h-[calc(100dvh-16px)] rounded-3xl text-neutral-900 outline-none data-[glass-tone=dark]:text-white data-[glass-tone=light]:text-neutral-900"
+        class="relative z-50 flex max-h-[calc(100dvh-16px)] flex-col rounded-3xl text-neutral-900 outline-none data-[glass-tone=dark]:text-white data-[glass-tone=light]:text-neutral-900"
         :style="{width:'var(--reka-select-trigger-width)'}">
         <GlassPopupSurface :popup="popup" />
-        <SelectViewport :id="listId" @vue:mounted="focusEmpty" data-glass-list class="max-h-72 overflow-y-auto rounded-[18px] outline-none">
+        <SelectViewport :id="listId" @vue:mounted="focusEmpty" data-glass-list class="max-h-72 min-h-0 overflow-y-auto rounded-[18px] outline-none">
           <SelectItem v-for="(o,i) in options" :key="optionKey(o.value)" :value="optionKey(o.value)" :disabled="o.disabled" :style="{'--glass-i':i}"
-            :class="compact ? 'h-8 px-3' : 'h-10 px-3.5'"
-            class="relative flex cursor-pointer items-center rounded-2xl font-medium outline-none select-none data-[disabled]:cursor-not-allowed data-[disabled]:opacity-40 data-[highlighted]:bg-black/8 data-[state=checked]:font-semibold dark:data-[highlighted]:bg-white/12 forced-colors:data-[highlighted]:[outline:2px_solid_Highlight] forced-colors:data-[highlighted]:-outline-offset-2">
-            <SelectItemText>{{o.label}}</SelectItemText>
+            :class="compact ? 'min-h-8 px-3 pointer-coarse:min-h-[max(2rem,44px)]' : 'min-h-10 px-3.5 pointer-coarse:min-h-[max(2.5rem,44px)]'"
+            class="relative flex cursor-pointer items-center rounded-2xl py-1 font-medium outline-none select-none data-[disabled]:cursor-not-allowed data-[disabled]:opacity-40 data-[highlighted]:bg-black/8 data-[state=checked]:font-semibold dark:data-[highlighted]:bg-white/12 forced-colors:data-[highlighted]:[outline:2px_solid_Highlight] forced-colors:data-[highlighted]:-outline-offset-2">
+            <SelectItemText class="min-w-0 wrap-anywhere">{{o.label}}</SelectItemText>
           </SelectItem>
         </SelectViewport>
       </SelectContent>
