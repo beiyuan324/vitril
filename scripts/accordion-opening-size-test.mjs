@@ -16,7 +16,7 @@ for(const {width,height,size} of [{width:393,height:720,size:16},{width:320,heig
    await load.click()
    if(variant==='tiles')await open.click()
    else await open.press('Enter')
-   const samples=await page.evaluate(()=>openingSizeAudit.sample(1650))
+   const samples=await page.evaluate(()=>openingSizeAudit.samples())
    assert(samples.some(s=>s.fixed&&s.lines===12),'The first result must arrive during animation')
    const released=samples.findIndex((s,i)=>i>0&&!s.fixed&&samples[i-1].fixed)
    assert(released>0,'Animation must release its temporary height')

@@ -1,4 +1,18 @@
 <script lang="ts">
+type CheckboxValue = string | number
+type CheckboxModel = boolean | readonly CheckboxValue[]
+// A grid may mount thousands of rows against one array. Keep a single
+// reset snapshot for that render, even if the owner mutates it in place later.
+const snapshots = new WeakMap<readonly CheckboxValue[], readonly CheckboxValue[]>()
+function initialValue(value:CheckboxModel) {
+  if (typeof value === 'boolean') return value
+  const snapshot = snapshots.get(value)
+  if (snapshot) return snapshot
+  const copy = [...value]
+  snapshots.set(value,copy)
+  queueMicrotask(() => snapshots.delete(value))
+  return copy
+}
 type ResetHandler = (event:Event) => void
 const checkboxResetRoots = new WeakMap<Node,{handlers:Set<ResetHandler>; dispatch:ResetHandler}>()
 function subscribeToCheckboxReset(root:Node,handler:ResetHandler){
@@ -22,8 +36,8 @@ function subscribeToCheckboxReset(root:Node,handler:ResetHandler){
 }
 </script>
 
-<script setup lang="ts">
-import { computed, shallowRef, useId, watch } from 'vue'
+<script setup lang="ts" generic="T extends CheckboxModel = boolean">
+import { computed, shallowRef, useId, watch, type PropType, type Ref } from 'vue'
 import { roundRect, scaleOptics } from './glass/draw'
 import { PRESS, pressedLens, saturate, sliderOptics, stepSpring, type Spring } from './glass/physics'
 import type { GlassTokens } from './glass/tokens'
@@ -31,6 +45,8 @@ import { useGlassCanvas } from './glass/useGlassCanvas'
 import { useToggleText, type Theme, type ToggleText } from './shared'
 
 export type CheckboxProps = ToggleText & {
+  /** The item in an array v-model, or the form value for a boolean control. */
+  value?: CheckboxValue
   indeterminate?: boolean
   checked?: boolean
   onChange?: (checked: boolean) => void
@@ -56,15 +72,32 @@ const REST_BEND = 0.55
 
 
 const props = withDefaults(defineProps<Omit<CheckboxProps,'checked'|'onChange'>>(), { label:'Remember this device', shape:'rounded',size:'md',swell:1.18 })
-const model = defineModel<boolean>({ default: true })
+// Keep the event type inferred from v-model: existing boolean-only
+// consumers should not need an array branch in their update handlers.
+const model: Ref<CheckboxModel> = defineModel<T>({ type:[Boolean, Array] as PropType<T>, default: () => true as T })
+const item = computed(() => props.value ?? 'on')
+const checked = computed(() => typeof model.value === 'boolean' ? model.value : model.value.includes(item.value))
+function toggle() {
+  const current = model.value
+  if (typeof current === 'boolean') model.value = !current
+  else model.value = checked.value ? current.filter(value => value !== item.value) : [...current,item.value]
+}
 const button = shallowRef<HTMLButtonElement>()
-const initial = model.value
+const initial = initialValue(model.value)
+function restore() {
+  const current = model.value
+  if (typeof initial === 'boolean') {
+    if (current !== initial) model.value = initial
+  } else if (typeof current === 'boolean' || current.length !== initial.length || initial.some((value,i) => current[i] !== value)) {
+    model.value = [...initial]
+  }
+}
 watch([()=>button.value,()=>Boolean(props.name)],([control,named],_,cleanup)=>{
   if(!control || !named) return
   const root=control.getRootNode()
   if(root.nodeType!==9 && !(root.nodeType===11 && 'host' in root)) return
   let task:ReturnType<typeof setTimeout>|undefined
-  let resets:{event:Event;form:HTMLFormElement;before:boolean}[]|undefined
+  let resets:{event:Event;form:HTMLFormElement;before:CheckboxModel}[]|undefined
   // Resolve the native owner when the form resets, including if this
   // component has moved to a different form in the same tree.
   const stop=subscribeToCheckboxReset(root,event=>{
@@ -78,7 +111,7 @@ watch([()=>button.value,()=>Boolean(props.name)],([control,named],_,cleanup)=>{
     task=setTimeout(()=>{
       const accepted=resets?.reverse().find(entry=>!entry.event.defaultPrevented && entry.form===control.form)
       resets=undefined
-      if(accepted && accepted.before===model.value && model.value!==initial) model.value=initial
+      if(accepted && accepted.before===model.value) restore()
     },0)
   })
   cleanup(()=>{stop();clearTimeout(task);resets=undefined})
@@ -88,17 +121,17 @@ const id = useId()
 const text = useToggleText(props, id)
 const boxSize = computed(() => boxSizes[props.size])
 const unit = computed(() => boxSize.value/BOX)
-const sim = {fill:{x:model.value?1:0,v:0} as Spring,press:{x:0,v:0} as Spring}
+const sim = {fill:{x:checked.value?1:0,v:0} as Spring,press:{x:0,v:0} as Spring}
 const { optical, canvasRef, invalidate } = useGlassCanvas(() => ({
   width:(BOX+MARGIN.x*2)*unit.value, height:(BOX+MARGIN.top+MARGIN.bottom)*unit.value, unit:unit.value, cursorLight:true,
     step(dt, reduced) {
       const s = sim
       if (reduced) {
-        s.fill = { x: model.value ? 1 : 0, v: 0 }
+        s.fill = { x: checked.value ? 1 : 0, v: 0 }
         s.press = { x: pressed.value ? 1 : 0, v: 0 }
         return false
       }
-      const a = stepSpring(s.fill, model.value ? 1 : 0, 18, 1, dt)
+      const a = stepSpring(s.fill, checked.value ? 1 : 0, 18, 1, dt)
       const b = stepSpring(s.press, pressed.value ? 1 : 0, PRESS.omega, PRESS.zeta, dt)
       return a || b
     },
@@ -131,7 +164,7 @@ const { optical, canvasRef, invalidate } = useGlassCanvas(() => ({
       return { ...lens, x: MARGIN.x + BOX / 2, y: MARGIN.top + BOX / 2, stretchX: 1, stretchY: 1, shiftX: 0 }
     },
 }))
-watch([model, pressed, () => props.color, () => props.theme, () => props.shape, unit], () => invalidate(), { flush:'post' })
+watch([checked, pressed, () => props.color, () => props.theme, () => props.shape, unit], () => invalidate(), { flush:'post' })
 function drawMark(ctx:CanvasRenderingContext2D, progress:number, cx:number, cy:number, b:number) {
       if (progress <= 0.02) return
       // The check stroke draws itself in as the fill arrives.
@@ -161,17 +194,17 @@ function drawMark(ctx:CanvasRenderingContext2D, progress:number, cx:number, cy:n
   <div :data-theme="theme" class="inline-flex items-start gap-3">
     <!-- A plain Tailwind install has no bg-muted token. The theme still wins over :where().
          Mark the unchecked edge even when that themed fill matches the card. -->
-    <button ref="button" :id="id" type="button" role="checkbox" :aria-checked="indeterminate ? 'mixed' : model" :aria-label="text.label" :aria-labelledby="text.labelledBy" :aria-describedby="text.describedBy"
+    <button ref="button" :id="id" type="button" role="checkbox" :aria-checked="indeterminate ? 'mixed' : checked" :aria-label="text.label" :aria-labelledby="text.labelledBy" :aria-describedby="text.describedBy"
       :disabled="disabled" :style="{width:boxSize+'px',height:boxSize+'px',borderRadius:(shape==='circle' ? boxSize/2 : boxSize*.3)+'px'}"
       class="relative shrink-0 cursor-pointer bg-muted [:where(&[aria-checked=false])]:bg-neutral-500 [&[aria-checked=false]]:ring-1 [&[aria-checked=false]]:ring-inset [&[aria-checked=false]]:ring-[color:var(--muted-foreground,#737373)] forced-colors:border forced-colors:border-[ButtonText] disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3291FF]"
-      @click="model=!model" @pointerdown="pressed=true" @pointerup="pressed=false" @pointerleave="pressed=false" @pointercancel="pressed=false">
+      @click="toggle" @pointerdown="pressed=true" @pointerup="pressed=false" @pointerleave="pressed=false" @pointercancel="pressed=false">
       <!-- Match drawMark above without inheriting the surrounding font metrics. -->
-      <svg v-if="model || indeterminate" aria-hidden="true" viewBox="0 0 100 100" class="absolute inset-0 size-full text-white forced-colors:forced-color-adjust-none forced-colors:bg-[Highlight]! forced-colors:text-[color:HighlightText]" :style="{borderRadius:'inherit',background:color || '#3291FF'}">
+      <svg v-if="checked || indeterminate" aria-hidden="true" viewBox="0 0 100 100" class="absolute inset-0 size-full text-white forced-colors:forced-color-adjust-none forced-colors:bg-[Highlight]! forced-colors:text-[color:HighlightText]" :style="{borderRadius:'inherit',background:color || '#3291FF'}">
         <path :d="indeterminate ? 'M23 50 H77' : 'M23 52 42 70 79 30'" fill="none" stroke="currentColor" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
       </svg>
       <canvas v-if="optical" v-show="!indeterminate" ref="canvasRef" aria-hidden="true" class="pointer-events-none absolute" :style="{left:-MARGIN.x*unit+'px',top:-MARGIN.top*unit+'px',width:(BOX+MARGIN.x*2)*unit+'px',height:(BOX+MARGIN.top+MARGIN.bottom)*unit+'px'}" />
     </button>
-    <input v-if="name && model" type="hidden" :name="name" value="on" :disabled="disabled" />
+    <input v-if="name && checked" type="hidden" :name="name" :value="item" :disabled="disabled" />
     <label v-if="label" :for="id" class="relative flex cursor-pointer flex-col justify-center select-none" :style="{minHeight:boxSize+'px'}">
       <span class="text-[13px] leading-5 font-medium text-neutral-900 dark:text-white">{{label}}</span>
       <span v-if="description" :id="id+'-description'" class="text-[12px] text-neutral-500">{{description}}</span>

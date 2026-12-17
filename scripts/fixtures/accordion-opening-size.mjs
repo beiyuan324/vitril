@@ -26,7 +26,7 @@ RO.prototype.disconnect=function(...args){
 const watchSize=el=>el?.getBoundingClientRect().height??0
 const variant=ref('tiles'),page=ref('main'),value=ref(''),lines=ref(1),arm=ref(false),collapsed=ref(1)
 const names=Array.from({length:11},(_,i)=>({value:String(i),label:'Panel '+i}))
-let timer
+let timer, openingSamples
 addEventListener('hashchange',()=>{page.value=location.hash==='#away'?'away':'main'})
 function update(v){
  value.value=v;clearTimeout(timer)
@@ -36,6 +36,9 @@ function update(v){
   lines.value=12
   timer=setTimeout(()=>{lines.value=6},105)
  },90)
+ // Start in the same browser turn as the trusted opening, rather than
+ // waiting for a round trip through the test runner after the key/click.
+ openingSamples=window.openingSizeAudit.sample(1650)
 }
 const Panels={setup(){
  onScopeDispose(()=>{clearTimeout(timer);value.value='';lines.value=1})
@@ -49,7 +52,7 @@ createApp({setup:()=>()=>h('main',{style:'max-width:410px;margin:12px'},[
  h('nav',[h('a',{href:'#away'},'Leave'),h('a',{href:'#main',style:'margin-left:10px'},'Return')]),
  h('div',{style:'display:flex;gap:4px;flex-wrap:wrap'},[
   h('button',{type:'button',onClick:()=>{arm.value=false;variant.value=variant.value==='tiles'?'pills':'tiles'}},'Change variant'),
-  h('button',{type:'button',onClick:()=>arm.value=true},'Load after opening'),
+  h('button',{type:'button',onClick:()=>{openingSamples=undefined;arm.value=true}},'Load after opening'),
   h('button',{type:'button',onClick:()=>collapsed.value+=4},'Update collapsed rows'),
  ]),
  page.value==='main'?h(Panels,{key:variant.value}):h('h1','Other route'),
@@ -57,6 +60,7 @@ createApp({setup:()=>()=>h('main',{style:'max-width:410px;margin:12px'},[
 const targets=()=>[...observers.values()].flatMap(t=>[...t].map(el=>el.closest('[data-glass-accordion-item]')?.dataset.glassAccordionItem))
 window.openingSizeAudit={
  targets,
+ samples:()=>openingSamples??[],
  sample(duration){
   const samples=[]
   return new Promise(resolve=>{

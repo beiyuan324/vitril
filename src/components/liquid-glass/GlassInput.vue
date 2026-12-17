@@ -114,12 +114,12 @@ function forwarded(){const {class:_,style:__, ...rest}=attrs;return rest}
 </script>
 <template>
   <div ref="host" data-glass-host :style="[attrs.style as any,{height:multiline?'auto':styleSize.h+'px',paddingInline:styleSize.pad+'px'}]"
-    :class="['glass-input-field group/glass relative inline-flex shrink-0 cursor-text items-center gap-2 has-[input:disabled]:cursor-not-allowed has-[input:disabled]:opacity-40',multiline?'rounded-2xl py-2.5':'rounded-full',styleSize.txt,styleSize.ico,
+    :class="['glass-input-field group/glass relative inline-flex shrink-0 cursor-text items-center gap-2 has-[:is(input,textarea):disabled]:cursor-not-allowed has-[:is(input,textarea):disabled]:opacity-40',multiline?'rounded-2xl py-2.5':'rounded-full',styleSize.txt,styleSize.ico,
       !/(^|\s)!?(w-|max-w-full)/.test(String(attrs.class ?? '')) && 'w-72 max-w-full',material==='clear' && fallback,attrs.class]">
     <GlassLayer :material="material" :tint="tint" :blur="blur" :swell="false" :droplet="clearable ? (out ? 'apart' : 'merged') : 'none'" :optics="optics" />
     <span v-if="$slots.start" class="flex shrink-0 items-center whitespace-nowrap opacity-60 select-none"><slot name="start" /></span>
     <textarea v-if="multiline" v-bind="forwarded()" ref="input" v-model="model" :aria-invalid="isInvalid || undefined" :aria-describedby="describedBy()" :disabled="disabled" :readonly="locked"
-      :class="['min-w-0 flex-1 resize-y bg-transparent outline-none placeholder:text-current/65',inputClass]" @input="onNativeInput" @invalid="onNativeInvalid" />
+      :class="['min-w-0 flex-1 resize-y bg-transparent outline-none placeholder:text-current/65 disabled:cursor-not-allowed',inputClass]" @input="onNativeInput" @invalid="onNativeInvalid" />
     <input v-else v-bind="forwarded()" ref="input" v-model="model" :aria-invalid="isInvalid || undefined" :aria-describedby="describedBy()" :disabled="disabled" :readonly="locked"
       :class="['h-full min-w-0 flex-1 bg-transparent font-medium outline-none placeholder:font-normal placeholder:text-current/65 dark:placeholder:text-current/50 disabled:cursor-not-allowed',inputClass]" @input="onNativeInput" @invalid="onNativeInvalid" />
     <span v-if="$slots.end" class="flex shrink-0 items-center whitespace-nowrap opacity-60 select-none"><slot name="end" /></span>

@@ -9,9 +9,10 @@ import GlassButton from './GlassButton.vue'
 import { SURFACE_CARD, popupTint } from './glass-popup'
 import type { GlassOptics } from './glass-layer'
 const props=withDefaults(defineProps<{
- maxWidth?:string;scrollLabel?:string;trigger:string;title:string;description?:string;alert?:boolean;modal?:boolean;inline?:boolean;dim?:number;tint?:number;blur?:number;optics?:GlassOptics
+ maxWidth?:string;scrollLabel?:string;trigger:string;title?:string;description?:string;alert?:boolean;modal?:boolean;inline?:boolean;dim?:number;tint?:number;blur?:number;optics?:GlassOptics
+ closeOnEscape?:boolean;closeOnOutside?:boolean
  triggerSize?:'sm'|'md'|'lg'|'xl'; showTrigger?:boolean; disabled?:boolean; trapFocus?:boolean; stack?:boolean
-}>(),{modal:true,dim:.3,blur:10.25,showTrigger:true})
+}>(),{modal:true,dim:.3,blur:10.25,showTrigger:true,closeOnEscape:true,closeOnOutside:true})
 const open=defineModel<boolean>('open',{default:false})
 // A footer may await a save before calling close. Only let its callback
 // dismiss the opening in which the save started, including across unmount.
@@ -29,6 +30,14 @@ const parts=computed(()=>props.alert
 const glass=computed<GlassOptics>(() => ({...SURFACE_CARD.optics,...props.optics,dark:{...SURFACE_CARD.optics.dark,
   ...(props.optics?.borderColor ? {borderColor:props.optics.borderColor}:{}),
   ...(props.optics?.borderAlpha !== undefined ? {borderAlpha:props.optics.borderAlpha}:{}),...props.optics?.dark}}))
+// Reka dispatches these events on the active layer. Keep its focus stack,
+// IME handling and AlertDialog's stricter outside policy intact.
+function escape(e:KeyboardEvent){
+ if(!props.closeOnEscape||e.isComposing)e.preventDefault()
+}
+function outside(e:Event){
+ if(!props.closeOnOutside)e.preventDefault()
+}
 function key(e:KeyboardEvent){
  // Leave Escape's default action to the IME, not the layer's window listener.
  if(e.isComposing){
@@ -36,11 +45,12 @@ function key(e:KeyboardEvent){
   return
  }
  if(e.defaultPrevented)return
- if(e.metaKey && e.key==='.'){e.preventDefault();open.value=false;return}
+ if(e.metaKey && e.key==='.'){e.preventDefault();if(props.closeOnEscape)open.value=false;return}
  if(!props.trapFocus || props.modal || e.key!=='Tab')return
  const root=e.currentTarget as HTMLElement
  const targets=Array.from(root.querySelectorAll<HTMLElement>('button, input, select, textarea, a[href], [tabindex]'))
-  .filter(el=>el.tabIndex>=0&&!el.matches(':disabled,[aria-disabled=true]')&&el.getClientRects().length)
+  .filter(el=>el.tabIndex>=0&&!el.matches(':disabled,[aria-disabled=true]')
+    &&!el.closest('[inert],[hidden]')&&el.getClientRects().length&&getComputedStyle(el).visibility==='visible')
  const first=targets[0],last=targets[targets.length-1],active=document.activeElement
  if(first&&last&&(e.shiftKey?active===first||active===root:active===last)){
   e.preventDefault();(e.shiftKey?last:first).focus()
@@ -58,7 +68,8 @@ function key(e:KeyboardEvent){
     <component :is="parts.portal" :disabled="inline">
       <component v-if="modal && dim>0" :is="parts.overlay" data-glass-skip :class="[inline?'absolute':'fixed','glass-vue-overlay inset-0 z-40']" :style="{background:'rgb(0 0 0 / '+Math.min(1,dim)+')'}" />
       <div v-if="inline && !modal && open && dim>0" aria-hidden="true" data-glass-skip data-state="open" class="glass-vue-overlay pointer-events-none absolute inset-0 z-40" :style="{background:'rgb(0 0 0 / '+Math.min(1,dim)+')'}" />
-      <component :is="parts.content" as-child @keydown="key" @open-auto-focus="emit('openAutoFocus',$event)" @close-auto-focus="emit('closeAutoFocus',$event)">
+      <component :is="parts.content" as-child @keydown="key" @escape-key-down="escape" @interact-outside="outside"
+        @open-auto-focus="emit('openAutoFocus',$event)" @close-auto-focus="emit('closeAutoFocus',$event)">
         <GlassCard :style="maxWidth ? {width:`min(${maxWidth}, calc(100% - 2rem))`} : undefined" data-glass-skip :tint="tint ?? popupTint()" :blur="blur" :optics="glass"
          :class="['glass-vue-dialog group/glass inset-0 z-50 m-auto flex h-fit max-h-[calc(100dvh-2rem)] flex-col rounded-[38px] px-[22px] text-[15px] outline-none',inline?'absolute':'fixed',alert?'w-[min(20rem,calc(100%-2rem))]':'w-[min(28rem,calc(100%-2rem))]']">
           <span aria-hidden="true" class="pointer-events-none absolute inset-0 -z-[3] rounded-[inherit] shadow-[0_28px_70px_rgb(0_0_0/0.16)]" />
@@ -66,8 +77,8 @@ function key(e:KeyboardEvent){
                must stay fixed. The horizontal gutter leaves room for focus rings. -->
           <div :aria-label="scrollLabel" :role="scrollLabel ? 'region' : undefined" :tabindex="scrollLabel ? 0 : undefined" class="-mx-3 flex min-h-0 scroll-py-2 flex-col gap-4 overflow-y-auto overscroll-contain rounded-[inherit] px-3 pt-[23px] pb-3.5 [&>*]:shrink-0">
             <slot name="icon" />
-            <component :is="parts.title" class="text-xl font-semibold tracking-tight">{{title}}</component>
-            <component :is="parts.desc" :class="description ? 'text-sm leading-relaxed opacity-70' : 'sr-only'">{{description || title}}</component>
+            <component :is="parts.title" class="text-xl font-semibold tracking-tight"><slot name="title">{{title || trigger}}</slot></component>
+            <component :is="parts.desc" :class="description || $slots.description ? 'text-sm leading-relaxed opacity-70' : 'sr-only'"><slot name="description">{{description || title || trigger}}</slot></component>
             <slot />
             <div v-if="$slots.footer || $slots.close" :class="['flex gap-2.5',stack?'flex-col':'flex-wrap justify-end']">
               <slot name="footer" :close="closeThisOpening" />
