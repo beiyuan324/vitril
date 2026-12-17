@@ -1,5 +1,5 @@
-import {createApp,h} from 'vue'
-import {GlassButton,GlassDialog,GlassFileUpload,GlassSelect,GlassTable,GlassTooltip} from '../../packages/vue/dist/index.js'
+import {createApp,h,ref} from 'vue'
+import {GlassButton,GlassDialog,GlassFileUpload,GlassSelect,GlassTable,GlassTooltip,GlassToaster,createToaster} from '../../packages/vue/dist/index.js'
 
 const pair = (label,density)=>[
  h(GlassFileUpload,{label:label+' file',density}),
@@ -10,7 +10,7 @@ const controls = (label,density,size)=>[
  h(GlassSelect,{label:label+' select',density,defaultValue:'a',options:items}),
  h(GlassButton,{density,size,renderGlass:false},()=>label+' button'),
 ]
-createApp({render:()=>[
+if(document.getElementById('mount')) createApp({render:()=>[
  h(GlassDialog,{trigger:'Show',title:'Workbench dialog',description:'Dialog guidance'},{
   default:()=>[
    h('div',{class:'workbench-surface'},'Panel'),
@@ -33,3 +33,24 @@ createApp({render:()=>[
   ]),
  ]),
 ]}).mount('#mount')
+
+// A second package-only host exercises CSS in isolation from a site's resets.
+if(document.getElementById('narrow')){
+ const queue=createToaster({duration:Infinity})
+ const ascii='A'.repeat(40), chinese='分组'.repeat(20)
+ const options=[ascii,chinese,...Array.from({length:12},(_,i)=>'Item '+i),'Last'].map((label,value)=>({label,value}))
+ const choice=ref(0), open=ref(false)
+ createApp({render:()=>[
+  h('div',{style:'display:flex;width:150px'},[
+   h(GlassSelect,{label:'Group',hideLabel:true,density:'compact',options,modelValue:choice.value,
+    'onUpdate:modelValue':value=>choice.value=value}),
+  ]),
+  h('button',{onClick:()=>open.value=true},'Details'),
+  open.value&&h(GlassDialog,{open:true,showTrigger:false,title:ascii,description:ascii,trigger:'Record',scrollLabel:'Content',
+    'onUpdate:open':value=>open.value=value},{
+   default:()=>h('div',{style:'height:560px'},'Long form'),close:()=>'Close'
+  }),
+  h('button',{onClick:()=>{queue.error(ascii,{description:ascii});queue.error(ascii,{description:ascii})}},'Notify'),
+  h(GlassToaster,{toaster:queue,gather:false}),
+ ]}).mount('#narrow')
+}
