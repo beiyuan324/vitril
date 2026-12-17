@@ -1,13 +1,13 @@
 // Build a single, tree-shaken copy for Vitril's Vue components. Do not mutate
 // node_modules, a user's app, or global reactive state. Remove after Reka
-// ships https://github.com/unovue/reka-ui/pull/3466 in a compatible release.
+// ships https://github.com/unovue/reka-ui/pull/3466 and handles retained viewport gutters.
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { build, normalizePath } from 'vite'
-import { verifiedReka, repairLayer } from './reka-layer.mjs'
+import { verifiedReka, repairLayer, repairScrollLock } from './reka-layer.mjs'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 const components = join(root, 'src/components/liquid-glass')
@@ -21,8 +21,8 @@ const reka = verifiedReka(root)
 
 // The hash always covers the entire unminified runtime, including notices.
 // --ensure is for repeated dev/build entry points. --check always rebuilds.
-const expected = 'e673faf1e91673e8daa9aaf8998670f23ddff8bb54e75ff4e87ec26cde310eec'
-const legalDigest = '5b3441126ec224e1e43ee777181791a3b76ff8010a2eafd6f07dd0fac1bb80ae'
+const expected = '7caa1551188db7ba853de07a4ab6657ddddd8f9d7a89cb4ff2d0e65a508fdd09'
+const legalDigest = 'da65586b0ae3b844e3273e45cc700ec85a7251156caea2203c02e95e1763d6e4'
 const declarationsDigest = 'f1d3b9e2adc56778d2274768df8fef4e8a1e24df049f8cab2a033464c099ad10'
 assert.equal(digest(publicAPI), declarationsDigest, 'Review Reka surface changes')
 if (process.argv.includes('--ensure') && !process.argv.includes('--check') &&
@@ -37,9 +37,9 @@ async function generate() {
   // Apply the upstream change to the published ESM only. Neither the consumer
   // package nor the source registry uses a CJS runtime. Preserve tracked
   // iteration and stacking order without tracking each element as a Set key.
-  let patched = 0
+  const patched = { layer: 0, scrollLock: 0 }
   const repair = {
-    name: 'vitril:reka-3466',
+    name: 'vitril:reka-verified-repairs',
     enforce: 'pre',
     resolveId(id) {
       if (id.endsWith('virtual:vitril-reka')) return '\0vitril-reka'
@@ -48,9 +48,14 @@ async function generate() {
       if (id === '\0vitril-reka') return publicAPI
     },
     transform(source, id) {
-      if (id !== reka.layer) return
-      patched++
-      return repairLayer(source)
+      if (id === reka.layer) {
+        patched.layer++
+        return repairLayer(source)
+      }
+      if (id === reka.scrollLock) {
+        patched.scrollLock++
+        return repairScrollLock(source)
+      }
     },
   }
   const [result] = await build({
@@ -62,12 +67,13 @@ async function generate() {
       rollupOptions: { external: ['vue'], output: { inlineDynamicImports: true } },
     },
   })
-  assert.equal(patched, 1)
+  assert.deepEqual(patched, { layer: 1, scrollLock: 1 })
   assert.equal(result.output.length, 1)
   const [chunk] = result.output
   assert.deepEqual(chunk.imports, ['vue'])
   assert.deepEqual(chunk.dynamicImports, [])
   assert.match(chunk.code, /blockingLayers\.includes\(layer\)/)
+  assert.match(chunk.code, /const compensationWidth = Math\.max\(0, Math\.min\(verticalScrollbarWidth, root\.getBoundingClientRect\(\)\.width - widthBefore\)\);/)
   assert.doesNotMatch(chunk.code, /layersWithOutsidePointerEventsDisabled\.has\(/)
   assert.ok(!chunk.code.includes(normalizePath(root)), 'A local path leaked into the output')
 
@@ -90,7 +96,7 @@ async function generate() {
     licenses.get(license).push(name + '@' + manifest.version)
   }
   const notices = [
-    'Reka UI 2.12.0 subset, modified for Vitril: DismissableLayer membership lookup.',
+    'Reka UI 2.12.0 subset, modified for Vitril: DismissableLayer membership lookup and viewport scrollbar compensation.',
     'https://github.com/unovue/reka-ui/pull/3466',
     ...[...licenses].map(([text, names]) => '\n' + names.join(', ') + '\n' + text),
   ].join('\n') + '\n'
