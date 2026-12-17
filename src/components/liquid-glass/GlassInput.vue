@@ -219,6 +219,17 @@ function passwordAttrs() {
   outline: 2px solid var(--ring, #2788f5);
   outline-offset: 2px;
 }
+/* Hosts own the editor ring even when a consumer supplies an unlayered
+   :focus-visible reset. Keep the native fallback if :has is unsupported. */
+.glass-input-field:has(> :is(input,textarea):focus-visible) > :is(input,textarea):focus-visible {
+  outline: none;
+}
+@media (forced-colors: active) {
+  .glass-input-field:has(> :is(input,textarea):focus-visible),
+  .glass-input-field > [data-glass-drop]:focus-visible {
+    outline-color: Highlight;
+  }
+}
 .glass-input-error-enter-active{transition:transform .4s cubic-bezier(.16,1.3,.3,1),filter .2s,opacity .2s}
 .glass-input-error-leave-active{transition:transform .3s ease-out,filter .3s ease-out,opacity .3s ease-out}
 .glass-input-error-enter-from{transform:translateY(20px) scale(.9);filter:blur(4px);opacity:0}
