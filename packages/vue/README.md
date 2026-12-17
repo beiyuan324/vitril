@@ -59,7 +59,10 @@ previous passwords or 2FA secrets from page state; choose native
 
 Vitril includes a shared, patched subset of Reka UI 2.12.0 for overlay
 cleanup. It does not modify the Reka UI installation in your project.
-Use one Vitril runtime throughout each overlay stack. If your Vite 7 app
+Use one Vitril runtime throughout each overlay stack. The component and
+style imports work on Vite 5.4.21 or later within Vite 5, as well as Vite 7
+from 7.3.8. The optional `vitril/vite` adapter below is tested on Vite 7 only.
+If your Vite 7 app
 also uses raw Reka overlays, install `reka-ui@2.12.0` directly and opt in
 to a shared layer stack in your ESM Vite configuration:
 

@@ -197,7 +197,7 @@ try {
   assert.deepEqual(manifest.files, ['dist', 'LICENSE', 'NOTICE.txt', ...(github ? [upstreamLicenseName] : [])])
   assert.deepEqual(manifest.sideEffects, ['**/*.css'])
   assert.deepEqual(Object.keys(manifest.exports).sort(), ['.', './package.json', './style.css', './vite'])
-  assert.deepEqual(manifest.peerDependencies, { vue: '^' + vueVersion, vite: '^7.3.8' })
+  assert.deepEqual(manifest.peerDependencies, { vue: '^' + vueVersion, vite: '^5.4.21 || ^7.3.8' })
   assert.deepEqual(manifest.peerDependenciesMeta, { vite: { optional: true } })
   assert.ok(!existsSync(join(dir, 'node_modules/vite')), 'Consumers should not have to install Vite')
   assert.equal(read(join(installed, 'dist/vite.js')), publicLayers)
