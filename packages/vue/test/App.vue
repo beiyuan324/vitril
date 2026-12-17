@@ -2,7 +2,7 @@
 import { ref } from 'vue'
 import {
   GlassButton, GlassPopover, RangeSlider, GlassInput, GlassSearch, GlassBadge,
-  GlassDialog, GlassSelect, GlassButtonGroup, GlassButtonGroupItem, GlassDropdownMenu,
+  GlassDialog, GlassSelect, GlassLayer, GlassCard, GlassButtonGroup, GlassButtonGroupItem, GlassDropdownMenu,
 } from 'vitril'
 
 const level = ref(40)
@@ -11,7 +11,15 @@ const choice = ref('a')
 </script>
 <template>
   <div id="unrelated" class="flex absolute h-10">Not a glass control</div>
-  <GlassButton @click="level = 40">Reset</GlassButton>
+  <GlassButton @click="level = 40" style="backdrop-filter:blur(7px)">Reset</GlassButton>
+  <div id="raw-host" data-glass-host style="backdrop-filter:blur(7px)"><GlassLayer disabled />Raw Vitril host</div>
+  <GlassCard :render-glass="false">
+    <div id="legacy-host" data-glass-host style="backdrop-filter:blur(11px)">
+      <div id="legacy-popup" data-glass-popup style="background:red">
+        <span id="legacy-row" data-glass-item>Legacy choice</span>
+      </div>
+    </div>
+  </GlassCard>
   <RangeSlider v-model="level" label="Volume" />
   <output>{{ level }}</output>
   <GlassPopover label="Details" over="none" :side-offset="8">

@@ -32,7 +32,7 @@
 import { defineComponent, h, onMounted, shallowRef, watch, type PropType } from 'vue'
 
 import { drawAround } from './dom-snapshot'
-import { GlassStyles } from './glass-layer'
+import { GlassStyles, ownPackagedGlassHost } from './glass-layer'
 import { SPRINGS, clamp, getGlassEngine, lerp, stepSpring, surfaceColorOf, type GlassView, type Rgb, type Spring } from './engine'
 
 /** One option is designed 80 units tall; the optics are scaled to the slider's 120-unit lens. */
@@ -168,6 +168,7 @@ export const GlassLens = defineComponent({
   name: 'GlassLens',
   props: { value: { type: [String, Number] as PropType<string|number|null> }, orientation: String as PropType<GlassLensProps['orientation']>, disabled: Boolean },
   setup(props) {
+    ownPackagedGlassHost('data-glass-host')
     const canvasRef = shallowRef<HTMLCanvasElement | null>(null)
     const syncRef = shallowRef<((slide: boolean) => void) | null>(null)
     watch([canvasRef, () => props.disabled, () => props.orientation], ([, disabled, orientation], _, cleanup) => {

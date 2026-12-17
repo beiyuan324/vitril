@@ -112,8 +112,8 @@
 }
 @layer glass-base {
   :where([data-theme=dark], .dark) [data-lg-ui] { --lg-muted: #303035; }
-  :where([data-glass-host]) { position: relative; isolation: isolate; }
-  :root:not([data-glass-profile=optical]) [data-glass-host] { backdrop-filter: none !important; }
+  :where([data-glass-host]:where([data-lg-ui],[data-vitril-glass-owned])) { position: relative; isolation: isolate; }
+  :root:not([data-glass-profile=optical]) [data-glass-host]:where([data-lg-ui],[data-vitril-glass-owned]) { backdrop-filter: none !important; }
   :where([data-lg-ui]) {
     box-sizing: border-box;
     margin: 0;
@@ -132,7 +132,7 @@
 }
 @media (forced-colors: active) {
   [data-lg-ui].outline-none:focus-visible,
-  [data-glass-host]:has(> input:focus-visible) {
+  [data-glass-host]:where([data-lg-ui],[data-vitril-glass-owned]):has(> input:focus-visible) {
     outline: 2px solid Highlight;
     outline-offset: 2px;
   }

@@ -1,7 +1,7 @@
 import { computed, defineComponent, h, onMounted, onScopeDispose, shallowRef, watch, watchEffect, type InjectionKey, type PropType, type Ref } from 'vue'
 import { drawAround, drawDom } from './dom-snapshot'
 import { GLOW, GLOW_SMALL, GOOEY, HANDED_ON, MENU, MORPH, MORPH_GLOW, MORPH_GLOW_SMALL, QUICK, SPRINGS, TEMPO_CSS, clamp, getGlassEngine, lerp, mixRgb, rgbCss, smooth, stepSpring, surfaceColorOf, tempoOf, type GlassEngine, type GlassTempo, type GlassLens, type GlassView, type Rgb, type Spring } from './engine'
-import { GlassStyles, whenSettled, type GlassOptics } from './glass-layer'
+import { GlassStyles, ownPackagedGlassHost, scopeGlassCSS, whenSettled, type GlassOptics } from './glass-layer'
 import { usesPerformanceGlass } from './render-budget'
 
 const DESIGN_HEIGHT = 120
@@ -114,7 +114,7 @@ function fitIn(g: { hx: number; hy: number; r: number }, ox: number, oy: number,
   return lo
 }
 
-const CSS = `
+const CSS = scopeGlassCSS(`
 ${TEMPO_CSS}
 ${[...RIDE, '--glass-list-lit'].map((name) => `@property ${name}{syntax:'*';inherits:false}`).join('\n')}
 [data-glass-popup]{isolation:isolate;overflow:visible!important;background:transparent}
@@ -152,7 +152,7 @@ ${[...RIDE, '--glass-list-lit'].map((name) => `@property ${name}{syntax:'*';inhe
 [data-glass-anchor][data-glass-label=in] :is([data-glass-char],svg){animation:glass-char-fade .15s ease-out both!important}
 [data-glass-popup]:not([data-glass-off])[data-ending-style]>[data-glass-hold]{animation:none}
 }
-`
+`)
 
 type Box = { L: number; T: number; W: number; H: number }
 type Page = {
@@ -1660,6 +1660,7 @@ export const GlassPopupSurface = defineComponent({
   name: 'GlassPopupSurface',
   props: { popup: { type: Object as PropType<GlassPopup>, required: true } },
   setup(props) {
+    ownPackagedGlassHost('data-glass-popup')
     const canvas = shallowRef<HTMLCanvasElement|null>(null)
     const hold = shallowRef<HTMLSpanElement|null>(null)
     const shadow = shallowRef<HTMLSpanElement|null>(null)
@@ -1677,6 +1678,7 @@ export const GlassPopupAnchor = defineComponent({
   name: 'GlassPopupAnchor',
   props: { popup: { type: Object as PropType<GlassPopup>, required: true } },
   setup(props) {
+    ownPackagedGlassHost()
     const canvas = shallowRef<HTMLCanvasElement|null>(null)
     onMounted(() => {
       if (document.getElementById('liquid-glass-popup')) return
