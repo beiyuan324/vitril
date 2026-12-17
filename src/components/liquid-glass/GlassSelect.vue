@@ -108,7 +108,7 @@ function focusEmpty() {
   <SelectRoot :model-value="chosen ? optionKey(chosen.value) : null" :disabled="disabled" :open="open" @update:open="setOpen" @update:model-value="choose">
     <div ref="field" class="flex w-64 max-w-full flex-col gap-2" :class="props.class">
       <span :id="id" :class="hideLabel ? 'sr-only' : 'text-sm font-medium text-neutral-900 dark:text-white'">{{label}}</span>
-      <SelectTrigger :aria-labelledby="id" data-glass-host
+      <SelectTrigger :aria-labelledby="id" data-glass-host :data-vitril-implicit-size="density === undefined ? 'select' : undefined"
         :class="compact ? 'h-9 pr-3 pl-3.5 text-sm' : 'h-12 pr-4 pl-5 text-[15px]'"
         class="flex w-full cursor-pointer items-center justify-between rounded-full border border-black/10 bg-white/60 font-medium text-neutral-900 outline-none select-none focus-visible:ring-2 focus-visible:ring-[#3291FF] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/15 dark:bg-white/10 dark:text-white data-[glass-tone=dark]:text-white data-[glass-tone=light]:text-neutral-900">
         <GlassPopupAnchor :popup="popup" />
@@ -138,3 +138,23 @@ function focusEmpty() {
     </SelectPortal>
   </SelectRoot>
 </template>
+
+<style>
+@layer glass-workbench {
+  :where([data-vitril-density=compact]) {
+    --_vitril-scope-select-height: calc(var(--vitril-control-min-height, 2rem) + .25rem);
+    --_vitril-scope-select-padding-end: .75rem;
+    --_vitril-scope-select-padding-start: .875rem;
+  }
+  :where([data-vitril-density=default]) {
+    --_vitril-scope-select-height: initial;
+    --_vitril-scope-select-padding-end: initial;
+    --_vitril-scope-select-padding-start: initial;
+  }
+  :where([data-vitril-implicit-size="select"]) {
+    height: var(--_vitril-scope-select-height, revert-layer);
+    padding-right: var(--_vitril-scope-select-padding-end, revert-layer);
+    padding-left: var(--_vitril-scope-select-padding-start, revert-layer);
+  }
+}
+</style>

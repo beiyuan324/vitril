@@ -21,9 +21,9 @@ const reka = verifiedReka(root)
 
 // The hash always covers the entire unminified runtime, including notices.
 // --ensure is for repeated dev/build entry points. --check always rebuilds.
-const expected = '8e305503921677a7f8000b46e1cba85ea81c3408c66cef5cdffbc7de1ef172f3'
-const legalDigest = '7912473d8c3edc6a4c1f7d7d3076a6daeaab7161ad33750d71b15c3706daccf3'
-const declarationsDigest = '26c411b752fa072d408ff5a030e35ab7ce0c2d41dd93cbb2eecfbedffd4588c1'
+const expected = 'e673faf1e91673e8daa9aaf8998670f23ddff8bb54e75ff4e87ec26cde310eec'
+const legalDigest = '5b3441126ec224e1e43ee777181791a3b76ff8010a2eafd6f07dd0fac1bb80ae'
+const declarationsDigest = 'f1d3b9e2adc56778d2274768df8fef4e8a1e24df049f8cab2a033464c099ad10'
 assert.equal(digest(publicAPI), declarationsDigest, 'Review Reka surface changes')
 if (process.argv.includes('--ensure') && !process.argv.includes('--check') &&
     existsSync(bridge) && existsSync(notice) &&

@@ -1,0 +1,50 @@
+import assert from 'node:assert/strict'
+import {checkComponentPage} from './component-test-page.mjs'
+
+await checkComponentPage('scripts/fixtures/workbench-tabs.mjs',async page=>{
+ const group=name=>page.getByRole('radiogroup',{name,exact:true})
+ const tabs=group('Choices')
+ const zero=tabs.getByRole('radio',{name:'Numeric 0',exact:true}), str=tabs.getByRole('radio',{name:'String 2',exact:true})
+ const none=tabs.getByRole('radio',{name:'Unassigned',exact:true})
+ const checked=async(locator,value)=>{
+  assert.equal(await locator.getAttribute('aria-checked'),'true')
+  const {value:actual,type,form}=await page.evaluate(()=>window.tabs.read())
+  assert.equal(actual,value)
+  assert.equal(type,typeof value)
+  assert.deepEqual(form,[['choice',String(value)]])
+ }
+ const size=el=>el.evaluate(e=>e.offsetHeight)
+ assert.equal(await size(tabs),32)
+ assert.equal(await size(group('Normal density')),40)
+ assert.equal(await size(group('Explicit size')),48)
+ const described=await none.getAttribute('aria-describedby')
+ assert.equal(await page.locator('[id]').filter({hasText:'8'}).evaluateAll((els,id)=>els.find(el=>el.id===id)?.textContent,described),'8')
+ await checked(zero,0)
+ await zero.press('ArrowRight')
+ await checked(str,'0')
+ await str.press('ArrowRight')
+ await checked(none,'')
+ await none.press('Home')
+ await checked(zero,0)
+ await none.click()
+ await checked(none,'')
+
+ const drag=async(from,to)=>{
+  const a=await from.boundingBox(), b=await to.boundingBox()
+  assert(a&&b)
+  await page.mouse.move(a.x+a.width/2,a.y+a.height/2)
+  await page.mouse.down()
+  await page.mouse.move(b.x+b.width/2,b.y+b.height/2,{steps:6})
+  await page.mouse.up()
+ }
+ await drag(none,str)
+ await checked(str,'0')
+ await drag(str,zero)
+ await checked(zero,0)
+ await drag(zero,none)
+ await checked(none,'')
+ await page.evaluate(()=>window.tabs.setCount(1234))
+ await tabs.getByRole('radio',{name:'String 1234',exact:true}).waitFor()
+ assert.deepEqual((await page.evaluate(()=>window.tabs.read())).accepted,['0','',0,'','0',0,''])
+},{viewport:{width:600,height:480}})
+console.log('PASS: GlassTabs typed identities through keyboard/click/drag, native form values, accessible counts and density')

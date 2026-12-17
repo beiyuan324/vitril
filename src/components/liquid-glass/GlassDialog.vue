@@ -72,13 +72,13 @@ function key(e:KeyboardEvent){
         @open-auto-focus="emit('openAutoFocus',$event)" @close-auto-focus="emit('closeAutoFocus',$event)">
         <GlassCard :style="maxWidth ? {width:`min(${maxWidth}, calc(100% - 2rem))`} : undefined" data-glass-skip :tint="tint ?? popupTint()" :blur="blur" :optics="glass"
          :class="['glass-vue-dialog group/glass inset-0 z-50 m-auto flex h-fit max-h-[calc(100dvh-2rem)] flex-col rounded-[38px] px-[22px] text-[15px] outline-none',inline?'absolute':'fixed',alert?'w-[min(20rem,calc(100%-2rem))]':'w-[min(28rem,calc(100%-2rem))]']">
-          <span aria-hidden="true" class="pointer-events-none absolute inset-0 -z-[3] rounded-[inherit] shadow-[0_28px_70px_rgb(0_0_0/0.16)]" />
+          <span aria-hidden="true" data-vitril-elevation="dialog" class="pointer-events-none absolute inset-0 -z-[3] rounded-[inherit] shadow-[0_28px_70px_rgb(0_0_0/0.16)]" />
           <!-- Scroll the contents, not the surface: its shadow and optical layer
                must stay fixed. The horizontal gutter leaves room for focus rings. -->
           <div :aria-label="scrollLabel" :role="scrollLabel ? 'region' : undefined" :tabindex="scrollLabel ? 0 : undefined" class="-mx-3 flex min-h-0 scroll-py-2 flex-col gap-4 overflow-y-auto overscroll-contain rounded-[inherit] px-3 pt-[23px] pb-3.5 [&>*]:shrink-0">
             <slot name="icon" />
-            <component :is="parts.title" class="text-xl font-semibold tracking-tight"><slot name="title">{{title || trigger}}</slot></component>
-            <component :is="parts.desc" :class="description || $slots.description ? 'text-sm leading-relaxed opacity-70' : 'sr-only'"><slot name="description">{{description || title || trigger}}</slot></component>
+            <component :is="parts.title" data-vitril-text-role="title" class="text-xl font-semibold tracking-tight"><slot name="title">{{title || trigger}}</slot></component>
+            <component :is="parts.desc" data-vitril-text-role="body" :class="description || $slots.description ? 'text-sm leading-relaxed opacity-70' : 'sr-only'"><slot name="description">{{description || title || trigger}}</slot></component>
             <slot />
             <div v-if="$slots.footer || $slots.close" :class="['flex gap-2.5',stack?'flex-col':'flex-wrap justify-end']">
               <slot name="footer" :close="closeThisOpening" />

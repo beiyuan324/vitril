@@ -1,0 +1,52 @@
+import assert from 'node:assert/strict'
+import {checkComponentPage} from './component-test-page.mjs'
+
+await checkComponentPage('scripts/fixtures/workbench-field-password.mjs',async page => {
+  const set = patch => page.evaluate(patch => fieldTest.set(patch),patch)
+  const account = page.getByRole('textbox',{name:'Account label'})
+  const pass = page.getByLabel('Account password')
+  const toggle = page.getByRole('button',{name:'Show password'})
+  const focus = page.locator(':focus')
+  await page.locator('label[for=account-title]').click()
+  await account.and(focus).waitFor()
+  const describedBy = await account.getAttribute('aria-describedby')
+  assert.equal(describedBy.split(' ').filter(id => id==='external-info').length,1)
+  assert.equal(await account.getAttribute('required'),'')
+  await set({error:'An account label is required.'})
+  assert.equal(await account.getAttribute('aria-invalid'),'true')
+  const error = page.getByRole('status').filter({hasText:'An account label is required.'})
+  assert.equal(await error.count(),1)
+  const errorId = await error.locator('p').getAttribute('id')
+  assert.ok((await account.getAttribute('aria-describedby')).includes(errorId))
+  await set({error:''})
+  assert.equal(await account.getAttribute('aria-invalid'),null)
+  assert.equal(await account.getAttribute('aria-describedby'),describedBy)
+  assert.equal(await pass.getAttribute('type'),'password')
+  assert.equal(await pass.getAttribute('autocomplete'),'new-password')
+  assert.equal(await page.evaluate(() => fieldTest.native().valid),false)
+  await account.fill('Test fixture')
+
+  // Generate ephemeral test data in the browser. Do not expose values to the
+  // test runner or assertion output.
+  await pass.evaluate(el => {
+    const sample = Array.from(crypto.getRandomValues(new Uint8Array(8)),b=>b.toString(16).padStart(2,'0')).join('')
+    el.value = sample
+    el.dispatchEvent(new InputEvent('input',{bubbles:true,inputType:'insertText'}))
+  })
+  assert.ok(await page.evaluate(() => fieldTest.native().valid && fieldTest.native().submitted))
+  await toggle.press('Space')
+  assert.equal(await pass.getAttribute('type'),'text')
+  assert.equal(await toggle.getAttribute('aria-pressed'),'true')
+  assert.ok(await page.evaluate(() => fieldTest.native().submitted))
+  await account.focus()
+  assert.equal(await pass.getAttribute('type'),'password')
+  await toggle.press('Enter')
+  await set({disabled:true})
+  assert.equal(await pass.getAttribute('type'),'password')
+  assert.ok(await toggle.isDisabled())
+  await set({disabled:false})
+  await toggle.press('Enter')
+  await page.locator('form').evaluate(form => form.reset())
+  await page.waitForFunction(() => document.getElementById('account-password').type === 'password' && !fieldTest.native().submitted)
+})
+console.log('PASS workbench fields: native labeling/validity, described errors, reveal/mask keyboard, fieldset and reset')

@@ -1,10 +1,14 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, onScopeDispose, onUpdated, shallowRef, useAttrs, useId, watch } from 'vue'
+import { computed, inject, nextTick, onMounted, onScopeDispose, onUpdated, shallowRef, useAttrs, useId, watch } from 'vue'
 import { GlassLayer, type GlassMaterial, type GlassOptics } from './glass-layer'
 import { useFieldsetDisabled } from './controls/shared'
+import { passwordInputOwner } from './password-input-owner'
 defineOptions({inheritAttrs:false})
 const attrs=useAttrs()
 const model=defineModel<string>({default:''})
+const passwordOwner=inject(passwordInputOwner,null)
+// useAttrs is not a reactive dependency: read id during rendering.
+const passwordField=()=>passwordOwner!==null && passwordOwner.value===attrs.id
 const props=withDefaults(defineProps<{multiline?:boolean;size?:'sm'|'md'|'lg';clearable?:boolean;clearLabel?:string;shake?:boolean;material?:GlassMaterial;tint?:number;blur?:number;optics?:GlassOptics;disabled?:boolean;readOnly?:boolean;readonly?:boolean;invalid?:boolean;error?:string;hideAfter?:number;inputClass?:string}>(),
   {size:'md',clearable:true,clearLabel:'Clear',shake:true,material:'clear',tint:.74,blur:3.5,hideAfter:2000})
 const host=shallowRef<HTMLDivElement>(), input=shallowRef<HTMLInputElement|HTMLTextAreaElement>(), errorShown=shallowRef(false)
@@ -86,7 +90,44 @@ function bindForm(){
   owner=next
   owner?.addEventListener('reset',reset,true)
 }
-onMounted(bindForm)
+// This path has no bound value property or Vue v-model directive: SSR
+// omits it entirely and hydration cannot clear earlier input or autofill.
+let passwordComposition=false
+let passwordEdit=0
+function writePassword() {
+  const field=input.value
+  if(field && !passwordComposition && field.value!==(model.value ?? '')) field.value=model.value ?? ''
+}
+async function syncPassword(field:HTMLInputElement|HTMLTextAreaElement) {
+  if(passwordComposition || field!==input.value || field.value===model.value) return
+  const value=field.value
+  const version=++passwordEdit
+  model.value=value
+  await nextTick()
+  if(field===input.value && passwordEdit===version && field.value===value) writePassword()
+}
+function onPasswordInput(event:Event) {
+  onNativeInput(event)
+  if(!(event as InputEvent).isComposing && !passwordComposition)
+    void syncPassword(event.currentTarget as HTMLInputElement)
+}
+function finishPasswordComposition(event:CompositionEvent) {
+  passwordComposition=false
+  composing=false
+  syncNativeFeedback()
+  void syncPassword(event.currentTarget as HTMLInputElement)
+}
+if(passwordOwner) watch(model,()=>{
+  if(passwordField()) writePassword()
+},{flush:'post'})
+onMounted(()=>{
+  bindForm()
+  if(!passwordField() || !input.value)return
+  // A browser may have autofilled it, or the user may have typed before
+  // hydration. Prefer that live value to the app's initial model.
+  if(input.value.value!=='')void syncPassword(input.value)
+  else writePassword()
+})
 onUpdated(()=>{bindForm();syncNativeFeedback()})
 watch(grouped,syncNativeFeedback,{flush:'post'})
 onScopeDispose(()=>{
@@ -111,6 +152,10 @@ watch(()=>props.invalid, (next,_,cleanup)=>{if(next) showInvalid();else errorSho
 const fallback='border border-black/10 bg-white/70 text-neutral-900 shadow-sm backdrop-blur-md dark:border-white/15 dark:bg-neutral-900/70 dark:text-white data-[glass-tone=dark]:text-white data-[glass-tone=light]:text-neutral-900'
 const ease='ease-[cubic-bezier(.2,.8,.2,1)] motion-reduce:transition-none'
 function forwarded(){const {class:_,style:__, ...rest}=attrs;return rest}
+function passwordAttrs() {
+  // Do not serialize an explicit raw value attr/property on this private path.
+  return Object.fromEntries(Object.entries(forwarded()).filter(([key])=>!/^[.^]?(default-?)?value$/i.test(key)))
+}
 </script>
 <template>
   <div ref="host" data-glass-host :style="[attrs.style as any,{height:multiline?'auto':styleSize.h+'px',paddingInline:styleSize.pad+'px'}]"
@@ -120,6 +165,11 @@ function forwarded(){const {class:_,style:__, ...rest}=attrs;return rest}
     <span v-if="$slots.start" class="flex shrink-0 items-center whitespace-nowrap opacity-60 select-none"><slot name="start" /></span>
     <textarea v-if="multiline" v-bind="forwarded()" ref="input" v-model="model" :aria-invalid="isInvalid || undefined" :aria-describedby="describedBy()" :disabled="disabled" :readonly="locked"
       :class="['min-w-0 flex-1 resize-y bg-transparent outline-none placeholder:text-current/65 disabled:cursor-not-allowed',inputClass]" @input="onNativeInput" @invalid="onNativeInvalid" />
+    <input v-else-if="passwordField()" v-bind="passwordAttrs()" ref="input"
+      :aria-invalid="isInvalid || undefined" :aria-describedby="describedBy()" :disabled="disabled" :readonly="locked"
+      :class="['h-full min-w-0 flex-1 bg-transparent font-medium outline-none placeholder:font-normal placeholder:text-current/65 dark:placeholder:text-current/50 disabled:cursor-not-allowed',inputClass]"
+      @input="onPasswordInput" @change="onPasswordInput" @invalid="onNativeInvalid"
+      @compositionstart="passwordComposition=true" @compositionend="finishPasswordComposition" />
     <input v-else v-bind="forwarded()" ref="input" v-model="model" :aria-invalid="isInvalid || undefined" :aria-describedby="describedBy()" :disabled="disabled" :readonly="locked"
       :class="['h-full min-w-0 flex-1 bg-transparent font-medium outline-none placeholder:font-normal placeholder:text-current/65 dark:placeholder:text-current/50 disabled:cursor-not-allowed',inputClass]" @input="onNativeInput" @invalid="onNativeInvalid" />
     <span v-if="$slots.end" class="flex shrink-0 items-center whitespace-nowrap opacity-60 select-none"><slot name="end" /></span>
