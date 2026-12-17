@@ -56,6 +56,7 @@ const scope = {
 
 await build({
   root, configFile: false, publicDir: false, envFile: false, logLevel: 'warn',
+  define: { __VITRIL_PACKAGE__: 'true' },
   plugins: [vue(), jsx(), tailwind(), markers],
   css: { postcss: { plugins: [scope] } },
   build: {

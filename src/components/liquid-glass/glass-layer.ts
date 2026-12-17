@@ -40,7 +40,7 @@
 // and bends what really lies behind it. COPY VERBATIM.
 // MIT — https://github.com/bilalgursen/liquid-glass
 
-import { computed, defineComponent, h, onMounted, onScopeDispose, shallowRef, watch, type PropType } from 'vue'
+import { computed, defineComponent, getCurrentInstance, h, onMounted, onScopeDispose, shallowRef, watch, type PropType } from 'vue'
 
 import { drawAround, drawDom } from './dom-snapshot'
 import { usesPerformanceGlass } from './render-budget'
@@ -285,8 +285,44 @@ const GROW = 24
  */
 const GROW_WIDE = 128
 
+// A package can coexist with an app's own data-glass-* implementation.
+declare const __VITRIL_PACKAGE__: boolean
+const packaged = typeof __VITRIL_PACKAGE__ !== 'undefined' && __VITRIL_PACKAGE__
+const scope = ':where([data-lg-ui],[data-vitril-glass-owned])'
+export function scopeGlassCSS(css: string) {
+  return packaged ? css.replace(/\[(data-glass-(?:host|anchor|popup|ready))\]/g, '$&' + scope) : css
+}
+
+// Class-bearing package VNodes already have data-lg-ui at build time. A caller
+// may provide a bare host for GlassLayer/Lens or a low-level popup primitive.
+// The component's root comment / fragment / canvas has that same DOM parent.
+const owners = new WeakMap<Element, number>()
+export function ownPackagedGlassHost(attribute?: string) {
+  if (!packaged) return
+  const instance = getCurrentInstance()
+  let host: Element | undefined
+  onMounted(() => {
+    const parent = instance?.vnode.el?.parentElement
+    if (!parent || parent.hasAttribute('data-lg-ui') || (attribute && !parent.hasAttribute(attribute))) return
+    const count = owners.get(parent)
+    if (count === undefined && parent.hasAttribute('data-vitril-glass-owned')) return
+    if (count === undefined) parent.setAttribute('data-vitril-glass-owned', '')
+    owners.set(parent, (count ?? 0) + 1)
+    host = parent
+  })
+  onScopeDispose(() => {
+    if (!host) return
+    const count = owners.get(host)!
+    if (count > 1) owners.set(host, count - 1)
+    else {
+      owners.delete(host)
+      host.removeAttribute('data-vitril-glass-owned')
+    }
+  })
+}
+
 /** The CSS the glass relies on. Rendered once per page by <GlassStyles /> (React 19 dedupes it). */
-export const GLASS_CSS = `
+export const GLASS_CSS = scopeGlassCSS(`
 ${TEMPO_CSS}
 /* Layered, so a utility class on the host (absolute, fixed) still wins over relative. */
 @layer components{:where([data-glass-host]){position:relative;isolation:isolate}}
@@ -322,7 +358,7 @@ ${TEMPO_CSS}
 @keyframes glass-fade{from{opacity:0}}
 @keyframes glass-breathe{50%{opacity:.35}}
 @media (prefers-reduced-motion:reduce){[data-glass-marquee],[data-glass-draw]{animation:none}[data-glass-in],[data-glass-letter]{animation:glass-fade .15s ease-out both}[data-glass-spin]{animation:glass-breathe 1.6s ease-in-out infinite}}
-`
+`)
 
 /**
  * Whether two things a button shows look the same: the same text, or the same element with the
@@ -331,9 +367,10 @@ ${TEMPO_CSS}
  * render and say nothing about the look: they are not read.
  */
 export function installGlassStyles(target = document) {
-  if (target.getElementById('liquid-glass-styles')) return
+  const id = packaged ? 'vitril-package-glass-styles' : 'liquid-glass-styles'
+  if (target.getElementById(id)) return
   const style = target.createElement('style')
-  style.id = 'liquid-glass-styles'
+  style.id = id
   style.textContent = GLASS_CSS
   target.head.append(style)
 }
@@ -396,6 +433,7 @@ export const GlassLayer = defineComponent({
     pull: { type: Boolean, default: true }, restHeight: Number, optics: Object as PropType<GlassOptics>,
   },
   setup(props) {
+    ownPackagedGlassHost('data-glass-host')
     onMounted(installGlassStyles)
     // The profile is selected before mounting. A CSS host needs the shared
     // styles, but no optical canvas, 2D context or per-layer watchers.
