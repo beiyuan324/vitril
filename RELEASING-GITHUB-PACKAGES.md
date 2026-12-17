@@ -16,15 +16,15 @@
 
 ## 先预演，再逐版审批
 
-1. 合并前检查 PR、代码和 CI，合并后先等同一提交的 main push CI 成功；PR 上的 CI 和其他运行不能代替。在 Actions → Private GitHub Packages → Run workflow 选 main，保留默认 `validate`，填入完整 main SHA 与未占用的稳定 X.Y.Z。留空 sha256 与 validation_run，保留 package_state 为 `not-checked`，不勾选 private_review。预演核对正式 CI 的运行和尝试，不再重跑全套测试，只构建并独立试装指定版本的私有组件包。通过后在私有运行记录保留试装过的候选和发布清单 3 天，无包写权限。
+1. 合并前检查 PR、代码和 CI，合并后先等同一提交的 main push CI 成功；PR 上的 CI 和其他运行不能代替。在 Actions → Private GitHub Packages → Run workflow 选 main，保留默认 `validate`，填入完整 main SHA 与未占用的稳定 X.Y.Z。留空 sha256 与 validation_run，保留 package_state 为 `not-checked`，不勾选 repository_review 和 private_review。预演核对正式 CI 的运行和尝试，不再重跑全套测试，只构建并独立试装指定版本的私有组件包。通过后在私有运行记录保留试装过的候选和发布清单 3 天，无包写权限。
 2. 核对摘要中的预演运行 ID、提交、版本和 SHA-256，下载同次运行的 artifact，解压后计算 **.tgz 本身**的 SHA-256。检查清单、许可证、NOTICE、包内 README 及组件构建结果。复核候选包、源码注册表及文档这三个现行发布面的 Counter 实现；有变动则重新审查。核对作用域试装、样式、SSR 及混合弹层测试结果。在 PR 留下验收人、证据、摘要、未测项和**仅限私有分发**的明确决定。
-可选只读验收：在同一工作流选择 `verify-artifact`，填同一个主干 SHA、版本、validation_run 和 .tgz 的 SHA-256。保留 package_state 为 `not-checked`，不勾选 private_review，不打开发布开关。它用与正式发布相同的跨运行下载步骤校验 ZIP、发布清单和包，不分配包注册表权限，也不提交包。
+可选只读验收：在同一工作流选择 `verify-artifact`，填同一个主干 SHA、版本、validation_run 和 .tgz 的 SHA-256。保留 package_state 为 `not-checked`，不勾选 repository_review 和 private_review，不打开发布开关。它用与正式发布相同的跨运行下载步骤校验 ZIP、发布清单和包，不分配包注册表权限，也不提交包。
 
-3. 以仓库所有者 `beiyuan324` 登录 GitHub，在个人 Packages 页面核对准确的包名和版本。确认尚无同名包时选 `first-private`；GitHub 首次创建 npm 包的默认可见性为 Private。已有包时必须在页面上确认是 Private、关联此私有仓库、没有未授权的访问对象且版本未占用，才选 `existing-private`。公开包、权限不明、查不到可靠状态或版本已占用时停止。这个选项记录所有者的核对结果，不能用 API 空列表代替。
-4. 由所有者先在同一个工作流选 `preflight`，填入同一 main SHA、版本和已核对的 package_state。此作业仅有 `packages: read`，不会写入、不需要打开发布开关；认证或可见性检查失败时不要启用发布。
-5. 审批通过后才临时设仓库变量 `VITRIL_GITHUB_PACKAGES_RELEASE_ENABLED=true`。所有者选择 `publish`，填同一 main SHA、版本、预演运行 ID（validation_run）及预演 SHA-256，填上述 package_state 并确认私有审查。发布作业不检出源码、不重建或重跑测试。它只允许复用该次成功预演中唯一未过期的产物，并核对外层 ZIP 的摘要、发布清单以及你批准的 .tgz 摘要；用仓库的短期令牌读取包清单的所有分页，API 错误一律停止，既有包必须由 API 正面证实 Private 和关联仓库。提交或主干 CI 尝试变化、预演失败、产物过期或摘要不符时，重新预演和审批。旧工作流生成的产物不可复用。完成或出错后关闭开关。
-6. 核对 GitHub Packages 页面明确显示 Private、正确关联仓库和版本。以获授权身份从空缓存下载该版本，比对 SHA-256。工作流亦会回读逐字节比较，并核对认证 API 返回的私有可见性及仓库关联；无响应、空列表和状态不明均不等于验证通过。**提交后即使工作流报错，也先核对是否已入库，不可直接重发**。将核验结果与运行链接记入 PR。
+3. 以仓库所有者 `beiyuan324` 登录 GitHub，核对个人 Packages 中的 `@beiyuan324/vitril`。已有版本时只用 `existing-private`。在包设置页确认 **Private**、关联私有仓库 `beiyuan324/vitril`（1495830634）、访问对象无误且目标版本未占用，才能勾选 `repository_review`。任何一项不确定就停止。仅在所有者确认是全新命名空间时才用 `first-private`，且不勾选该项；不能因 API 列表为空改选首次发布。
+4. 用同一 main SHA、版本、package_state 与上述核验结果运行 `preflight`。不勾选 `private_review`，不开发布开关，无包写权限。既有包必须通过认证的单包接口核对包名、类型、所有者、数字 ID 和私有状态，并从认证注册表获得非空版本清单，确认目标版本尚未发布。还会检查所有分页中的同名记录。仅当关联字段**未返回**时可按所有者确认的关联继续；空值、冲突、重复、接口失败或状态不明一律停止。列表没有匹配项本身不能证明归属、隐私或包不存在。
+5. 审批和预检通过后才临时设仓库变量 `VITRIL_GITHUB_PACKAGES_RELEASE_ENABLED=true`。所有者选择 `publish`，填同一 main SHA、版本、预演运行 ID（validation_run）、预演 SHA-256、上述 package_state 和核验结果，并勾选 `private_review`。发布作业不检出源码、不重建或重跑测试。它只复用本次成功预演唯一未过期的产物，核对 ZIP、发布清单和已批准的 .tgz 摘要，再执行相同的私有预检。提交或主干 CI 尝试变化、预演失败或产物过期时必须重新预演，不能跨提交复用；包哈希变更须重新审批。完成或出错后关闭开关。
+6. 核对 GitHub Packages 页面仍显示 Private、正确关联仓库和版本。工作流从空缓存回读逐字节比较，再核对包身份、私有状态和任何已返回的关联。对既有包还要求发布前后 ID 一致，并在私有运行摘要记录核实的下载地址和 SHA-512，供消费方锁文件使用。**上传后即使回读或摘要检查失败，也须先核对是否已入库，不可直接重发**。将核验结果与运行链接记入 PR。
 
-参考：[GitHub Packages npm 权限与首次私有可见性](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-npm-registry#publishing-a-package)、[GitHub Actions 包发布权限](https://docs.github.com/en/actions/tutorials/publish-packages/publish-nodejs-packages)、[认证用户命名空间包列表](https://docs.github.com/en/rest/packages/packages#list-packages-for-a-user)、[GraphQL 包的仓库字段](https://docs.github.com/en/graphql/reference/packages#package)。
+参考：[GitHub Packages npm 权限与首次私有可见性](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-npm-registry#publishing-a-package)、[GitHub Actions 包发布权限](https://docs.github.com/en/actions/tutorials/publish-packages/publish-nodejs-packages)、[认证用户命名空间包列表](https://docs.github.com/en/rest/packages/packages#list-packages-for-a-user)、[认证单包查询](https://docs.github.com/en/rest/packages/packages#get-a-package-for-a-user)。
 
 发布工作流只接受本仓的 CI 工作流 `454670345`、私有包工作流 `456531278` 及其对应文件路径。工作流换 ID 时，先审查并更新绑定。
