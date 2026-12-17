@@ -158,7 +158,9 @@ function passwordAttrs() {
 }
 </script>
 <template>
-  <div ref="host" data-glass-host :style="[attrs.style as any,{height:multiline?'auto':styleSize.h+'px',paddingInline:styleSize.pad+'px'}]"
+  <div ref="host" data-glass-host :data-vitril-clearable="clearable ? '' : undefined"
+    :style="[attrs.style as any,{height:multiline?'auto':styleSize.h+'px',paddingInline:styleSize.pad+'px',
+      '--vitril-input-clear-size':clearable ? styleSize.h+'px' : undefined}]"
     :class="['glass-input-field group/glass relative inline-flex shrink-0 cursor-text items-center gap-2 has-[:is(input,textarea):disabled]:cursor-not-allowed has-[:is(input,textarea):disabled]:opacity-40',multiline?'rounded-2xl py-2.5':'rounded-full',styleSize.txt,styleSize.ico,
       !/(^|\s)!?(w-|max-w-full)/.test(String(attrs.class ?? '')) && 'w-72 max-w-full',material==='clear' && fallback,attrs.class]">
     <GlassLayer :material="material" :tint="tint" :blur="blur" :swell="false" :droplet="clearable ? (out ? 'apart' : 'merged') : 'none'" :optics="optics" />
@@ -174,7 +176,7 @@ function passwordAttrs() {
       :class="['h-full min-w-0 flex-1 bg-transparent font-medium outline-none placeholder:font-normal placeholder:text-current/65 dark:placeholder:text-current/50 disabled:cursor-not-allowed',inputClass]" @input="onNativeInput" @invalid="onNativeInvalid" />
     <span v-if="$slots.end" class="flex shrink-0 items-center whitespace-nowrap opacity-60 select-none"><slot name="end" /></span>
     <template v-if="clearable">
-      <span aria-hidden="true" :class="['-ml-2 shrink-0 transition-[width] duration-300',ease]" :style="{width:(out ? styleSize.h*1.25-styleSize.pad/2 : 0)+'px'}" />
+      <span aria-hidden="true" data-vitril-clear-space :class="['-ml-2 shrink-0 transition-[width] duration-300',ease]" :style="{width:out ? 'calc('+(styleSize.h*1.25-styleSize.pad/2)+'px + var(--vitril-input-clear-extra, 0px))' : '0px'}" />
       <button type="button" data-glass-drop :disabled="!out" :aria-label="clearLabel" :aria-hidden="!out || undefined" :tabindex="out ? 0 : -1" :style="{width:styleSize.h+'px',height:styleSize.h+'px'}"
         :class="['absolute top-1/2 -translate-y-1/2 grid cursor-pointer place-items-center rounded-full outline-none',material==='clear'?'-right-px':'right-0',!out&&'pointer-events-none']" @pointerdown="armClear" @click="clear">
         <span aria-hidden="true" :class="['grid place-items-center transition-[opacity,scale,filter]',ease,out?'scale-100 opacity-70 blur-none delay-150 duration-300':'scale-[.4] opacity-0 blur-[6px] duration-150 motion-reduce:scale-100 motion-reduce:blur-none']">
@@ -187,6 +189,29 @@ function passwordAttrs() {
   </div>
 </template>
 <style>
+/* Extend only the native hit area on touch, not the button geometry that
+   the optical droplet measures. Reserve the same extra width from the
+   editor/adjacent slot, and keep the target within the row height. */
+@media (pointer: coarse) {
+  .glass-input-field[data-vitril-clearable] {
+    --vitril-input-clear-extra: max(0px, 44px - var(--vitril-input-clear-size));
+    min-height: 44px;
+  }
+  /* The space must be present as soon as the clear button is actionable.
+     Keep the fine-pointer spacer transition and the droplet animation. */
+  .glass-input-field[data-vitril-clearable] > [data-vitril-clear-space] {
+    transition-property: none;
+  }
+  .glass-input-field[data-vitril-clearable] > [data-glass-drop]:not(:disabled)::after {
+    content: "";
+    position: absolute;
+    right: 0;
+    top: 50%;
+    translate: 0 -50%;
+    inline-size: max(100%, 44px);
+    block-size: max(100%, 44px);
+  }
+}
 /* Outline the shell only while the editable field owns focus. Tabbing to
    Clear moves the outline there instead of leaving two focus indicators. */
 .glass-input-field:has(> :is(input,textarea):focus-visible),

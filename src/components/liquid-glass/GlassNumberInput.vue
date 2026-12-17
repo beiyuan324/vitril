@@ -108,7 +108,17 @@ onScopeDispose(() => {
 </script>
 <template>
   <input inputmode="decimal" v-bind="$attrs" ref="input" type="number" :min="min" :max="max" :step="step" :value="draft"
-    class="inline-block min-w-0 max-w-full rounded-lg border border-[var(--vitril-border,var(--_border,#d1d5db))] bg-[var(--vitril-surface,var(--_surface,#fbfbfc))] px-[var(--vitril-control-padding-inline,.75rem)] py-1.5 text-[length:var(--vitril-control-font-size,.875rem)] text-[var(--vitril-text,var(--_text,#0b0b0c))] min-h-[var(--vitril-control-min-height,2.25rem)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--vitril-focus,#1b5bcc)] disabled:cursor-not-allowed disabled:opacity-40 dark:[--_surface:#202024] dark:[--_border:#414148] dark:[--_text:#f3f3f5]"
+    class="vitril-number-input inline-block min-w-0 max-w-full rounded-lg border border-[var(--vitril-border,var(--_border,#d1d5db))] bg-[var(--vitril-surface,var(--_surface,#fbfbfc))] px-[var(--vitril-control-padding-inline,.75rem)] py-1.5 text-[length:var(--vitril-control-font-size,.875rem)] text-[var(--vitril-text,var(--_text,#0b0b0c))] min-h-[var(--vitril-control-min-height,2.25rem)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--vitril-focus,#1b5bcc)] disabled:cursor-not-allowed disabled:opacity-40 dark:[--_surface:#202024] dark:[--_border:#414148] dark:[--_text:#f3f3f5]"
     @input="event => read(event.currentTarget as HTMLInputElement,event as InputEvent)"
     @compositionstart="composing=true" @compositionend="finish" @blur="clamp" />
 </template>
+<style scoped>
+/* Keep the keyboard target large enough without changing the desktop
+   density or replacing the native number input and its editing semantics. */
+@media (pointer: coarse) {
+  .vitril-number-input {
+    min-height: max(44px, var(--vitril-control-min-height, 2.25rem));
+    font-size: max(16px, var(--vitril-control-font-size, .875rem));
+  }
+}
+</style>
