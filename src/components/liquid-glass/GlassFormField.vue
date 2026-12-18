@@ -48,8 +48,8 @@ function controlAttrs() {
 }
 </script>
 <template>
-  <div data-slot="field" class="grid min-w-0 gap-1.5 text-sm dark:[--_text:#f3f3f5] dark:[--_muted:#b9b9c2] dark:[--_danger:#ffa2ba]">
-    <label :id="labelId" :for="controlId" class="font-medium text-[var(--vitril-text,var(--_text,#0b0b0c))]">
+  <div data-slot="field" class="grid min-w-0 grid-cols-1 gap-1.5 text-sm dark:[--_text:#f3f3f5] dark:[--_muted:#b9b9c2] dark:[--_danger:#ffa2ba]">
+    <label :id="labelId" :for="controlId" class="wrap-anywhere font-medium text-[var(--vitril-text,var(--_text,#0b0b0c))]">
       <slot name="label">{{label}}</slot><span v-if="required" aria-hidden="true" class="ml-1">*</span>
     </label>
     <slot :attrs="controlAttrs()" :invalid="invalid()" />

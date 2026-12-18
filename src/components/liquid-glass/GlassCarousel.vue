@@ -243,7 +243,12 @@ onScopeDispose(()=>{stopTouch();clearTimeout(scrollTimer);observer?.disconnect()
     <article v-for="(item,i) in slides" :key="item.id" :aria-label="String(i+1)+' of '+slides.length" aria-roledescription="slide"
       :class="['relative flex shrink-0 snap-center flex-col justify-end overflow-hidden rounded-[28px] p-7 text-white transition-[scale,opacity] duration-300 motion-reduce:transition-none',fade&&model!==i&&'opacity-65',bend&&model!==i&&'scale-95']"
       :style="{flexBasis:slideSize,minHeight:vertical?'auto':'100%',background:item.color||'linear-gradient(135deg,#402986,#136ba5)'}">
-      <slot :slide="item" :index="i"><h3 class="font-display text-3xl">{{item.title}}</h3><p class="mt-2 max-w-[40ch] text-sm text-white/80">{{item.description}}</p></slot>
+      <slot :slide="item" :index="i">
+        <div class="min-h-0 overflow-y-auto wrap-anywhere focus-visible:outline-2 focus-visible:-outline-offset-2" :tabindex="model===i?0:-1">
+          <h3 class="font-display text-3xl">{{item.title}}</h3>
+          <p class="mt-2 max-w-[40ch] text-sm text-white/80">{{item.description}}</p>
+        </div>
+      </slot>
     </article>
   </div>
   <div ref="controls" class="mt-4 flex flex-wrap items-center justify-center gap-2">
