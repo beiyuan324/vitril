@@ -2441,6 +2441,7 @@ import { GlassInput, GlassInputError } from '@/components/liquid-glass/glass-inp
         ],
       },
       { type: 'install', item: 'dialog' },
+      { type: 'note', text: t('Vue uses GlassDialog with v-model:open and a trigger label. Set :show-trigger="false" for an external trigger. Use :close-on-escape="false" and :close-on-outside="false" to prevent dismissal. For a framed dialog, use inline :modal="false" trap-focus inside a positioned container with a defined height. The examples use Vue. The prose and API table describe upstream React.', 'Vue sürümünde GlassDialog için v-model:open ve trigger etiketi kullanın. Harici tetikleyici için :show-trigger="false" ayarlayın. Escape ile veya dışarı tıklayınca kapanmayı önlemek için :close-on-escape="false" ve :close-on-outside="false" kullanın. Çerçeve içinde, yüksekliği belirli ve konumlandırılmış bir kapsayıcıda inline :modal="false" trap-focus kullanın. Örnekler Vue içindir. Açıklamalar ve API tablosu özgün React sürümünü anlatır.') },
       h('Usage', 'Kullanım'),
       {
         type: 'code',
@@ -2595,7 +2596,7 @@ async function remove() {
           'Pano hiçbir zaman kendisi kaydırılan bir kutu değildir: cam kenarının biraz dışına çizilir ve kaydırma kutusu onu keserdi. Pano ekrandan uzun olmayan bir sütundur; bu yüzden kayması gereken bölüme `min-h-0 overflow-y-auto` ver, başlığı ve eylemleri onun dışında tut.',
         ),
       },
-      h('API reference', 'API referansı'),
+      h('Upstream React API', 'Özgün React API’si'),
       {
         type: 'props',
         rows: [

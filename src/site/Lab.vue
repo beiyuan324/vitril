@@ -4,7 +4,7 @@ import { useRoute } from 'vue-router'
 import { GlassButton, GlassCard, GlassTabs, RangeSlider, Switch, sweepFrom, sweepPage, setGlassTempo, type GlassOptics } from '../components/liquid-glass'
 import DocExample from './DocExample.vue'
 import DocCopyButton from './DocCopyButton.vue'
-import { COHESION, GLOW, GOOEY, LIGHT, MIRROR, MORPH, MORPH_GLOW, PULL, getGlassEngine } from '../components/liquid-glass/engine'
+import { COHESION, GLOW, GOOEY, LIGHT, MIRROR, MORPH, MORPH_GLOW, PULL, getGlassEngine, glassTempo } from '../components/liquid-glass/engine'
 import { GATHER } from '../components/liquid-glass/glass-gather'
 import { SWEEP } from '../components/liquid-glass/glass-sweep'
 import { TOAST_ARRIVE, TOAST_LEAVE } from '../components/liquid-glass/toast-motion'
@@ -35,11 +35,12 @@ const lab=computed(()=>String(route.params.lab))
 const tr=computed(()=>route.params.locale==='tr')
 const knobs=computed(()=>((knobConfig as Record<string,Knob[]>)[lab.value]??[]).filter(k=>typeof snapshot[k.target]?.[k.key]==='number'))
 watch(lab,reset)
-onScopeDispose(reset)
+const initialTempo=glassTempo()
+onScopeDispose(()=>{reset();setGlassTempo(initialTempo)})
 const map:Record<string,[string,string]>={ 'search-lab':['search','basic'],'card-lab':['card','widgets'],'dialog-lab':['dialog','stack'],'popover-lab':['popover','basic'],'sweep-lab':['sweep','options'],'menu-lab':['menu','options'],'toast-lab':['toast','types'],'carousel-lab':['carousel','vertical'],'select-lab':['select','basic'],'popup-lab':['dropdown-menu','stretch'],'pull-lab':['button','pull'],'wave-lab':['sweep','options'],'light-lab':['button','tinted'] }
 const match=computed(()=>map[lab.value])
 const tint=shallowRef(60), blur=shallowRef(3), light=shallowRef(100), mirror=shallowRef(25), saturation=shallowRef(150), refraction=shallowRef(100)
-const live=shallowRef(false), tinted=shallowRef(false), tempo=shallowRef('default')
+const live=shallowRef(false), tinted=shallowRef(false), tempo=shallowRef<string>(initialTempo)
 const optics=computed<GlassOptics>(()=>({light:light.value/100,mirror:mirror.value/100,saturation:saturation.value/100,refraction:refraction.value/100}))
 const title=computed(()=>lab.value.replace(/-lab$/,'').replaceAll('-',' ').replace(/^./,c=>c.toUpperCase())+' lab')
 </script>

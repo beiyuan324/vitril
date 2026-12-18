@@ -33,6 +33,7 @@ defineExpose({focus,clear})
 const layerValue = shallowRef<string|null>(props.defaultLayer ?? null)
 const hovered = shallowRef(false), focused = shallowRef(false), rested = shallowRef(false), melting = shallowRef(false)
 const pending = shallowRef<string|null>(null), highlighted = shallowRef<string|null>(null), waiting = shallowRef(0)
+const failed = shallowRef(false), retry = shallowRef(0)
 const remote = shallowRef<Record<string,SearchItem[]>>({})
 const host = shallowRef<HTMLDivElement>(), clip = shallowRef<HTMLDivElement>(), body = shallowRef<HTMLDivElement>()
 const field = shallowRef<HTMLInputElement>(), textRoom = shallowRef<HTMLDivElement>(), sizer = shallowRef<HTMLSpanElement>()
@@ -99,10 +100,10 @@ const active=computed(()=>{
 const chips=computed(()=>selected.value ? [] : props.layers.filter(l=>results.value.answered.has(l)))
 const open=computed(()=>focused.value && looking.value && (rows.value.length>0 || !loading.value))
 const showResults=shallowRef(false)
-const last = shallowRef<{rows:Row[];chips:SearchLayer[];root:boolean;empty:boolean}>({rows:[],chips:[],root:true,empty:false})
+const last = shallowRef<{rows:Row[];chips:SearchLayer[];root:boolean;empty:boolean;failed:boolean}>({rows:[],chips:[],root:true,empty:false,failed:false})
 // Keep pending/settled remote responses for refocus. Don't rank an invisible
 // list just to refresh its exit snapshot.
-const visibleResults=computed(()=>open.value ? {rows:rows.value,chips:chips.value,root:!selected.value,empty:!loading.value&&!rows.value.length} : null)
+const visibleResults=computed(()=>open.value ? {rows:rows.value,chips:chips.value,root:!selected.value,failed:failed.value,empty:!failed.value&&!loading.value&&!rows.value.length} : null)
 const shown=computed(()=>visibleResults.value??last.value)
 const top=computed(()=>rows.value[0])
 const completion=computed(()=>{
@@ -126,18 +127,19 @@ watch(apart,(out,was,clean)=>{
  const id=setTimeout(()=>melting.value=false,91)
  clean(()=>clearTimeout(id))
 },{flush:'sync'})
-watch([query,targets,looking],([typed,current,searching],_,cleanup)=>{
+watch([query,targets,looking,retry],([typed,current,searching],_,cleanup)=>{
  highlighted.value=null
  // Aborting a request does not remove already resolved rows. Never let
  // Enter select a previous query's answer while the new one is pending.
  remote.value={}
+ failed.value=false
  if(!searching){waiting.value=0;return}
  const ctrl=new AbortController()
  cleanup(()=>ctrl.abort())
  const jobs=current.filter(l=>l.search)
  waiting.value=jobs.length
  for(const layer of jobs)void Promise.resolve().then(()=>layer.search!(typed,ctrl.signal))
-  .then(result=>{if(!ctrl.signal.aborted)remote.value={...remote.value,[layer.value]:result}},()=>{})
+  .then(result=>{if(!ctrl.signal.aborted)remote.value={...remote.value,[layer.value]:result}},()=>{if(!ctrl.signal.aborted)failed.value=true})
   .finally(()=>{if(!ctrl.signal.aborted)waiting.value--})
 },{immediate:true})
 watch(query,q=>emit('queryChange',q))
@@ -168,6 +170,10 @@ watch([host,body,textRoom,sizer],([h,b,r,s],_,cleanup)=>{
  measure()
  cleanup(()=>observer.disconnect())
 },{flush:'post'})
+function retrySearch(){
+ field.value?.focus({preventScroll:true})
+ retry.value++
+}
 function pick(value:string|null){
  layerValue.value=value;highlighted.value=null;emit('layerChange',value)
  field.value?.focus({preventScroll:true})
@@ -327,6 +333,10 @@ onScopeDispose(()=>stopMotion?.())
       <button v-for="layer in shown.chips" :key="layer.value" data-glass-pick type="button" :aria-pressed="false"
         class="inline-flex h-7 shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-current/10 px-2.5 text-[13px] hover:bg-current/15 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#2078df] dark:focus-visible:outline-[#3291FF]"
         @click="pick(layer.value)"><slot name="icon" :layer="layer" />{{layer.label}}</button>
+     </div>
+     <div v-if="shown.failed" class="flex flex-wrap items-center justify-center gap-2 px-3 py-2 text-sm wrap-anywhere">
+      <span role="status"><slot name="error">Could not load all results.</slot></span>
+      <button type="button" class="cursor-pointer rounded-full bg-current/10 px-3 py-1 focus-visible:outline-2" @click="retrySearch"><slot name="retry">Retry</slot></button>
      </div>
      <!-- The input owns option focus via aria-activedescendant. Do not
           add a browser-dependent Tab stop when the list becomes scrollable. -->

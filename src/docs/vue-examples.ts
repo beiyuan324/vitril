@@ -195,7 +195,7 @@ function save() {
   markup:`<GlassDialog v-model:open="open" :trigger="name" title="Rename Board"
   description="Everyone on the team will see the new name." @open-auto-focus="focusName">
   <form @submit.prevent="save">
-    <input ref="field" aria-label="Board name" :value="name" required autocomplete="off" />
+    <input ref="field" aria-label="Board name" :value="name" required pattern=".*\\S.*" title="Enter a board name" autocomplete="off" />
     <button type="button" @click="open = false">Cancel</button>
     <button type="submit">Save</button>
   </form>
@@ -204,7 +204,7 @@ function save() {
  'glass-dialog-inline':{
   imports:["import GlassDialog from '@/components/liquid-glass/GlassDialog.vue'"],
   setup:`const copied = ref(false)`,
-  markup:`<div class="relative isolate overflow-clip rounded-[28px]">
+  markup:`<div class="relative isolate grid h-[26rem] place-items-center overflow-clip rounded-[28px]">
   <GlassDialog :trigger="copied ? 'Link copied' : 'Share album'" inline :modal="false" trap-focus
     title="Share This Album" description="Anyone with the link can see all 8 photos.">
     <template #footer="{ close }">
@@ -281,6 +281,8 @@ export function vueExampleFor(slug:string, variant?:string){
   }
  }
  if(variant==='glass-menu-sides')e={...examples.menu,setup:examples.menu.setup+"\nconst sides = ['top','right','bottom','left'] as const",markup:'<GlassMenu v-for="side in sides" :key="side" :label="side" :items="items" :side="side" />'}
+ if(variant==='glass-button-link')e={imports:'GlassButton',markup:'<GlassButton as-child><a href="/docs">Open docs</a></GlassButton>'}
+ if(variant==='glass-button-group-vertical')e={...e,markup:e.markup.replace('<GlassButtonGroup ', '<GlassButtonGroup orientation="vertical" ')}
  if(variant==='glass-button-tinted')e={...e,markup:e.markup.replace('<GlassButton ', '<GlassButton material="tinted" class="bg-sky-700 text-white" ')}
  if(slug==='tabs'&&variant?.includes('vertical'))e={...e,markup:e.markup.replace('v-model="view"','v-model="view" orientation="vertical"')}
  if(slug==='accordion'&&variant?.includes('tiles'))e={...e,markup:e.markup.replace('variant="pills"','variant="tiles"')}

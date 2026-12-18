@@ -71,7 +71,7 @@ function key(e:KeyboardEvent){
       <component :is="parts.content" as-child @keydown="key" @escape-key-down="escape" @interact-outside="outside"
         @open-auto-focus="emit('openAutoFocus',$event)" @close-auto-focus="emit('closeAutoFocus',$event)">
         <GlassCard :style="maxWidth ? {width:`min(${maxWidth}, calc(100% - 2rem))`} : undefined" data-glass-skip :tint="tint ?? popupTint()" :blur="blur" :optics="glass"
-         :class="['glass-vue-dialog group/glass inset-0 z-50 m-auto flex h-fit max-h-[calc(100dvh-2rem)] flex-col rounded-[38px] px-[22px] text-[15px] outline-none',inline?'absolute':'fixed',alert?'w-[min(20rem,calc(100%-2rem))]':'w-[min(28rem,calc(100%-2rem))]']">
+         :class="['glass-vue-dialog group/glass inset-0 z-50 m-auto flex h-fit flex-col rounded-[38px] px-[22px] text-[15px] outline-none',inline?'absolute max-h-[min(100%,calc(100dvh-2rem))]':'fixed max-h-[calc(100dvh-2rem)]',alert?'w-[min(20rem,calc(100%-2rem))]':'w-[min(28rem,calc(100%-2rem))]']">
           <span aria-hidden="true" data-vitril-elevation="dialog" class="pointer-events-none absolute inset-0 -z-[3] rounded-[inherit] shadow-[0_28px_70px_rgb(0_0_0/0.16)]" />
           <!-- Scroll the contents, not the surface: its shadow and optical layer
                must stay fixed. The horizontal gutter leaves room for focus rings. -->

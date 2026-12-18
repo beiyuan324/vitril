@@ -269,7 +269,7 @@ function doTurn(){
    <GlassDialog v-bind="exampleDialogFocus" v-model:open="dialogOpen" :trigger="board" trigger-size="lg" title="Rename Board" description="Everyone on the team will see the new name." @open-auto-focus="focusBoard">
     <template #trigger-icon><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M13 6 18 11M4 20l4.5-1 11-11a2.8 2.8 0 0 0-4-4l-11 11L4 20Z"/></svg></template>
     <form class="flex flex-col gap-4" @submit.prevent="renameBoard">
-     <input ref="boardName" name="name" aria-label="Board name" :value="board" required autocomplete="off" class="-mx-2 h-12 scroll-ms-1 rounded-full bg-current/8 px-5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"/>
+     <input ref="boardName" name="name" aria-label="Board name" :value="board" required pattern=".*\S.*" title="Enter a board name" autocomplete="off" class="-mx-2 h-12 scroll-ms-1 rounded-full bg-current/8 px-5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"/>
      <div class="flex justify-end gap-2.5">
       <button type="button" class="h-12 cursor-pointer rounded-full bg-current/10 px-5 font-semibold" @click="dialogOpen=false">Cancel</button>
       <button type="submit" class="h-12 cursor-pointer rounded-full bg-neutral-900 px-5 font-semibold text-white dark:bg-white dark:text-neutral-900">Save</button>
@@ -305,7 +305,10 @@ function doTurn(){
   <RangeSlider v-else-if="slug==='slider'" v-model="volume" :color="variant('colors')?'#b355d5':undefined"/>
   <Switch v-else-if="slug==='switch'" v-model="enabled" :color="variant('colors')?'#18ab7d':undefined"/>
   <Checkbox v-else-if="slug==='checkbox'" v-model="checked" :shape="variant('colors')?'circle':'rounded'" :color="variant('colors')?'#e16370':undefined"/>
-  <div v-else-if="slug==='sweep'" ref="button"><GlassButton @click="doTurn">Turn page</GlassButton></div>
+  <div v-else-if="slug==='sweep'" ref="button" class="flex flex-col items-center gap-3 text-center">
+   <GlassButton @click="doTurn">{{turn?'Turn back':'Turn page'}}</GlassButton>
+   <p class="max-w-xs text-sm">Performance mode switches pages instantly. For the wave effect, call <code class="wrap-anywhere">setGlassRendering('optical')</code> before mounting with WebGL2 enabled.</p>
+  </div>
   <GlassCarousel v-else-if="slug==='carousel'" :slides="[{id:'1',title:'One'},{id:'2',title:'Two'},{id:'3',title:'Three'}]"/>
   <span v-if="label" role="status" class="mt-4 text-ui text-muted-foreground">{{label}}</span>
  </section>
