@@ -77,7 +77,7 @@ watch([current,vertical,()=>props.options.map(o=>[o.value,!!o.disabled] as const
   if(!group.isConnected||(document.activeElement!==focus && document.activeElement!==document.body))return
   const stop=group.querySelector<HTMLElement>('[role=radio][tabindex="0"]')
   if (!stop || stop===document.activeElement) return
-  stop.focus({preventScroll:true})
+  stop.focus({preventScroll:!vertical.value})
   if (scrollable.value) reveal(group,stop)
 })
 function reveal(group:HTMLDivElement,stop:HTMLElement){

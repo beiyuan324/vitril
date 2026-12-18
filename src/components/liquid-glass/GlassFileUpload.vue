@@ -31,7 +31,7 @@ function isDisabled() {
   // :disabled also covers a disabled ancestor fieldset.
   return props.disabled || input.value?.matches(':disabled')
 }
-function choose(files: FileList) {
+function choose(files: FileList, dropped = false) {
   if (isDisabled() || files.length === 0) return
   const accepted: File[] = []
   const rejected: GlassFileSelection['rejected'] = []
@@ -51,6 +51,11 @@ function choose(files: FileList) {
     else if (accepted.length >= count) rejected.push({ file, reason: 'count' })
     else accepted.push(file)
   }
+  if (dropped && input.value) {
+    const selection = new DataTransfer()
+    for (const file of accepted) selection.items.add(file)
+    input.value.files = selection.files
+  }
   emit('select', { accepted, rejected })
 }
 function onChange(event: Event) {
@@ -67,7 +72,7 @@ function onDrop(event: DragEvent) {
   const transfer = event.dataTransfer
   if (!props.drop || !transfer?.types.includes('Files')) return
   event.preventDefault()
-  if (transfer.files) choose(transfer.files)
+  if (transfer.files) choose(transfer.files, true)
 }
 function clear() {
   if (input.value) input.value.value = ''

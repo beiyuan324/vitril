@@ -22,7 +22,7 @@ const fraction = computed(() => current.value === undefined ? .32 : current.valu
     :data-animated="animated ? '' : undefined"
     class="progress-track relative h-2 min-w-0 overflow-hidden rounded-full bg-[var(--vitril-border,var(--_track,#d1d5db))] dark:[--_track:#414148] dark:[--_accent:#91baff]">
     <span aria-hidden="true"
-      class="progress-fill absolute inset-0 rounded-full bg-[var(--vitril-primary,var(--_accent,#1b5bcc))]"
+      class="progress-fill absolute inset-0 rounded-full bg-[var(--_accent,var(--vitril-primary,#1b5bcc))]"
       :style="{ '--_fraction':fraction }" />
   </div>
 </template>
