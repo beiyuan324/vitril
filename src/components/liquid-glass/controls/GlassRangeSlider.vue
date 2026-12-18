@@ -284,9 +284,9 @@ function onKey(e:KeyboardEvent) {
 </script>
 <template>
   <div :data-theme="theme" class="flex w-full max-w-md flex-col gap-2">
-    <div v-if="label || showValue" class="flex flex-wrap items-center justify-between gap-2 px-1 text-[13px] font-medium">
+    <div v-if="label || showValue" class="flex items-center justify-between gap-2 px-1 text-[13px] font-medium">
       <span :id="labelId" class="min-w-0 text-neutral-900 [overflow-wrap:anywhere] dark:text-white">{{label}}</span>
-      <GlassCounter v-if="showValue" :value="current" :format="valueFormat" follow class="min-w-0 whitespace-normal! wrap-anywhere text-neutral-600 dark:text-neutral-400" />
+      <GlassCounter v-if="showValue" :value="current" :format="valueFormat" follow class="max-w-1/2 shrink-0 whitespace-normal! wrap-anywhere text-neutral-600 dark:text-neutral-400" />
     </div>
     <div class="flex items-center text-neutral-500" style="column-gap:clamp(4px,6%,1rem)">
       <Icon v-if="startIcon !== 'none'" :name="startIcon" :size="Math.max(14,trackHeights[size]+4)" class="relative z-10" />
