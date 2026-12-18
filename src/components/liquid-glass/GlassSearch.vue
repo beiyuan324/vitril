@@ -354,7 +354,7 @@ onScopeDispose(()=>stopMotion?.())
        data-glass-item :data-highlighted="i===active?'':undefined" :data-disabled="row.item.disabled?'':undefined" :data-pending="pending===row.key?'':undefined"
        :class="rowClass" @pointermove="!row.item.disabled && (highlighted=row.key)" @mousedown.prevent @click="choose(i)">
        <span aria-hidden="true" class="grid size-7 shrink-0 place-items-center max-[20rem]:empty:hidden"><slot name="icon" :layer="row.layer" :item="row.item" /></span>
-       <span class="min-w-0 flex-1"><span class="block wrap-anywhere text-[15px] leading-5 font-medium">{{row.item.label}}</span>
+       <span class="min-w-0 flex-1"><span :title="row.item.label" class="block truncate wrap-anywhere text-[15px] leading-5 font-medium" :class="highlighted===row.key && 'whitespace-normal!'">{{row.item.label}}</span>
         <span v-if="row.item.description" class="block wrap-anywhere text-xs leading-[1rem] opacity-60">{{row.item.description}}</span></span>
        <span v-if="shown.root" :title="row.layer.label" class="max-w-[35%] shrink-0 wrap-anywhere pr-1 text-xs opacity-50">{{row.layer.label}}</span>
       </div>
@@ -373,6 +373,7 @@ onScopeDispose(()=>stopMotion?.())
 </template>
 <style>
 .glass-input-field input[type="search"]::-webkit-search-cancel-button{display:none}
+@media (any-pointer:coarse){.liquid-search [role=option] .truncate{white-space:normal}}
 .liquid-search[data-glass-arrive]{animation:liquid-search-in 149ms cubic-bezier(.2,.9,.3,1.12)}
 @keyframes liquid-search-in{from{opacity:0;scale:1.1;filter:blur(4px)}}
 .liquid-search-flow-mask{mask-image:linear-gradient(to right,transparent,#000 14px,#000 calc(100% - 14px),transparent)}
