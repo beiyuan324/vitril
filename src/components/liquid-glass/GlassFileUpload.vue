@@ -58,7 +58,21 @@ function choose(files: FileList, dropped = false) {
   }
   emit('select', { accepted, rejected })
 }
+let previousFiles: FileList | null = null
+function beginSelection(event: MouseEvent) {
+  const field = event.currentTarget as HTMLInputElement
+  if (!field.files?.length) return
+  const snapshot = new DataTransfer()
+  for (const file of field.files) snapshot.items.add(file)
+  previousFiles = snapshot.files
+  field.value = ''
+}
+function cancelSelection() {
+  if (input.value && previousFiles) input.value.files = previousFiles
+  previousFiles = null
+}
 function onChange(event: Event) {
+  previousFiles = null
   const field = event.currentTarget as HTMLInputElement
   if (field.files) choose(field.files)
 }
@@ -75,6 +89,7 @@ function onDrop(event: DragEvent) {
   if (transfer.files) choose(transfer.files, true)
 }
 function clear() {
+  previousFiles = null
   if (input.value) input.value.value = ''
 }
 defineExpose({ clear, focus: () => input.value?.focus() })
@@ -93,7 +108,8 @@ defineExpose({ clear, focus: () => input.value?.focus() })
       :multiple="multiple"
       :disabled="disabled"
       :aria-describedby="description ? id + '-description' : undefined"
-      @click="clear"
+      @click="beginSelection"
+      @cancel="cancelSelection"
       @change="onChange"
     >
   </div>
