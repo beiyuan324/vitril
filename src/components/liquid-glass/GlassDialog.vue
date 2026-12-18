@@ -60,9 +60,9 @@ function key(e:KeyboardEvent){
 <template>
   <component :is="parts.root" v-model:open="open" v-bind="alert ? {} : {modal}">
     <component v-if="showTrigger" :is="parts.trigger" as-child>
-      <GlassButton :disabled="disabled" :size="triggerSize" icon-position="start">
+      <GlassButton class="max-w-full" :disabled="disabled" :size="triggerSize" icon-position="start">
         <template v-if="$slots['trigger-icon']" #icon><slot name="trigger-icon"/></template>
-        <slot name="trigger">{{trigger}}</slot>
+        <slot name="trigger"><span class="truncate" :title="trigger">{{trigger}}</span></slot>
       </GlassButton>
     </component>
     <component :is="parts.portal" :disabled="inline">

@@ -33,6 +33,7 @@ defineExpose({focus,clear})
 const layerValue = shallowRef<string|null>(props.defaultLayer ?? null)
 const hovered = shallowRef(false), focused = shallowRef(false), rested = shallowRef(false), melting = shallowRef(false)
 const pending = shallowRef<string|null>(null), highlighted = shallowRef<string|null>(null), waiting = shallowRef(0)
+const actionFailed = shallowRef(false)
 const failed = shallowRef(false), retry = shallowRef(0)
 const remote = shallowRef<Record<string,SearchItem[]>>({})
 const host = shallowRef<HTMLDivElement>(), clip = shallowRef<HTMLDivElement>(), body = shallowRef<HTMLDivElement>()
@@ -105,7 +106,7 @@ const last = shallowRef<{rows:Row[];chips:SearchLayer[];root:boolean;empty:boole
 // list just to refresh its exit snapshot.
 const visibleResults=computed(()=>open.value ? {rows:rows.value,chips:chips.value,root:!selected.value,failed:failed.value,empty:!failed.value&&!loading.value&&!rows.value.length} : null)
 const shown=computed(()=>visibleResults.value??last.value)
-const top=computed(()=>rows.value[0])
+const top=computed(()=>rows.value[active.value])
 const completion=computed(()=>{
  if(!focused.value)return ''
  const best=top.value?.item.label,t=query.value
@@ -181,7 +182,7 @@ function pick(value:string|null){
 // A successful action may clear its own input, never a later edit (even
 // when the user has dismissed and retyped the very same query).
 let version=0
-watch([query,layerValue,()=>props.filterOnly],()=>{version++},{flush:'sync'})
+watch([query,layerValue,()=>props.filterOnly],()=>{version++;actionFailed.value=false},{flush:'sync'})
 watch(()=>props.filterOnly,()=>{
  // Removing the focused branch doesn't guarantee a focusout event.
  focused.value=hovered.value=showResults.value=false
@@ -190,12 +191,13 @@ async function choose(i:number){
  const row=rows.value[i]
  if(!row || row.item.disabled || pending.value)return
  const submitted=version
+ actionFailed.value=false
  pending.value=row.key
  try {
   await props.onAction?.(row.item,row.layer)
   if(submitted===version)query.value=''
  }
- catch { /* Keep the failed query so it can be retried. */ }
+ catch { if(submitted===version)actionFailed.value=true }
  finally {pending.value=null}
 }
 function key(e:KeyboardEvent){
@@ -306,7 +308,7 @@ onScopeDispose(()=>stopMotion?.())
     <div class="flex h-12 items-center gap-2 px-4 transition-[padding-right] ease-[cubic-bezier(.2,.8,.2,1)] motion-reduce:transition-none"
       :style="{paddingRight:apart?(droplets.length*56+16)+'px':'16px',transitionDuration:tempo==='quick'?(apart?'250ms':'200ms'):(apart?'500ms':'248ms')}">
      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="size-[18px] shrink-0 opacity-60" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-     <button v-if="selected" type="button" :aria-pressed="true" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-full bg-current/10 px-2.5 text-[13px]" @click="pick(null)"><slot name="icon" :layer="selected" />{{selected.label}}</button>
+     <button v-if="selected" type="button" :title="selected.label" :aria-pressed="true" class="inline-flex h-7 max-w-[40%] shrink-0 items-center gap-1.5 rounded-full bg-current/10 px-2.5 text-[13px]" @click="pick(null)"><slot name="icon" :layer="selected" /><span class="truncate">{{selected.label}}</span></button>
      <div ref="textRoom" class="relative h-full min-w-0 flex-1">
       <input ref="field" v-model="query" role="combobox" :aria-label="label" :aria-expanded="open" :aria-controls="listId"
        :aria-activedescendant="open&&active>=0?listId+'-'+active:undefined" aria-autocomplete="both" :placeholder="placeholder"
@@ -334,6 +336,7 @@ onScopeDispose(()=>stopMotion?.())
         class="inline-flex h-7 shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-current/10 px-2.5 text-[13px] hover:bg-current/15 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#2078df] dark:focus-visible:outline-[#3291FF]"
         @click="pick(layer.value)"><slot name="icon" :layer="layer" />{{layer.label}}</button>
      </div>
+     <div v-if="actionFailed" role="alert" class="px-3 py-2 text-center text-sm wrap-anywhere"><slot name="action-error">Action failed. Select a result to try again.</slot></div>
      <div v-if="shown.failed" class="flex flex-wrap items-center justify-center gap-2 px-3 py-2 text-sm wrap-anywhere">
       <span role="status"><slot name="error">Could not load all results.</slot></span>
       <button type="button" class="cursor-pointer rounded-full bg-current/10 px-3 py-1 focus-visible:outline-2" @click="retrySearch"><slot name="retry">Retry</slot></button>
@@ -347,7 +350,7 @@ onScopeDispose(()=>stopMotion?.())
        <span aria-hidden="true" class="grid size-7 shrink-0 place-items-center max-[20rem]:empty:hidden"><slot name="icon" :layer="row.layer" :item="row.item" /></span>
        <span class="min-w-0 flex-1"><span class="block truncate text-[15px] leading-5 font-medium">{{row.item.label}}</span>
         <span v-if="row.item.description" class="block truncate text-xs leading-[1rem] opacity-60">{{row.item.description}}</span></span>
-       <span v-if="shown.root" class="shrink-0 pr-1 text-xs opacity-50">{{row.layer.label}}</span>
+       <span v-if="shown.root" :title="row.layer.label" class="max-w-[35%] shrink-0 truncate pr-1 text-xs opacity-50">{{row.layer.label}}</span>
       </div>
       <div v-if="shown.empty" role="status" class="px-4 py-6 text-center text-sm opacity-60"><slot name="empty">{{empty}}</slot></div>
      </div>
