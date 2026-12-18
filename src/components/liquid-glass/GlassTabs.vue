@@ -44,6 +44,7 @@ const overflows = shallowRef(false)
 function measureOverflow(){
   const group=root.value
   overflows.value=!!group && scrollable.value && group.scrollWidth>group.clientWidth
+  if(group && overflows.value)revealSelection(group)
 }
 watch([root,scrollable],([group,scrolls],_,cleanup)=>{
   measureOverflow()
@@ -72,16 +73,23 @@ watch([current,vertical,()=>props.options.map(o=>[o.value,!!o.disabled] as const
     if(group.hasPointerCapture(id))group.releasePointerCapture(id)
   }
   const focus=document.activeElement
-  if(!group.contains(focus))return
+  if(!group.contains(focus)){
+    if(scrollable.value)await nextTick(()=>revealSelection(group))
+    return
+  }
   await nextTick()
   if(!group.isConnected||(document.activeElement!==focus && document.activeElement!==document.body))return
   const stop=group.querySelector<HTMLElement>('[role=radio][tabindex="0"]')
   if (!stop || stop===document.activeElement) return
-  stop.focus({preventScroll:true})
+  stop.focus({preventScroll:!vertical.value})
   if (scrollable.value) reveal(group,stop)
 })
+function revealSelection(group:HTMLDivElement){
+  const selected=group.querySelector<HTMLElement>('button[role=radio][aria-checked=true]')
+  if(selected)reveal(group,selected)
+}
 function reveal(group:HTMLDivElement,stop:HTMLElement){
-  if (!stop.matches('button[role=radio]') || !group.contains(stop) || group.scrollWidth<=group.clientWidth) return
+  if (!stop.matches('button[role=radio]') || !group.contains(stop) || !overflows.value) return
   const bounds=group.getBoundingClientRect()
   const content=stop.getBoundingClientRect()
   const left=bounds.left+group.clientLeft+3,right=left+group.clientWidth-6
@@ -90,6 +98,7 @@ function reveal(group:HTMLDivElement,stop:HTMLElement){
   if (offset) group.scrollBy({left:offset,behavior:'instant'})
 }
 function key(e:KeyboardEvent) {
+  if (e.defaultPrevented || e.isComposing || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return
   const prev = vertical.value ? 'ArrowUp' : 'ArrowLeft'
   const next = vertical.value ? 'ArrowDown' : 'ArrowRight'
   if (![prev,next,'Home','End'].includes(e.key)) return
@@ -158,10 +167,10 @@ function leave(){ if(!gesture?.active)gesture=null }
     <GlassLens v-if="optical" :value="model" :orientation="orientation" />
     <button v-for="(o,index) in options" :key="o.value" :data-value="o.value" :data-glass-option-index="index" role="radio" type="button"
       :aria-checked="o.value === model" :aria-label="o['aria-label']" :aria-describedby="o['aria-label'] && o.count !== undefined ? countId+'-'+index : undefined" :disabled="o.disabled" :tabindex="o.value === current ? 0 : -1"
-      :class="['relative inline-flex cursor-pointer items-center justify-center rounded-full font-semibold outline-none select-none focus-visible:ring-2 focus-visible:ring-[#3291FF] [&_svg]:shrink-0', compact ? compactSize : sizes[visualSize],
+      :class="['relative inline-flex cursor-pointer disabled:cursor-not-allowed disabled:opacity-40 items-center justify-center rounded-full font-semibold outline-none select-none focus-visible:ring-2 focus-visible:ring-[#1669ce] dark:focus-visible:ring-[#3291FF] [&_svg]:shrink-0', compact ? compactSize : sizes[visualSize],
         scrollable ? ['max-w-full shrink-0 whitespace-normal [overflow-wrap:anywhere] forced-colors:focus-visible:outline-solid forced-colors:focus-visible:outline-2 forced-colors:focus-visible:outline-[color:Highlight]',compact ? 'min-h-[max(1.5rem,calc(var(--vitril-control-min-height,2rem)-.5rem))]' : minHeight[visualSize]] : ['whitespace-nowrap',compact ? 'h-[max(1.5rem,calc(var(--vitril-control-min-height,2rem)-.5rem))]' : height[visualSize]],
         optical && 'motion-safe:transition-colors motion-safe:duration-200 [[data-glass-moving]_&]:transition-none',
-        o.value === model ? 'text-neutral-900 dark:text-white [[data-glass-traveling]_&]:text-neutral-500 dark:[[data-glass-traveling]_&]:text-neutral-400' : 'text-neutral-600 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-white']" @click="clickOption($event,o.value)">
+        o.value === model ? 'text-neutral-900 dark:text-white [[data-glass-traveling]_&]:text-neutral-500 dark:[[data-glass-traveling]_&]:text-neutral-400' : 'text-neutral-600 enabled:hover:text-neutral-900 dark:text-neutral-400 dark:enabled:hover:text-white']" @click="clickOption($event,o.value)">
       <!-- Keep the lightweight box in layout across clicks. GlassLens still sees only the selected marker. -->
       <span v-if="!optical || o.value === model" aria-hidden="true"
         :data-glass-highlight="o.value === model ? '' : undefined"

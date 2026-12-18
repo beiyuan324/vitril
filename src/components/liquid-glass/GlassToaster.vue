@@ -142,7 +142,11 @@ watch(()=>items.value[0]?.id,(id)=>{
   stopGather=gatherPage({x:rect.left+rect.width/2,y:rect.top+rect.height/2},{skip:el=>el===frame,haze:TOAST_ARRIVE.haze})??undefined
  },TOAST_LEAD)
 },{flush:'pre'})
-watch(expanded,()=>{if(region.value)followGlass(region.value)},{flush:'post'})
+watch(expanded,open=>{
+ if(region.value)followGlass(region.value)
+ const focused=stack.value?.ownerDocument.activeElement
+ if(open && focused && stack.value?.contains(focused))focused.scrollIntoView({block:'nearest'})
+},{flush:'post'})
 watch(items,(current,previous)=>{
  const still=new Set(current.map(x=>x.id))
  for(const id of arrivals.keys())if(!still.has(id))arrivals.delete(id)

@@ -9,7 +9,10 @@ const viewport=shallowRef<HTMLDivElement>(), playing=shallowRef(props.autoplay==
 const seen=shallowRef(false), pageVisible=shallowRef(true), dragging=shallowRef(false)
 const reduced=shallowRef(false)
 let motion:MediaQueryList|undefined
-function onMotion(){reduced.value=!!motion?.matches}
+function onMotion(){
+ reduced.value=!!motion?.matches
+ if(reduced.value)playing.value=false
+}
 let observer:IntersectionObserver|undefined, ignoreUntil=0
 let pointer:{id:number;from:number;scroll:number;last:number;at:number;speed:number;didMove:boolean}|undefined
 function visibility(){pageVisible.value=!document.hidden}
@@ -48,7 +51,7 @@ watch([model,()=>props.slides.length,()=>props.slides[model.value]?.id,()=>props
  const fromControls=row.contains(before)
  if(!fromControls&&!el.contains(before))return
  await nextTick()
- if(!el.isConnected||(before.isConnected&&!before.matches(':disabled')))return
+ if(!el.isConnected||(before.isConnected&&!before.matches(':disabled,[data-slide-body][tabindex="-1"]')))return
  if(doc.activeElement!==doc.body&&doc.activeElement!==before)return
  const stop=fromControls?row.querySelector<HTMLElement>('[role="radio"][tabindex="0"]'):null
  ;(stop??el).focus({preventScroll:true})
@@ -213,19 +216,23 @@ function release(e:PointerEvent){
 function blockFollowup(e:MouseEvent){
  if(performance.now()<ignoreUntil){e.preventDefault();e.stopImmediatePropagation()}
 }
-const verticalPad=computed(()=>{
- if(!vertical.value)return undefined
+const edgeSpace=computed(()=>{
+ if(!vertical.value)return `max(0px,calc((100% - ${props.slideSize}) / 2))`
  const pct=props.slideSize.endsWith('%')?parseFloat(props.slideSize)/100:undefined
  return pct!==undefined ? `calc(${props.height} * ${Math.max(0,1-pct)/2})` : `max(0px,calc((${props.height} - ${props.slideSize}) / 2))`
 })
 function key(e:KeyboardEvent){
  if(e.target!==e.currentTarget||e.defaultPrevented||e.isComposing||e.metaKey||e.ctrlKey||e.altKey)return
- const prev=vertical.value?'ArrowUp':'ArrowLeft', next=vertical.value?'ArrowDown':'ArrowRight'
+ const rtl=!vertical.value && getComputedStyle(e.currentTarget as HTMLElement).direction==='rtl'
+ const prev=vertical.value?'ArrowUp':rtl?'ArrowRight':'ArrowLeft'
+ const next=vertical.value?'ArrowDown':rtl?'ArrowLeft':'ArrowRight'
  if(![prev,next,'Home','End'].includes(e.key))return
  e.preventDefault();go(e.key==='Home'?0:e.key==='End'?props.slides.length-1:model.value+(e.key===next?1:-1))
 }
-watch([playing,held,seen,pageVisible,()=>props.interval,reduced,()=>props.slides.length],([play,pause,visible,shown,ms,still,count],_,cleanup)=>{
- if(!play||pause||!visible||!shown||still||count<2)return
+const atEnd=computed(()=>!props.loop&&model.value===props.slides.length-1)
+watch([playing,held,seen,pageVisible,()=>props.interval,()=>props.slides.length,atEnd],([play,pause,visible,shown,ms,count,end],_,cleanup)=>{
+ if(end){playing.value=false;return}
+ if(!play||pause||!visible||!shown||count<2)return
  const id=setInterval(()=>go(model.value+1),Math.max(1000,ms))
  cleanup(()=>clearInterval(id))
 },{immediate:true})
@@ -234,18 +241,26 @@ onScopeDispose(()=>{stopTouch();clearTimeout(scrollTimer);observer?.disconnect()
 <template>
  <section aria-roledescription="carousel" aria-label="Glass carousel" class="w-full" @focusin="stopForKeyboard" @pointerenter="held=true" @pointerleave="held=false">
   <div ref="viewport" tabindex="0" :class="['relative flex snap-mandatory gap-4 overflow-auto rounded-3xl [scrollbar-width:none] focus-visible:ring-2 focus-visible:ring-[#3291ff]',vertical?'snap-y flex-col':'snap-x flex-row',dragging&&'!snap-none cursor-grabbing select-none']"
-    :style="{height,paddingBlock:verticalPad,paddingInline:vertical?undefined:'calc((100% - '+slideSize+') / 2)'}" @scroll.passive="scroll" @scrollend.passive="settlePan" @touchstart.passive="touchStart" @wheel.passive="interrupt" @keydown="key" @pointerdown="startDrag" @pointermove="drag" @pointerup="release" @pointercancel="release" @lostpointercapture="release" @pointerleave="pointer && !dragging ? release($event) : undefined" @click.capture="blockFollowup">
+    :style="{height}" @scroll.passive="scroll" @scrollend.passive="settlePan" @touchstart.passive="touchStart" @wheel.passive="interrupt" @keydown="key" @pointerdown="startDrag" @pointermove="drag" @pointerup="release" @pointercancel="release" @lostpointercapture="release" @pointerleave="pointer && !dragging ? release($event) : undefined" @click.capture="blockFollowup">
     <article v-for="(item,i) in slides" :key="item.id" :aria-label="String(i+1)+' of '+slides.length" aria-roledescription="slide"
       :class="['relative flex shrink-0 snap-center flex-col justify-end overflow-hidden rounded-[28px] p-7 text-white transition-[scale,opacity] duration-300 motion-reduce:transition-none',fade&&model!==i&&'opacity-65',bend&&model!==i&&'scale-95']"
-      :style="{flexBasis:slideSize,minHeight:vertical?'auto':'100%',background:item.color||'linear-gradient(135deg,#402986,#136ba5)'}">
-      <slot :slide="item" :index="i"><h3 class="font-display text-3xl">{{item.title}}</h3><p class="mt-2 max-w-[40ch] text-sm text-white/80">{{item.description}}</p></slot>
+      :style="{flexBasis:slideSize,minHeight:vertical?'auto':'100%',
+        [vertical?'marginBlockStart':'marginInlineStart']:i===0?edgeSpace:undefined,
+        [vertical?'marginBlockEnd':'marginInlineEnd']:i===slides.length-1?edgeSpace:undefined,
+        background:item.color||'linear-gradient(135deg,#402986,#136ba5)'}">
+      <slot :slide="item" :index="i">
+        <div data-slide-body class="min-h-0 overflow-y-auto wrap-anywhere focus-visible:outline-2 focus-visible:-outline-offset-2" :tabindex="model===i?0:-1">
+          <h3 class="font-display text-3xl">{{item.title}}</h3>
+          <p class="mt-2 max-w-[40ch] text-sm text-white/80">{{item.description}}</p>
+        </div>
+      </slot>
     </article>
   </div>
   <div ref="controls" class="mt-4 flex flex-wrap items-center justify-center gap-2">
-    <GlassButton size="sm" aria-label="Previous slide" :disabled="slides.length<2||!loop&&model===0" @click="go(model-1)">←</GlassButton>
+    <GlassButton size="sm" aria-label="Previous slide" :disabled="slides.length<2||!loop&&model===0" @click="go(model-1)"><span :class="!vertical && 'rtl:rotate-180'">{{vertical?'↑':'←'}}</span></GlassButton>
     <GlassTabs v-model="selection" :options="keys" size="sm" aria-label="Slides" />
-    <GlassButton size="sm" aria-label="Next slide" :disabled="slides.length<2||!loop&&model===slides.length-1" @click="go(model+1)">→</GlassButton>
-    <GlassButton size="sm" :aria-label="playing?'Pause slide rotation':'Start slide rotation'" :disabled="slides.length<2" @click="playing=!playing">{{playing?'Ⅱ':'▶'}}</GlassButton>
+    <GlassButton size="sm" aria-label="Next slide" :disabled="slides.length<2||!loop&&model===slides.length-1" @click="go(model+1)"><span :class="!vertical && 'rtl:rotate-180'">{{vertical?'↓':'→'}}</span></GlassButton>
+    <GlassButton size="sm" :aria-label="playing?'Pause slide rotation':'Start slide rotation'" :disabled="slides.length<2" @click="atEnd && go(0); playing=!playing">{{playing?'Ⅱ':'▶'}}</GlassButton>
   </div>
  </section>
 </template>

@@ -17,7 +17,7 @@ let wheelGoal=props.value,wheelIdle=0,delay=0,rate=R.friction
 const inView=shallowRef(false), moving=shallowRef(false)
 let visibilityObserver:IntersectionObserver|undefined
 let keys='',keyTime=0
-let drag:{id:number;y:number;origin:number;moved:number;trail:{y:number;t:number}[]}|undefined
+let drag:{id:number;x:number;y:number;origin:number;moved:number;trail:{y:number;t:number}[]}|undefined
 const inRange=(n:number)=>Math.max(0,Math.min(props.entries.length-1,n))
 const index=(n:number)=>props.loop?mod(n,Math.max(1,props.entries.length)):inRange(n)
 const bounded=(x:number)=>props.loop?x:x<0?-rubberBand(-x,R.stretch.limit,R.stretch.resistance):x>props.entries.length-1?props.entries.length-1+rubberBand(x-(props.entries.length-1),R.stretch.limit,R.stretch.resistance):x
@@ -153,7 +153,7 @@ function down(e:PointerEvent){
  introDone.value=true;moving.value=true
  clock.stop(token);body.v=0
  try{el.setPointerCapture(e.pointerId)}catch{}
- drag={id:e.pointerId,y:e.clientY,origin:body.x,moved:0,trail:[{y:e.clientY,t:performance.now()}]}
+ drag={id:e.pointerId,x:e.clientX,y:e.clientY,origin:body.x,moved:0,trail:[{y:e.clientY,t:performance.now()}]}
 }
 function cancelDrag(){
  if(!drag)return
@@ -179,7 +179,7 @@ function dragMove(e:PointerEvent){
 function up(e:PointerEvent){
  if(!drag||drag.id!==e.pointerId)return
  const d=drag;drag=undefined
- if(e.type!=='pointerup'){move(toAbsolute(props.value),'set');return}
+ if(e.type!=='pointerup'||Math.abs(e.clientX-d.x)>Math.max(4,d.moved)){move(toAbsolute(props.value),'set');return}
  if(d.moved<4){
   const box=(e.currentTarget as HTMLElement).getBoundingClientRect()
   const y=Math.max(-1,Math.min(1,(e.clientY-(box.top+box.height/2))/(R.radius*R.row)))
@@ -199,7 +199,7 @@ function up(e:PointerEvent){
  move(Math.round(body.x),'spring',true)
 }
 function scroll(e:WheelEvent){
- if(props.disabled||props.readOnly)return
+ if(props.disabled||props.readOnly||e.ctrlKey||e.shiftKey||Math.abs(e.deltaX)>=Math.abs(e.deltaY))return
  e.preventDefault()
  keys=''
  const dy=e.deltaMode===1?e.deltaY*16:e.deltaMode===2?e.deltaY*reelHeight:e.deltaY
@@ -243,7 +243,7 @@ const cellStyle={height:R.row+'px',marginTop:-R.row/2+'px',lineHeight:R.row+'px'
 <template>
  <div ref="root" role="spinbutton" :aria-label="label" :aria-valuemin="values?.[0]??0" :aria-valuemax="values?.at(-1)??entries.length-1" :aria-valuenow="values?.[value]??value" :aria-invalid="invalid||undefined" :aria-valuetext="entries[value]"
   :aria-disabled="disabled||undefined" :aria-readonly="readOnly||undefined" :tabindex="disabled?-1:0" :data-pressed="pressed?'':undefined"
-  class="relative cursor-grab touch-none rounded-xl px-2 text-lg tabular-nums outline-none select-none focus-visible:not-data-pressed:ring-2 focus-visible:not-data-pressed:ring-[#3291FF]"
+  class="relative cursor-grab touch-pan-x touch-pinch-zoom rounded-xl px-2 text-lg tabular-nums outline-none select-none focus-visible:not-data-pressed:ring-2 focus-visible:not-data-pressed:ring-[#3291FF]"
   :class="inView && moving && 'motion-safe:[&>span>span]:will-change-transform'"
   :style="{minWidth:'calc('+minWidth+' + 1rem)',height:reelHeight+'px'}" @pointerdown="down" @pointermove="dragMove" @pointerup="up" @pointercancel="up" @lostpointercapture="up" @wheel="scroll" @keydown="key" @focusout="leaveColumn">
   <span ref="drum" aria-hidden="true" class="pointer-events-none absolute inset-x-2 inset-y-0 z-0 text-neutral-500 dark:text-neutral-400 motion-reduce:transition-none" :style="visibleStyle">

@@ -73,10 +73,12 @@ const trigger = 'inline-flex h-12 shrink-0 cursor-pointer items-center justify-c
               <DropdownMenuSubTrigger :class="row" data-glass-item><span>{{item.label}}</span><span aria-hidden="true">›</span></DropdownMenuSubTrigger>
               <DropdownMenuPortal>
                 <DropdownMenuSubContent as-child @keydown.capture="ignoreClaimedActivation" :side-offset="14" :align-offset="-6" :collision-padding="8" sticky="always">
-                  <GlassCard v-bind="SURFACE_CARD" :tint="popupTint()" data-glass-skip class="relative z-[60] min-w-[min(calc(var(--spacing)*44),calc(100vw-16px))] max-w-[calc(100vw-16px)] wrap-anywhere rounded-3xl p-1.5 outline-none">
-                    <DropdownMenuItem v-for="choice in item.items" :key="choice.id" :disabled="choice.disabled" :class="row" @select="choice.action?.()">
-                      <span>{{choice.label}}</span><span v-if="choice.shortcut" :class="shortcut">{{choice.shortcut}}</span>
-                    </DropdownMenuItem>
+                  <GlassCard v-bind="SURFACE_CARD" :tint="popupTint()" data-glass-skip class="relative z-[60] flex max-h-[calc(100dvh-16px)] min-w-[min(calc(var(--spacing)*44),calc(100vw-16px))] max-w-[calc(100vw-16px)] flex-col wrap-anywhere rounded-3xl p-1.5 outline-none">
+                    <DropdownMenuGroup class="min-h-0 overflow-y-auto overscroll-contain">
+                      <DropdownMenuItem v-for="choice in item.items" :key="choice.id" :disabled="choice.disabled" :class="[row,choice.destructive&&'text-red-600 dark:text-red-400']" @select="choice.action?.()">
+                        <span>{{choice.label}}</span><span v-if="choice.shortcut" :class="shortcut">{{choice.shortcut}}</span>
+                      </DropdownMenuItem>
+                    </DropdownMenuGroup>
                   </GlassCard>
                 </DropdownMenuSubContent>
               </DropdownMenuPortal>

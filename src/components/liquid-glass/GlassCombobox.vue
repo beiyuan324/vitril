@@ -187,7 +187,7 @@ const itemClass = 'min-w-0 cursor-pointer rounded-lg px-3 py-2 wrap-anywhere out
   <ComboboxRoot ref="root" :open="open" :model-value="value === null ? null : rowKey(value)"
     :disabled="disabled || fieldsetDisabled" ignore-filter :reset-search-term-on-blur="false" :reset-search-term-on-select="false"
     class="relative flex w-64 max-w-full flex-col gap-1.5" @update:open="setOpen">
-    <label v-if="label" :for="fieldId" class="text-sm font-medium">{{ label }}</label>
+    <label v-if="label" :for="fieldId" class="wrap-anywhere text-sm font-medium">{{ label }}</label>
     <ComboboxAnchor class="relative">
       <ComboboxInput as-child :model-value="displayed" @update:model-value="edit">
         <input ref="input" v-bind="$attrs" :id="fieldId" :placeholder="placeholder" :name="undefined"

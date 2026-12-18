@@ -40,7 +40,13 @@ function focusCancel(event: Event) {
   const el = cancelControl.value?.$el
   if (el instanceof HTMLElement) {
     event.preventDefault()
-    el.focus({ preventScroll: true })
+    const pane = el.closest('[role="alertdialog"]')
+    const title = pane?.querySelector<HTMLElement>('[data-vitril-text-role="title"]')
+    const scroll = title?.parentElement
+    if (title && scroll && scroll.scrollHeight > scroll.clientHeight) {
+      title.tabIndex = -1
+      title.focus()
+    } else el.focus()
   }
 }
 
@@ -75,8 +81,8 @@ async function confirm(close: () => void) {
     :close-on-outside="false" @open-auto-focus="focusCancel">
     <template v-if="$slots.trigger" #trigger><slot name="trigger" /></template>
     <template #footer="{ close }">
-      <div class="flex w-full flex-wrap justify-end gap-2.5">
-        <p v-if="failed" role="alert" class="w-full break-words border-s-2 border-[var(--vitril-danger,#b4234a)] ps-2 text-sm">
+      <div class="flex w-full min-w-0 flex-wrap justify-end gap-2.5 [&>button]:max-w-full [&>button]:h-auto! [&>button]:min-h-[var(--vitril-control-min-height,2.5rem)] [&>button]:py-1 [&>button]:whitespace-normal! [&>button]:wrap-anywhere">
+        <p v-if="failed" role="alert" class="w-full wrap-anywhere border-s-2 border-[var(--vitril-danger,#b4234a)] ps-2 text-sm">
           {{ errorLabel }}
         </p>
         <GlassButton variant="ghost" ref="cancelControl" :disabled="pending"

@@ -28,6 +28,10 @@ withDefaults(defineProps<{
 
 <style>
 .vitril-tooltip {
+  box-sizing: border-box;
+  max-block-size: var(--reka-tooltip-content-available-height, calc(100dvh - 1rem));
+  overflow-y: auto;
+  overscroll-behavior: contain;
   max-inline-size: min(18rem, var(--reka-tooltip-content-available-width, calc(100vw - 1rem)));
   padding: .375rem .625rem;
   overflow-wrap: anywhere;

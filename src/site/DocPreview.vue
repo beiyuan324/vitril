@@ -20,6 +20,7 @@ function mountExample(){if(!previewFailed.value)exampleReady.value=true}
 function mountTempo(){if(!previewFailed.value)tempoReady.value=true}
 const key=useId()
 function onKey(e:KeyboardEvent){
+ if(e.defaultPrevented||e.isComposing||e.ctrlKey||e.metaKey||e.altKey||e.shiftKey)return
  if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return
  e.preventDefault()
  tab.value=e.key==='Home'?'preview':e.key==='End'?'code':tab.value==='preview'?'code':'preview'
@@ -40,7 +41,7 @@ const css='rounded-md px-2.5 py-1.5 text-ui text-muted-foreground outline-none h
   </div>
   <div v-show="tab==='preview'" :id="key+'-preview-panel'" role="tabpanel" :aria-labelledby="key+'-preview'" :aria-describedby="exampleReady?undefined:key+'-preview-note'" class="relative">
    <div v-if="!previewFailed" :inert="!exampleReady" :aria-hidden="!exampleReady||undefined" class="min-h-[340px] [&[inert]]:opacity-60">
-    <DocExample :slug="slug" :example="example" class="!min-h-[340px] !rounded-none !border-0" @vue:mounted="mountExample"/>
+    <DocExample :bottom-toaster="content.bottomToaster" :slug="slug" :example="example" class="!min-h-[340px] !rounded-none !border-0" @vue:mounted="mountExample"/>
    </div>
    <div v-if="previewFailed" class="grid min-h-[340px] content-center justify-items-center gap-3 px-4 py-3 text-center text-body">
     <p :id="key+'-preview-note'">{{UI[locale].code.previewFailed}}</p>

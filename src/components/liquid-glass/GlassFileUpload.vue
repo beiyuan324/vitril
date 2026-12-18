@@ -31,7 +31,7 @@ function isDisabled() {
   // :disabled also covers a disabled ancestor fieldset.
   return props.disabled || input.value?.matches(':disabled')
 }
-function choose(files: FileList) {
+function choose(files: FileList, dropped = false) {
   if (isDisabled() || files.length === 0) return
   const accepted: File[] = []
   const rejected: GlassFileSelection['rejected'] = []
@@ -51,9 +51,28 @@ function choose(files: FileList) {
     else if (accepted.length >= count) rejected.push({ file, reason: 'count' })
     else accepted.push(file)
   }
+  if ((dropped || rejected.length) && input.value) {
+    const selection = new DataTransfer()
+    for (const file of accepted) selection.items.add(file)
+    input.value.files = selection.files
+  }
   emit('select', { accepted, rejected })
 }
+let previousFiles: FileList | null = null
+function beginSelection(event: MouseEvent) {
+  const field = event.currentTarget as HTMLInputElement
+  if (!field.files?.length) return
+  const snapshot = new DataTransfer()
+  for (const file of field.files) snapshot.items.add(file)
+  previousFiles = snapshot.files
+  field.value = ''
+}
+function cancelSelection() {
+  if (input.value && previousFiles) input.value.files = previousFiles
+  previousFiles = null
+}
 function onChange(event: Event) {
+  previousFiles = null
   const field = event.currentTarget as HTMLInputElement
   if (field.files) choose(field.files)
 }
@@ -67,9 +86,10 @@ function onDrop(event: DragEvent) {
   const transfer = event.dataTransfer
   if (!props.drop || !transfer?.types.includes('Files')) return
   event.preventDefault()
-  if (transfer.files) choose(transfer.files)
+  if (transfer.files) choose(transfer.files, true)
 }
 function clear() {
+  previousFiles = null
   if (input.value) input.value.value = ''
 }
 defineExpose({ clear, focus: () => input.value?.focus() })
@@ -88,7 +108,8 @@ defineExpose({ clear, focus: () => input.value?.focus() })
       :multiple="multiple"
       :disabled="disabled"
       :aria-describedby="description ? id + '-description' : undefined"
-      @click="clear"
+      @click="beginSelection"
+      @cancel="cancelSelection"
       @change="onChange"
     >
   </div>

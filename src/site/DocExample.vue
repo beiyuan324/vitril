@@ -8,11 +8,13 @@ import {
 } from '../components/liquid-glass'
 import DialogVariantExample from './DialogVariantExample.vue'
 import type { GlassMenuEntry } from '../components/liquid-glass/GlassMenu.vue'
-const props=defineProps<{slug:string;example:string}>()
+const props=defineProps<{slug:string;example:string;bottomToaster?:ReturnType<typeof createToaster>}>()
 const view=shallowRef('week'),saved=shallowRef(false),volume=shallowRef(50),enabled=shallowRef(false),checked=shallowRef(true)
 const role=shallowRef<string|null>(null), input=shallowRef(''), label=shallowRef(''),turn=shallowRef(false)
 const button=shallowRef<HTMLElement>()
-const toaster=createToaster()
+const bottom=props.slug==='toast' && (props.example.includes('types')||props.example.includes('custom'))
+const toaster=(bottom && props.bottomToaster) || createToaster()
+const ownsToaster=!props.bottomToaster || !props.example.includes('custom')
 const widgetOn=shallowRef(true),widgetValue=shallowRef(42)
 const pillars=[
  {value:'shahada',label:'Shahada',description:'The testimony that there is no god but Allah, and that Muhammad is His messenger.'},
@@ -75,7 +77,7 @@ const syncNarrow=()=>{narrow.value=!!narrowQuery?.matches}
 onMounted(()=>{
  // Let the tabs change axis, including their keyboard and drag gestures,
  // when a larger default font leaves too little space for a single row.
- if(['glass-accordion-basic','glass-tabs-basic','glass-tabs-icons'].includes(props.example)){
+ if(props.slug==='input'||['glass-accordion-basic','glass-tabs-basic','glass-tabs-icons'].includes(props.example)){
   narrowQuery=matchMedia(props.slug==='tabs'?'(width < 18rem)':'(width < 28rem)')
   syncNarrow()
   narrowQuery.addEventListener('change',syncNarrow)
@@ -106,9 +108,8 @@ onMounted(()=>{
 onUnmounted(()=>{
  narrowQuery?.removeEventListener('change',syncNarrow)
  stopClock?.()
- // This example owns the queue. Drop its entries before settling the simulated
- // uploads so a late result cannot arm a new expiry on the next page.
- toaster.clear()
+ // 底部队列随类型示例卸载，先清理通知再结束模拟上传。
+ if(ownsToaster)toaster.clear()
  for(const [id,finish] of toastUploads??[]){window.clearTimeout(id);finish()}
  toastUploads?.clear()
 })
@@ -127,6 +128,7 @@ function renameBoard(){
 const wait=()=>new Promise<void>(r=>setTimeout(r,400))
 const waitForSend=()=>new Promise<void>(r=>setTimeout(r,1400))
 const variant=(part:string)=>props.example.includes(part)
+const menuSides=['top','right','bottom','left'] as const
 const menu=computed<GlassMenuEntry[]>(()=>[
  {id:'edit',label:'Edit',shortcut:'⌘E',action:()=>label.value='Edit'},
  {id:'duplicate',label:'Duplicate',shortcut:'⌘D',action:()=>label.value='Duplicate'},
@@ -162,7 +164,7 @@ function doTurn(){
   </div>
   <GlassButton v-else-if="slug==='button'" :material="variant('tinted')?'tinted':'clear'" :class="[variant('tinted')&&'bg-sky-700 text-white',variant('corner')&&'rounded-xl']"
     :pull="!variant('scrim')" :as-child="variant('link')" :action="async()=>{if(!variant('link')){await wait();saved=!saved}}">
-    <RouterLink v-if="variant('link')" to="/docs">Open docs</RouterLink><template v-else>{{saved?'Saved':'Save'}}</template>
+    <RouterLink v-if="variant('link')" :to="{name:'docs',params:{locale:$route.params.locale,slug:''}}">Open docs</RouterLink><template v-else>{{saved?'Saved':'Save'}}</template>
   </GlassButton>
   <GlassActionButton v-else-if="slug==='action-button'" label="Publish" pending-label="Publishing…" success-label="Published" :on-action="wait" :reset-after="variant('reset')?1800:0"/>
   <div v-else-if="example==='glass-tabs-basic'" class="@container flex w-full flex-col items-center gap-8">
@@ -245,9 +247,12 @@ function doTurn(){
    <GlassCard class="col-span-full flex items-center gap-3.5 p-3.5 sm:gap-5 sm:p-5"><RangeSlider v-model="widgetValue" label="Brightness" start-icon="sun" :show-value="false"/></GlassCard>
   </div>
   <GlassCard v-else-if="slug==='card'" class="w-64 max-w-full p-5"><h3 class="font-semibold">Glass Card</h3><p class="mt-2 text-sm">Frosted glass with a refracting rim.</p></GlassCard>
-  <GlassButtonGroup v-else-if="slug==='button-group'" :orientation="variant('vertical')?'vertical':'horizontal'" aria-label="Actions"><GlassButtonGroupItem @click="label='Bold'">Bold</GlassButtonGroupItem><GlassButtonGroupSeparator/><GlassButtonGroupItem @click="label='Italic'">Italic</GlassButtonGroupItem></GlassButtonGroup>
+  <GlassButtonGroup v-else-if="slug==='button-group'&&!variant('split')" :orientation="variant('vertical')?'vertical':'horizontal'" aria-label="Actions"><GlassButtonGroupItem @click="label='Bold'">Bold</GlassButtonGroupItem><GlassButtonGroupSeparator/><GlassButtonGroupItem @click="label='Italic'">Italic</GlassButtonGroupItem></GlassButtonGroup>
   <GlassSelect v-else-if="slug==='select'" v-model="role" label="Role" placeholder="Pick a role" :options="[{value:'admin',label:'Admin'},{value:'editor',label:'Editor'},{value:'viewer',label:'Viewer'}]"/>
-  <GlassMenu v-else-if="slug==='dropdown-menu'&&variant('group')" label="More" opening="morph" :items="menu" over="center">
+  <div v-else-if="example==='glass-menu-sides'" class="flex flex-wrap justify-center gap-3">
+   <GlassMenu v-for="side in menuSides" :key="side" :label="side" :items="menu" :side="side" />
+  </div>
+  <GlassMenu v-else-if="example==='glass-button-group-split'||(slug==='menu'&&example==='glass-button-group-basic')||(slug==='dropdown-menu'&&variant('group'))" label="More" :opening="slug==='menu'?'grow':'morph'" :items="menu">
    <template #anchor="{trigger}">
     <GlassButtonGroup aria-label="Message actions">
      <GlassButtonGroupItem @click="label='Archive'">Archive</GlassButtonGroupItem>
@@ -265,8 +270,8 @@ function doTurn(){
    <GlassDialog v-bind="exampleDialogFocus" v-model:open="dialogOpen" :trigger="board" trigger-size="lg" title="Rename Board" description="Everyone on the team will see the new name." @open-auto-focus="focusBoard">
     <template #trigger-icon><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M13 6 18 11M4 20l4.5-1 11-11a2.8 2.8 0 0 0-4-4l-11 11L4 20Z"/></svg></template>
     <form class="flex flex-col gap-4" @submit.prevent="renameBoard">
-     <input ref="boardName" name="name" aria-label="Board name" :value="board" required autocomplete="off" class="-mx-2 h-12 scroll-ms-1 rounded-full bg-current/8 px-5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"/>
-     <div class="flex justify-end gap-2.5">
+     <input ref="boardName" name="name" aria-label="Board name" :value="board" required pattern=".*\S.*" title="Enter a board name" autocomplete="off" class="-mx-2 h-12 scroll-ms-1 rounded-full bg-current/8 px-5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"/>
+     <div class="flex flex-wrap justify-end gap-2.5">
       <button type="button" class="h-12 cursor-pointer rounded-full bg-current/10 px-5 font-semibold" @click="dialogOpen=false">Cancel</button>
       <button type="submit" class="h-12 cursor-pointer rounded-full bg-neutral-900 px-5 font-semibold text-white dark:bg-white dark:text-neutral-900">Save</button>
      </div>
@@ -274,8 +279,18 @@ function doTurn(){
    </GlassDialog>
   </div>
   <DialogVariantExample v-else-if="slug==='dialog'" :example="example" />
-  <GlassInput v-else-if="slug==='input'" v-model="input" aria-label="Website" placeholder="your-site"><template #start>https://</template><template #end>.com</template></GlassInput>
-  <GlassSearch v-else-if="slug==='search'" label="Search" placeholder="People or places" :layers="[{value:'people',label:'People',items:[{value:'ada',label:'Ada Lovelace'}]},{value:'places',label:'Places',items:[{value:'tokyo',label:'Tokyo'}]}]" :on-action="x=>{label=x.label}"/>
+  <div v-else-if="slug==='input'" class="w-72 max-w-full">
+   <p v-if="narrow" class="mb-2 text-sm wrap-anywhere">https://<strong>your-site</strong>.com</p>
+   <GlassInput v-model="input" class="w-full" aria-label="Website" placeholder="your-site"><template v-if="!narrow" #start>https://</template><template v-if="!narrow" #end>.com</template></GlassInput>
+  </div>
+  <GlassSearch v-else-if="slug==='search'" class="h-auto! [&>[data-glass-host]]:relative!" label="Search" placeholder="People or places" :layers="[{value:'people',label:'People',items:[{value:'ada',label:'Ada Lovelace'}]},{value:'places',label:'Places',items:[{value:'tokyo',label:'Tokyo'}]}]" :on-action="x=>{label=x.label}">
+   <template #icon="{layer}">
+    <svg aria-hidden="true" class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+     <g v-if="layer.value==='people'"><circle cx="12" cy="7" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></g>
+     <g v-else><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></g>
+    </svg>
+   </template>
+  </GlassSearch>
   <div v-else-if="slug==='accordion'&&!variant('tiles')" class="relative isolate flex min-h-[34rem] w-full max-w-xl items-center justify-center gap-4 min-[28rem]:px-4 sm:gap-6">
     <div aria-hidden="true" class="pointer-events-none absolute left-1/2 top-1/2 -z-10 grid -translate-x-1/2 -translate-y-1/2 grid-cols-[repeat(15,40px)]">
      <span v-for="i in 195" :key="i" class="size-10 border-l border-t border-black/10 dark:border-white/10" :style="{opacity:pillFade(i-1)}"/>
@@ -295,14 +310,17 @@ function doTurn(){
     <GlassButton v-else-if="variant('custom')" @click="toaster('New message',{description:'A new message from the design team.',action:{label:'Reply',onAction:()=>label='Replying to the design team'}})">New message</GlassButton>
     <GlassButton v-else size="lg" @click="toaster('Changes saved',{description:'Your changes are ready.'})">Notify</GlassButton>
    </div>
-   <GlassToaster portal-to="#liquid-glass-overlays" :toaster="toaster" :side="variant('types')||variant('custom')?'bottom':'top'" :align="variant('custom')?'center':'end'"/>
+   <GlassToaster v-if="ownsToaster" portal-to="#liquid-glass-overlays" :toaster="toaster" :side="bottom?'bottom':'top'" :align="bottom?'center':'end'"/>
   </template>
   <GlassDateReel v-else-if="slug==='date-reel'" default-value="2026-12-14T09:30"/>
   <RangeSlider v-else-if="slug==='slider'" v-model="volume" :color="variant('colors')?'#b355d5':undefined"/>
   <Switch v-else-if="slug==='switch'" v-model="enabled" :color="variant('colors')?'#18ab7d':undefined"/>
   <Checkbox v-else-if="slug==='checkbox'" v-model="checked" :shape="variant('colors')?'circle':'rounded'" :color="variant('colors')?'#e16370':undefined"/>
-  <div v-else-if="slug==='sweep'" ref="button"><GlassButton @click="doTurn">Turn page</GlassButton></div>
-  <GlassCarousel v-else-if="slug==='carousel'" :slides="[{id:'1',title:'One'},{id:'2',title:'Two'},{id:'3',title:'Three'}]"/>
+  <div v-else-if="slug==='sweep'" ref="button" class="flex flex-col items-center gap-3 text-center">
+   <GlassButton @click="doTurn">{{turn?'Turn back':'Turn page'}}</GlassButton>
+   <p class="max-w-xs text-sm">Performance mode switches pages instantly. For the wave effect, call <code class="wrap-anywhere">setGlassRendering('optical')</code> before mounting with WebGL2 enabled.</p>
+  </div>
+  <GlassCarousel v-else-if="slug==='carousel'" :orientation="variant('vertical')?'vertical':'horizontal'" :slides="[{id:'1',title:'One'},{id:'2',title:'Two'},{id:'3',title:'Three'}]"/>
   <span v-if="label" role="status" class="mt-4 text-ui text-muted-foreground">{{label}}</span>
  </section>
 </template>

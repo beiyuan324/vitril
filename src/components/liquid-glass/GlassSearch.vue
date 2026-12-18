@@ -33,6 +33,8 @@ defineExpose({focus,clear})
 const layerValue = shallowRef<string|null>(props.defaultLayer ?? null)
 const hovered = shallowRef(false), focused = shallowRef(false), rested = shallowRef(false), melting = shallowRef(false)
 const pending = shallowRef<string|null>(null), highlighted = shallowRef<string|null>(null), waiting = shallowRef(0)
+const actionFailed = shallowRef(false)
+const failed = shallowRef(false), retry = shallowRef(0)
 const remote = shallowRef<Record<string,SearchItem[]>>({})
 const host = shallowRef<HTMLDivElement>(), clip = shallowRef<HTMLDivElement>(), body = shallowRef<HTMLDivElement>()
 const field = shallowRef<HTMLInputElement>(), textRoom = shallowRef<HTMLDivElement>(), sizer = shallowRef<HTMLSpanElement>()
@@ -97,14 +99,14 @@ const active=computed(()=>{
  return i>=0?i:current.findIndex(r=>!r.item.disabled)
 })
 const chips=computed(()=>selected.value ? [] : props.layers.filter(l=>results.value.answered.has(l)))
-const open=computed(()=>focused.value && looking.value && (rows.value.length>0 || !loading.value))
+const open=computed(()=>focused.value && looking.value)
 const showResults=shallowRef(false)
-const last = shallowRef<{rows:Row[];chips:SearchLayer[];root:boolean;empty:boolean}>({rows:[],chips:[],root:true,empty:false})
+const last = shallowRef<{rows:Row[];chips:SearchLayer[];root:boolean;empty:boolean;failed:boolean}>({rows:[],chips:[],root:true,empty:false,failed:false})
 // Keep pending/settled remote responses for refocus. Don't rank an invisible
 // list just to refresh its exit snapshot.
-const visibleResults=computed(()=>open.value ? {rows:rows.value,chips:chips.value,root:!selected.value,empty:!loading.value&&!rows.value.length} : null)
+const visibleResults=computed(()=>open.value ? {rows:rows.value,chips:chips.value,root:!selected.value,failed:failed.value,empty:!failed.value&&!loading.value&&!rows.value.length} : null)
 const shown=computed(()=>visibleResults.value??last.value)
-const top=computed(()=>rows.value[0])
+const top=computed(()=>rows.value[active.value])
 const completion=computed(()=>{
  if(!focused.value)return ''
  const best=top.value?.item.label,t=query.value
@@ -116,6 +118,11 @@ const droplets=computed(()=>{
 })
 const waitable=computed(()=>(focused.value||hovered.value)&&!looking.value&&droplets.value.length>0)
 const apart=computed(()=>waitable.value && rested.value)
+watch([droplets,apart],([layers,visible])=>{
+ const root=host.value, active=root?.ownerDocument.activeElement
+ if(!active?.matches('.liquid-search-droplet')||active.parentElement!==root)return
+ if(!visible||!layers.some(layer=>layer.value===active.getAttribute('data-layer')))field.value?.focus({preventScroll:true})
+})
 watch(waitable,(ok,_,clean)=>{
  rested.value=false
  if(ok){const id=setTimeout(()=>rested.value=true,Math.max(0,props.layersAfter));clean(()=>clearTimeout(id))}
@@ -126,28 +133,29 @@ watch(apart,(out,was,clean)=>{
  const id=setTimeout(()=>melting.value=false,91)
  clean(()=>clearTimeout(id))
 },{flush:'sync'})
-watch([query,targets,looking],([typed,current,searching],_,cleanup)=>{
+watch([query,targets,looking,retry],([typed,current,searching],_,cleanup)=>{
  highlighted.value=null
  // Aborting a request does not remove already resolved rows. Never let
  // Enter select a previous query's answer while the new one is pending.
  remote.value={}
+ failed.value=false
  if(!searching){waiting.value=0;return}
  const ctrl=new AbortController()
  cleanup(()=>ctrl.abort())
  const jobs=current.filter(l=>l.search)
  waiting.value=jobs.length
  for(const layer of jobs)void Promise.resolve().then(()=>layer.search!(typed,ctrl.signal))
-  .then(result=>{if(!ctrl.signal.aborted)remote.value={...remote.value,[layer.value]:result}},()=>{})
+  .then(result=>{if(!ctrl.signal.aborted)remote.value={...remote.value,[layer.value]:result}},()=>{if(!ctrl.signal.aborted)failed.value=true})
   .finally(()=>{if(!ctrl.signal.aborted)waiting.value--})
 },{immediate:true})
 watch(query,q=>emit('queryChange',q))
 function reveal(){
  if(open.value&&active.value>=0)document.getElementById(listId+'-'+active.value)?.scrollIntoView({block:'nearest'})
 }
-watch(()=>focused.value?rows.value:null,(current,previous)=>{
- if(!current||highlighted.value===null)return
- if(current[active.value]?.key!==highlighted.value)highlighted.value=null
- else if(previous?.[active.value]?.key!==highlighted.value)reveal()
+watch([()=>focused.value?rows.value:null,query],([current,typed],[previous,before])=>{
+ if(!current)return
+ if(highlighted.value!==null&&current[active.value]?.key!==highlighted.value)highlighted.value=null
+ if(typed!==before||current[active.value]?.key!==previous?.[active.value]?.key)reveal()
 },{flush:'post'})
 watch([host,body,textRoom,sizer],([h,b,r,s],_,cleanup)=>{
  if(!h)return
@@ -168,6 +176,10 @@ watch([host,body,textRoom,sizer],([h,b,r,s],_,cleanup)=>{
  measure()
  cleanup(()=>observer.disconnect())
 },{flush:'post'})
+function retrySearch(){
+ field.value?.focus({preventScroll:true})
+ retry.value++
+}
 function pick(value:string|null){
  layerValue.value=value;highlighted.value=null;emit('layerChange',value)
  field.value?.focus({preventScroll:true})
@@ -175,7 +187,7 @@ function pick(value:string|null){
 // A successful action may clear its own input, never a later edit (even
 // when the user has dismissed and retyped the very same query).
 let version=0
-watch([query,layerValue,()=>props.filterOnly],()=>{version++},{flush:'sync'})
+watch([query,layerValue,()=>props.filterOnly],()=>{version++;actionFailed.value=false},{flush:'sync'})
 watch(()=>props.filterOnly,()=>{
  // Removing the focused branch doesn't guarantee a focusout event.
  focused.value=hovered.value=showResults.value=false
@@ -184,12 +196,13 @@ async function choose(i:number){
  const row=rows.value[i]
  if(!row || row.item.disabled || pending.value)return
  const submitted=version
+ actionFailed.value=false
  pending.value=row.key
  try {
   await props.onAction?.(row.item,row.layer)
   if(submitted===version)query.value=''
  }
- catch { /* Keep the failed query so it can be retried. */ }
+ catch { if(submitted===version)actionFailed.value=true }
  finally {pending.value=null}
 }
 function key(e:KeyboardEvent){
@@ -210,7 +223,7 @@ function key(e:KeyboardEvent){
  }
  if(!open.value)return
  if(e.key==='Enter'){e.preventDefault();void choose(active.value);return}
- if(!['ArrowDown','ArrowUp','Home','End'].includes(e.key))return
+ if(active.value<0||!['ArrowDown','ArrowUp','Home','End'].includes(e.key))return
  e.preventDefault()
  const n=rows.value.length
  const step=e.key==='ArrowUp'||e.key==='End'?-1:1
@@ -300,10 +313,10 @@ onScopeDispose(()=>stopMotion?.())
     <div class="flex h-12 items-center gap-2 px-4 transition-[padding-right] ease-[cubic-bezier(.2,.8,.2,1)] motion-reduce:transition-none"
       :style="{paddingRight:apart?(droplets.length*56+16)+'px':'16px',transitionDuration:tempo==='quick'?(apart?'250ms':'200ms'):(apart?'500ms':'248ms')}">
      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="size-[18px] shrink-0 opacity-60" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-     <button v-if="selected" type="button" :aria-pressed="true" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-full bg-current/10 px-2.5 text-[13px]" @click="pick(null)"><slot name="icon" :layer="selected" />{{selected.label}}</button>
+     <button v-if="selected" type="button" :title="selected.label" :aria-pressed="true" class="inline-flex h-7 max-w-[40%] shrink-0 items-center gap-1.5 rounded-full bg-current/10 px-2.5 text-[13px]" @click="pick(null)"><slot name="icon" :layer="selected" /><span class="truncate">{{selected.label}}</span></button>
      <div ref="textRoom" class="relative h-full min-w-0 flex-1">
       <input ref="field" v-model="query" role="combobox" :aria-label="label" :aria-expanded="open" :aria-controls="listId"
-       :aria-activedescendant="open&&active>=0?listId+'-'+active:undefined" aria-autocomplete="both" :placeholder="placeholder"
+       :aria-activedescendant="open&&active>=0?listId+'-'+active:undefined" aria-autocomplete="both" :placeholder="placeholder" :title="flow && !query ? placeholder : undefined"
        :aria-busy="Boolean(pending)||loading" autocomplete="off" autocorrect="off" :spellcheck="false" enterkeyhint="search"
        class="relative h-full w-full bg-transparent font-medium outline-none placeholder:text-transparent forced-colors:placeholder:[color:CanvasText]" @keydown="key"/>
       <span v-if="placeholder" aria-hidden="true" :class="['pointer-events-none absolute inset-0 flex items-center overflow-hidden whitespace-pre text-current/65 dark:text-current/50 forced-colors:invisible',flow&&!query&&'liquid-search-flow-mask']">
@@ -328,6 +341,12 @@ onScopeDispose(()=>stopMotion?.())
         class="inline-flex h-7 shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-current/10 px-2.5 text-[13px] hover:bg-current/15 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#2078df] dark:focus-visible:outline-[#3291FF]"
         @click="pick(layer.value)"><slot name="icon" :layer="layer" />{{layer.label}}</button>
      </div>
+     <div v-if="open && loading" role="status" class="px-3 py-2 text-center text-sm wrap-anywhere"><slot name="loading">Searching…</slot></div>
+     <div v-if="actionFailed" role="alert" class="px-3 py-2 text-center text-sm wrap-anywhere"><slot name="action-error">Action failed. Select a result to try again.</slot></div>
+     <div v-if="shown.failed" class="flex flex-wrap items-center justify-center gap-2 px-3 py-2 text-sm wrap-anywhere">
+      <span role="status"><slot name="error">Could not load all results.</slot></span>
+      <button type="button" class="cursor-pointer rounded-full bg-current/10 px-3 py-1 focus-visible:outline-2" @click="retrySearch"><slot name="retry">Retry</slot></button>
+     </div>
      <!-- The input owns option focus via aria-activedescendant. Do not
           add a browser-dependent Tab stop when the list becomes scrollable. -->
      <div :id="listId" role="listbox" tabindex="-1" class="max-h-[min(20rem,60vh)] overflow-y-auto overscroll-contain p-1.5">
@@ -335,15 +354,15 @@ onScopeDispose(()=>stopMotion?.())
        data-glass-item :data-highlighted="i===active?'':undefined" :data-disabled="row.item.disabled?'':undefined" :data-pending="pending===row.key?'':undefined"
        :class="rowClass" @pointermove="!row.item.disabled && (highlighted=row.key)" @mousedown.prevent @click="choose(i)">
        <span aria-hidden="true" class="grid size-7 shrink-0 place-items-center max-[20rem]:empty:hidden"><slot name="icon" :layer="row.layer" :item="row.item" /></span>
-       <span class="min-w-0 flex-1"><span class="block truncate text-[15px] leading-5 font-medium">{{row.item.label}}</span>
-        <span v-if="row.item.description" class="block truncate text-xs leading-[1rem] opacity-60">{{row.item.description}}</span></span>
-       <span v-if="shown.root" class="shrink-0 pr-1 text-xs opacity-50">{{row.layer.label}}</span>
+       <span class="min-w-0 flex-1"><span :title="row.item.label" class="block truncate wrap-anywhere text-[15px] leading-5 font-medium" :class="highlighted===row.key && 'whitespace-normal!'">{{row.item.label}}</span>
+        <span v-if="row.item.description" class="block wrap-anywhere text-xs leading-[1rem] opacity-60">{{row.item.description}}</span></span>
+       <span v-if="shown.root" :title="row.layer.label" class="max-w-[35%] shrink-0 wrap-anywhere pr-1 text-xs opacity-50">{{row.layer.label}}</span>
       </div>
       <div v-if="shown.empty" role="status" class="px-4 py-6 text-center text-sm opacity-60"><slot name="empty">{{empty}}</slot></div>
      </div>
     </div>
    </div>
-   <button v-for="(l,i) in droplets" :key="l.value" type="button" data-glass-drop :aria-label="l.label" :title="l.label" :tabindex="apart?0:-1" :aria-hidden="!apart||undefined"
+   <button v-for="(l,i) in droplets" :key="l.value" type="button" data-glass-drop :data-layer="l.value" :aria-label="l.label" :title="l.label" :tabindex="apart?0:-1" :aria-hidden="!apart||undefined"
      :class="['liquid-search-droplet absolute top-0 grid size-12 place-items-center rounded-full focus-visible:ring-2 focus-visible:ring-[#3291ff]',!apart&&'pointer-events-none']"
      :data-apart="apart?'':undefined" :style="{right:(droplets.length-1-i)*56+'px',translate:'var(--glass-drop-x, 0px) 0',scale:'var(--glass-drop-size, 1)'}" @click="pick(l.value)">
     <span aria-hidden="true" data-glass-fallback class="absolute inset-0 -z-10 rounded-full border border-black/10 bg-white/70 backdrop-blur-md dark:bg-neutral-900/70" />
@@ -354,9 +373,14 @@ onScopeDispose(()=>stopMotion?.())
 </template>
 <style>
 .glass-input-field input[type="search"]::-webkit-search-cancel-button{display:none}
+@media (any-pointer:coarse){.liquid-search [role=option] .truncate{white-space:normal}}
 .liquid-search[data-glass-arrive]{animation:liquid-search-in 149ms cubic-bezier(.2,.9,.3,1.12)}
 @keyframes liquid-search-in{from{opacity:0;scale:1.1;filter:blur(4px)}}
 .liquid-search-flow-mask{mask-image:linear-gradient(to right,transparent,#000 14px,#000 calc(100% - 14px),transparent)}
+:root:not([data-glass-profile=optical]) .liquid-search-flow-mask { mask-image:none }
+:root:not([data-glass-profile=optical]) .liquid-search-flow-mask [data-glass-marquee] { width:100%; min-width:0 }
+:root:not([data-glass-profile=optical]) .liquid-search-flow-mask [data-glass-marquee] > :first-child { overflow:hidden; text-overflow:ellipsis; padding:0 }
+:root:not([data-glass-profile=optical]) .liquid-search-flow-mask [data-glass-marquee] > :last-child { display:none }
 [data-glass-host]:not([data-glass-ready])>.liquid-search-droplet:not([data-apart]){opacity:0}
 @media(prefers-reduced-motion:reduce){.liquid-search[data-glass-arrive]{animation:none}}
 </style>

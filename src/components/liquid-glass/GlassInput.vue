@@ -122,6 +122,7 @@ if(passwordOwner) watch(model,()=>{
 },{flush:'post'})
 onMounted(()=>{
   bindForm()
+  if(props.invalid && props.error)showInvalid()
   if(!passwordField() || !input.value)return
   // A browser may have autofilled it, or the user may have typed before
   // hydration. Prefer that live value to the app's initial model.
@@ -148,7 +149,7 @@ function showInvalid(){
     if(props.hideAfter) timer=setTimeout(()=>{errorShown.value=false},props.hideAfter)
   }
 }
-watch(()=>props.invalid, (next,_,cleanup)=>{if(next) showInvalid();else errorShown.value=false;cleanup(()=>{clearTimeout(timer);running?.cancel()})},{flush:'post'})
+watch([()=>props.invalid,()=>props.error], ([invalid],_,cleanup)=>{if(invalid) showInvalid();else errorShown.value=false;cleanup(()=>{clearTimeout(timer);running?.cancel()})},{flush:'post'})
 const fallback='border border-black/10 bg-white/70 text-neutral-900 shadow-sm backdrop-blur-md dark:border-white/15 dark:bg-neutral-900/70 dark:text-white data-[glass-tone=dark]:text-white data-[glass-tone=light]:text-neutral-900'
 const ease='ease-[cubic-bezier(.2,.8,.2,1)] motion-reduce:transition-none'
 function forwarded(){const {class:_,style:__, ...rest}=attrs;return rest}
@@ -176,16 +177,16 @@ function passwordAttrs() {
       :class="['h-full min-w-0 flex-1 bg-transparent font-medium outline-none placeholder:font-normal placeholder:text-current/65 dark:placeholder:text-current/50 disabled:cursor-not-allowed',inputClass]" @input="onNativeInput" @invalid="onNativeInvalid" />
     <span v-if="$slots.end" class="flex shrink-0 items-center whitespace-nowrap opacity-60 select-none"><slot name="end" /></span>
     <template v-if="clearable">
-      <span aria-hidden="true" data-vitril-clear-space :class="['-ml-2 shrink-0 transition-[width] duration-300',ease]" :style="{width:out ? 'calc('+(styleSize.h*1.25-styleSize.pad/2)+'px + var(--vitril-input-clear-extra, 0px))' : '0px'}" />
+      <span aria-hidden="true" data-vitril-clear-space :class="['-ms-2 shrink-0 transition-[width] duration-300',ease]" :style="{width:out ? 'calc('+(styleSize.h*1.25-styleSize.pad/2)+'px + var(--vitril-input-clear-extra, 0px))' : '0px'}" />
       <button type="button" data-glass-drop :disabled="!out" :aria-label="clearLabel" :aria-hidden="!out || undefined" :tabindex="out ? 0 : -1" :style="{width:styleSize.h+'px',height:styleSize.h+'px'}"
-        :class="['absolute top-1/2 -translate-y-1/2 grid cursor-pointer place-items-center rounded-full outline-none',material==='clear'?'-right-px':'right-0',!out&&'pointer-events-none']" @pointerdown="armClear" @click="clear">
+        :class="['absolute top-1/2 -translate-y-1/2 grid cursor-pointer place-items-center rounded-full outline-none',material==='clear'?'-end-px':'end-0',!out&&'pointer-events-none']" @pointerdown="armClear" @click="clear">
         <span aria-hidden="true" :class="['grid place-items-center transition-[opacity,scale,filter]',ease,out?'scale-100 opacity-70 blur-none delay-150 duration-300':'scale-[.4] opacity-0 blur-[6px] duration-150 motion-reduce:scale-100 motion-reduce:blur-none']">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round"><path d="M7 7l10 10M17 7 7 17"/></svg>
         </span>
       </button>
     </template>
     <span v-if="error" :id="errorId" class="sr-only" role="status">{{describeError ? error : ''}}</span>
-    <Transition name="glass-input-error"><span v-if="errorShown && error" aria-hidden="true" class="pointer-events-none absolute left-1/2 top-[calc(100%+8px)] -translate-x-1/2 whitespace-nowrap rounded-full bg-neutral-950 px-3 py-1.5 text-xs font-medium text-white">{{error}}</span></Transition>
+    <Transition name="glass-input-error"><span v-if="errorShown && error" aria-hidden="true" class="pointer-events-none absolute left-1/2 top-[calc(100%+8px)] w-max max-w-full -translate-x-1/2 whitespace-normal wrap-anywhere rounded-2xl bg-neutral-950 px-3 py-1.5 text-xs font-medium text-white">{{error}}</span></Transition>
   </div>
 </template>
 <style>
@@ -205,7 +206,7 @@ function passwordAttrs() {
   .glass-input-field[data-vitril-clearable] > [data-glass-drop]:not(:disabled)::after {
     content: "";
     position: absolute;
-    right: 0;
+    inset-inline-end: 0;
     top: 50%;
     translate: 0 -50%;
     inline-size: max(100%, 44px);

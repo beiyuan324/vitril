@@ -38,6 +38,14 @@ function escape(e:KeyboardEvent){
 function outside(e:Event){
  if(!props.closeOnOutside)e.preventDefault()
 }
+// 焦点循环会阻止浏览器自动滚动，只调整当前弹窗的正文。
+function revealFocus(e:FocusEvent){
+ const body=e.currentTarget as HTMLElement, target=e.target
+ if(!(target instanceof HTMLElement)||target===body||body.scrollHeight<=body.clientHeight||!target.matches(':focus-visible'))return
+ const area=body.getBoundingClientRect(), item=target.getBoundingClientRect()
+ if(item.top<area.top)body.scrollTop+=item.top-area.top-8
+ else if(item.bottom>area.bottom)body.scrollTop+=item.bottom-area.bottom+8
+}
 function key(e:KeyboardEvent){
  // Leave Escape's default action to the IME, not the layer's window listener.
  if(e.isComposing){
@@ -60,22 +68,22 @@ function key(e:KeyboardEvent){
 <template>
   <component :is="parts.root" v-model:open="open" v-bind="alert ? {} : {modal}">
     <component v-if="showTrigger" :is="parts.trigger" as-child>
-      <GlassButton :disabled="disabled" :size="triggerSize" icon-position="start">
+      <GlassButton class="max-w-full" :disabled="disabled" :size="triggerSize" icon-position="start">
         <template v-if="$slots['trigger-icon']" #icon><slot name="trigger-icon"/></template>
-        <slot name="trigger">{{trigger}}</slot>
+        <slot name="trigger"><span class="truncate" :title="trigger">{{trigger}}</span></slot>
       </GlassButton>
     </component>
     <component :is="parts.portal" :disabled="inline">
-      <component v-if="modal && dim>0" :is="parts.overlay" data-glass-skip :class="[inline?'absolute':'fixed','glass-vue-overlay inset-0 z-40']" :style="{background:'rgb(0 0 0 / '+Math.min(1,dim)+')'}" />
-      <div v-if="inline && !modal && open && dim>0" aria-hidden="true" data-glass-skip data-state="open" class="glass-vue-overlay pointer-events-none absolute inset-0 z-40" :style="{background:'rgb(0 0 0 / '+Math.min(1,dim)+')'}" />
+      <component v-if="modal && dim>0" :is="parts.overlay" data-glass-skip :class="[inline?'absolute':'fixed','glass-vue-overlay inset-0 z-50']" :style="{background:'rgb(0 0 0 / '+Math.min(1,dim)+')'}" />
+      <div v-if="inline && !modal && open && dim>0" aria-hidden="true" data-glass-skip data-state="open" class="glass-vue-overlay pointer-events-none absolute inset-0 z-50" :style="{background:'rgb(0 0 0 / '+Math.min(1,dim)+')'}" />
       <component :is="parts.content" as-child @keydown="key" @escape-key-down="escape" @interact-outside="outside"
         @open-auto-focus="emit('openAutoFocus',$event)" @close-auto-focus="emit('closeAutoFocus',$event)">
         <GlassCard :style="maxWidth ? {width:`min(${maxWidth}, calc(100% - 2rem))`} : undefined" data-glass-skip :tint="tint ?? popupTint()" :blur="blur" :optics="glass"
-         :class="['glass-vue-dialog group/glass inset-0 z-50 m-auto flex h-fit max-h-[calc(100dvh-2rem)] flex-col rounded-[38px] px-[22px] text-[15px] outline-none',inline?'absolute':'fixed',alert?'w-[min(20rem,calc(100%-2rem))]':'w-[min(28rem,calc(100%-2rem))]']">
+         :class="['glass-vue-dialog group/glass inset-0 z-50 m-auto flex h-fit flex-col rounded-[38px] px-[22px] text-[15px] outline-none',inline?'absolute max-h-[min(100%,calc(100dvh-2rem))]':'fixed max-h-[calc(100dvh-2rem)]',alert?'w-[min(20rem,calc(100%-2rem))]':'w-[min(28rem,calc(100%-2rem))]']">
           <span aria-hidden="true" data-vitril-elevation="dialog" class="pointer-events-none absolute inset-0 -z-[3] rounded-[inherit] shadow-[0_28px_70px_rgb(0_0_0/0.16)]" />
           <!-- Scroll the contents, not the surface: its shadow and optical layer
                must stay fixed. The horizontal gutter leaves room for focus rings. -->
-          <div :aria-label="scrollLabel" :role="scrollLabel ? 'region' : undefined" :tabindex="scrollLabel ? 0 : undefined" class="-mx-3 flex min-h-0 scroll-py-2 flex-col gap-4 overflow-y-auto overscroll-contain rounded-[inherit] px-3 pt-[23px] pb-3.5 [&>*]:shrink-0">
+          <div @focusin="revealFocus" :aria-label="scrollLabel" :role="scrollLabel ? 'region' : undefined" :tabindex="scrollLabel ? 0 : undefined" class="-mx-3 flex min-h-0 scroll-py-2 flex-col gap-4 overflow-y-auto overscroll-contain rounded-[inherit] px-3 pt-[23px] pb-3.5 [&>*]:shrink-0">
             <slot name="icon" />
             <component :is="parts.title" data-vitril-text-role="title" class="wrap-anywhere text-xl font-semibold tracking-tight"><slot name="title">{{title || trigger}}</slot></component>
             <component :is="parts.desc" data-vitril-text-role="body" :class="description || $slots.description ? 'wrap-anywhere text-sm leading-relaxed opacity-70' : 'sr-only'"><slot name="description">{{description || title || trigger}}</slot></component>
