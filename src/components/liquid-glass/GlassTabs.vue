@@ -90,6 +90,7 @@ function reveal(group:HTMLDivElement,stop:HTMLElement){
   if (offset) group.scrollBy({left:offset,behavior:'instant'})
 }
 function key(e:KeyboardEvent) {
+  if (e.defaultPrevented || e.isComposing || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return
   const prev = vertical.value ? 'ArrowUp' : 'ArrowLeft'
   const next = vertical.value ? 'ArrowDown' : 'ArrowRight'
   if (![prev,next,'Home','End'].includes(e.key)) return

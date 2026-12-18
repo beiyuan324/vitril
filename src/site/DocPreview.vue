@@ -20,6 +20,7 @@ function mountExample(){if(!previewFailed.value)exampleReady.value=true}
 function mountTempo(){if(!previewFailed.value)tempoReady.value=true}
 const key=useId()
 function onKey(e:KeyboardEvent){
+ if(e.defaultPrevented||e.isComposing||e.ctrlKey||e.metaKey||e.altKey||e.shiftKey)return
  if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return
  e.preventDefault()
  tab.value=e.key==='Home'?'preview':e.key==='End'?'code':tab.value==='preview'?'code':'preview'

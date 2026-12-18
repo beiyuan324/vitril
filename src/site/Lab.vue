@@ -50,7 +50,7 @@ const title=computed(()=>lab.value.replace(/-lab$/,'').replaceAll('-',' ').repla
  <main class="mx-auto min-h-[70vh] max-w-[1200px] border-x border-border p-6 sm:p-12">
    <h1 class="font-display text-5xl">{{title}}</h1>
    <p class="mt-4 text-muted-foreground">Development-only controls for the Vue port. Upstream numeric knobs update the shared renderer models.</p>
-   <DocExample v-if="match" :slug="match[0]" :example="match[1]" class="mt-8" />
+   <DocExample v-if="match" :slug="match[0]" :example="match[1]" class="mt-8" :class="match[0]==='search' && 'min-h-[340px]!'" />
    <section v-if="knobs.length" class="mt-6 rounded-2xl border border-border p-5">
      <div class="mb-4 flex flex-wrap items-center gap-2"><h2 class="mr-auto font-display text-2xl">Motion model</h2><GlassButton size="sm" @click="reset">Reset</GlassButton><DocCopyButton :locale="tr?'tr':'en'" :text="copyValues" :label="tr?'Değerleri kopyala':'Copy values'" class="rounded-full border border-border px-3 py-1.5 text-ui" /></div>
      <div class="grid gap-x-5 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">

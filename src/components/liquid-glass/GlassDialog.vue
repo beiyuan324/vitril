@@ -38,6 +38,14 @@ function escape(e:KeyboardEvent){
 function outside(e:Event){
  if(!props.closeOnOutside)e.preventDefault()
 }
+// 焦点循环会阻止浏览器自动滚动，只调整当前弹窗的正文。
+function revealFocus(e:FocusEvent){
+ const body=e.currentTarget as HTMLElement, target=e.target
+ if(!(target instanceof HTMLElement)||target===body||body.scrollHeight<=body.clientHeight||!target.matches(':focus-visible'))return
+ const area=body.getBoundingClientRect(), item=target.getBoundingClientRect()
+ if(item.top<area.top)body.scrollTop+=item.top-area.top-8
+ else if(item.bottom>area.bottom)body.scrollTop+=item.bottom-area.bottom+8
+}
 function key(e:KeyboardEvent){
  // Leave Escape's default action to the IME, not the layer's window listener.
  if(e.isComposing){
@@ -75,7 +83,7 @@ function key(e:KeyboardEvent){
           <span aria-hidden="true" data-vitril-elevation="dialog" class="pointer-events-none absolute inset-0 -z-[3] rounded-[inherit] shadow-[0_28px_70px_rgb(0_0_0/0.16)]" />
           <!-- Scroll the contents, not the surface: its shadow and optical layer
                must stay fixed. The horizontal gutter leaves room for focus rings. -->
-          <div :aria-label="scrollLabel" :role="scrollLabel ? 'region' : undefined" :tabindex="scrollLabel ? 0 : undefined" class="-mx-3 flex min-h-0 scroll-py-2 flex-col gap-4 overflow-y-auto overscroll-contain rounded-[inherit] px-3 pt-[23px] pb-3.5 [&>*]:shrink-0">
+          <div @focusin="revealFocus" :aria-label="scrollLabel" :role="scrollLabel ? 'region' : undefined" :tabindex="scrollLabel ? 0 : undefined" class="-mx-3 flex min-h-0 scroll-py-2 flex-col gap-4 overflow-y-auto overscroll-contain rounded-[inherit] px-3 pt-[23px] pb-3.5 [&>*]:shrink-0">
             <slot name="icon" />
             <component :is="parts.title" data-vitril-text-role="title" class="wrap-anywhere text-xl font-semibold tracking-tight"><slot name="title">{{title || trigger}}</slot></component>
             <component :is="parts.desc" data-vitril-text-role="body" :class="description || $slots.description ? 'wrap-anywhere text-sm leading-relaxed opacity-70' : 'sr-only'"><slot name="description">{{description || title || trigger}}</slot></component>
