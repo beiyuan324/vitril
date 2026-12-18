@@ -2,6 +2,7 @@
 import { computed, onScopeDispose, shallowRef, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { GlassButton, GlassCard, GlassTabs, RangeSlider, Switch, sweepFrom, sweepPage, setGlassTempo, type GlassOptics } from '../components/liquid-glass'
+import { usesPerformanceGlass } from '../components/liquid-glass/render-budget'
 import DocExample from './DocExample.vue'
 import DocCopyButton from './DocCopyButton.vue'
 import { COHESION, GLOW, GOOEY, LIGHT, MIRROR, MORPH, MORPH_GLOW, PULL, getGlassEngine, glassTempo } from '../components/liquid-glass/engine'
@@ -41,6 +42,7 @@ const map:Record<string,[string,string]>={ 'search-lab':['search','basic'],'card
 const match=computed(()=>map[lab.value])
 const tint=shallowRef(60), blur=shallowRef(3), light=shallowRef(100), mirror=shallowRef(25), saturation=shallowRef(150), refraction=shallowRef(100)
 const live=shallowRef(false), tinted=shallowRef(false), tempo=shallowRef<string>(initialTempo)
+const performanceMode=usesPerformanceGlass()
 const optics=computed<GlassOptics>(()=>({light:light.value/100,mirror:mirror.value/100,saturation:saturation.value/100,refraction:refraction.value/100}))
 const title=computed(()=>lab.value.replace(/-lab$/,'').replaceAll('-',' ').replace(/^./,c=>c.toUpperCase())+' lab')
 </script>
@@ -60,12 +62,13 @@ const title=computed(()=>lab.value.replace(/-lab$/,'').replaceAll('-',' ').repla
    </section>
    <div class="mt-8 grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
     <div class="space-y-4 rounded-2xl border border-border p-5">
-      <RangeSlider v-model="tint" label="Tint" />
-      <RangeSlider v-model="blur" label="Blur" :max="24" />
-      <RangeSlider v-model="light" label="Light" :max="180" />
-      <RangeSlider v-model="mirror" label="Mirror" />
-      <RangeSlider v-model="refraction" label="Refraction" :max="200" />
-      <RangeSlider v-model="saturation" label="Saturation" :max="240" />
+      <p v-if="performanceMode" class="text-sm text-muted-foreground wrap-anywhere">Performance mode skips optical effects. To adjust them, call <code>setGlassRendering('optical')</code> before mounting with WebGL2 enabled.</p>
+      <RangeSlider v-model="tint" :disabled="performanceMode && tinted" label="Tint" />
+      <RangeSlider v-model="blur" :disabled="performanceMode" label="Blur" :max="24" />
+      <RangeSlider v-model="light" :disabled="performanceMode" label="Light" :max="180" />
+      <RangeSlider v-model="mirror" :disabled="performanceMode" label="Mirror" />
+      <RangeSlider v-model="refraction" :disabled="performanceMode" label="Refraction" :max="200" />
+      <RangeSlider v-model="saturation" :disabled="performanceMode" label="Saturation" :max="240" />
       <Switch v-model="live" label="Animated backdrop" class="mr-3"/>
       <Switch v-model="tinted" label="Tinted material"/>
       <GlassTabs v-model="tempo" aria-label="Motion tempo" :options="[{value:'default',label:'Default'},{value:'quick',label:'Quick'}]" @update:model-value="setGlassTempo($event==='quick'?'quick':'default')"/>

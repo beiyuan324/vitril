@@ -77,7 +77,7 @@ const syncNarrow=()=>{narrow.value=!!narrowQuery?.matches}
 onMounted(()=>{
  // Let the tabs change axis, including their keyboard and drag gestures,
  // when a larger default font leaves too little space for a single row.
- if(['glass-accordion-basic','glass-tabs-basic','glass-tabs-icons'].includes(props.example)){
+ if(props.slug==='input'||['glass-accordion-basic','glass-tabs-basic','glass-tabs-icons'].includes(props.example)){
   narrowQuery=matchMedia(props.slug==='tabs'?'(width < 18rem)':'(width < 28rem)')
   syncNarrow()
   narrowQuery.addEventListener('change',syncNarrow)
@@ -279,7 +279,10 @@ function doTurn(){
    </GlassDialog>
   </div>
   <DialogVariantExample v-else-if="slug==='dialog'" :example="example" />
-  <GlassInput v-else-if="slug==='input'" v-model="input" aria-label="Website" placeholder="your-site"><template #start>https://</template><template #end>.com</template></GlassInput>
+  <div v-else-if="slug==='input'" class="w-72 max-w-full">
+   <p v-if="narrow" class="mb-2 text-sm wrap-anywhere">https://<strong>your-site</strong>.com</p>
+   <GlassInput v-model="input" class="w-full" aria-label="Website" placeholder="your-site"><template v-if="!narrow" #start>https://</template><template v-if="!narrow" #end>.com</template></GlassInput>
+  </div>
   <GlassSearch v-else-if="slug==='search'" label="Search" placeholder="People or places" :layers="[{value:'people',label:'People',items:[{value:'ada',label:'Ada Lovelace'}]},{value:'places',label:'Places',items:[{value:'tokyo',label:'Tokyo'}]}]" :on-action="x=>{label=x.label}"/>
   <div v-else-if="slug==='accordion'&&!variant('tiles')" class="relative isolate flex min-h-[34rem] w-full max-w-xl items-center justify-center gap-4 min-[28rem]:px-4 sm:gap-6">
     <div aria-hidden="true" class="pointer-events-none absolute left-1/2 top-1/2 -z-10 grid -translate-x-1/2 -translate-y-1/2 grid-cols-[repeat(15,40px)]">

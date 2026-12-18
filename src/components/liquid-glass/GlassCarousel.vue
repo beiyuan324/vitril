@@ -216,8 +216,8 @@ function release(e:PointerEvent){
 function blockFollowup(e:MouseEvent){
  if(performance.now()<ignoreUntil){e.preventDefault();e.stopImmediatePropagation()}
 }
-const verticalPad=computed(()=>{
- if(!vertical.value)return undefined
+const edgeSpace=computed(()=>{
+ if(!vertical.value)return `max(0px,calc((100% - ${props.slideSize}) / 2))`
  const pct=props.slideSize.endsWith('%')?parseFloat(props.slideSize)/100:undefined
  return pct!==undefined ? `calc(${props.height} * ${Math.max(0,1-pct)/2})` : `max(0px,calc((${props.height} - ${props.slideSize}) / 2))`
 })
@@ -239,10 +239,13 @@ onScopeDispose(()=>{stopTouch();clearTimeout(scrollTimer);observer?.disconnect()
 <template>
  <section aria-roledescription="carousel" aria-label="Glass carousel" class="w-full" @focusin="stopForKeyboard" @pointerenter="held=true" @pointerleave="held=false">
   <div ref="viewport" tabindex="0" :class="['relative flex snap-mandatory gap-4 overflow-auto rounded-3xl [scrollbar-width:none] focus-visible:ring-2 focus-visible:ring-[#3291ff]',vertical?'snap-y flex-col':'snap-x flex-row',dragging&&'!snap-none cursor-grabbing select-none']"
-    :style="{height,paddingBlock:verticalPad,paddingInline:vertical?undefined:'calc((100% - '+slideSize+') / 2)'}" @scroll.passive="scroll" @scrollend.passive="settlePan" @touchstart.passive="touchStart" @wheel.passive="interrupt" @keydown="key" @pointerdown="startDrag" @pointermove="drag" @pointerup="release" @pointercancel="release" @lostpointercapture="release" @pointerleave="pointer && !dragging ? release($event) : undefined" @click.capture="blockFollowup">
+    :style="{height}" @scroll.passive="scroll" @scrollend.passive="settlePan" @touchstart.passive="touchStart" @wheel.passive="interrupt" @keydown="key" @pointerdown="startDrag" @pointermove="drag" @pointerup="release" @pointercancel="release" @lostpointercapture="release" @pointerleave="pointer && !dragging ? release($event) : undefined" @click.capture="blockFollowup">
     <article v-for="(item,i) in slides" :key="item.id" :aria-label="String(i+1)+' of '+slides.length" aria-roledescription="slide"
       :class="['relative flex shrink-0 snap-center flex-col justify-end overflow-hidden rounded-[28px] p-7 text-white transition-[scale,opacity] duration-300 motion-reduce:transition-none',fade&&model!==i&&'opacity-65',bend&&model!==i&&'scale-95']"
-      :style="{flexBasis:slideSize,minHeight:vertical?'auto':'100%',background:item.color||'linear-gradient(135deg,#402986,#136ba5)'}">
+      :style="{flexBasis:slideSize,minHeight:vertical?'auto':'100%',
+        [vertical?'marginBlockStart':'marginInlineStart']:i===0?edgeSpace:undefined,
+        [vertical?'marginBlockEnd':'marginInlineEnd']:i===slides.length-1?edgeSpace:undefined,
+        background:item.color||'linear-gradient(135deg,#402986,#136ba5)'}">
       <slot :slide="item" :index="i">
         <div class="min-h-0 overflow-y-auto wrap-anywhere focus-visible:outline-2 focus-visible:-outline-offset-2" :tabindex="model===i?0:-1">
           <h3 class="font-display text-3xl">{{item.title}}</h3>
