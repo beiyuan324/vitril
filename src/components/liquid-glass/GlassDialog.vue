@@ -74,8 +74,8 @@ function key(e:KeyboardEvent){
       </GlassButton>
     </component>
     <component :is="parts.portal" :disabled="inline">
-      <component v-if="modal && dim>0" :is="parts.overlay" data-glass-skip :class="[inline?'absolute':'fixed','glass-vue-overlay inset-0 z-40']" :style="{background:'rgb(0 0 0 / '+Math.min(1,dim)+')'}" />
-      <div v-if="inline && !modal && open && dim>0" aria-hidden="true" data-glass-skip data-state="open" class="glass-vue-overlay pointer-events-none absolute inset-0 z-40" :style="{background:'rgb(0 0 0 / '+Math.min(1,dim)+')'}" />
+      <component v-if="modal && dim>0" :is="parts.overlay" data-glass-skip :class="[inline?'absolute':'fixed','glass-vue-overlay inset-0 z-50']" :style="{background:'rgb(0 0 0 / '+Math.min(1,dim)+')'}" />
+      <div v-if="inline && !modal && open && dim>0" aria-hidden="true" data-glass-skip data-state="open" class="glass-vue-overlay pointer-events-none absolute inset-0 z-50" :style="{background:'rgb(0 0 0 / '+Math.min(1,dim)+')'}" />
       <component :is="parts.content" as-child @keydown="key" @escape-key-down="escape" @interact-outside="outside"
         @open-auto-focus="emit('openAutoFocus',$event)" @close-auto-focus="emit('closeAutoFocus',$event)">
         <GlassCard :style="maxWidth ? {width:`min(${maxWidth}, calc(100% - 2rem))`} : undefined" data-glass-skip :tint="tint ?? popupTint()" :blur="blur" :optics="glass"

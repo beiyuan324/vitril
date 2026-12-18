@@ -320,7 +320,7 @@ function doTurn(){
    <GlassButton @click="doTurn">{{turn?'Turn back':'Turn page'}}</GlassButton>
    <p class="max-w-xs text-sm">Performance mode switches pages instantly. For the wave effect, call <code class="wrap-anywhere">setGlassRendering('optical')</code> before mounting with WebGL2 enabled.</p>
   </div>
-  <GlassCarousel v-else-if="slug==='carousel'" :slides="[{id:'1',title:'One'},{id:'2',title:'Two'},{id:'3',title:'Three'}]"/>
+  <GlassCarousel v-else-if="slug==='carousel'" :orientation="variant('vertical')?'vertical':'horizontal'" :slides="[{id:'1',title:'One'},{id:'2',title:'Two'},{id:'3',title:'Three'}]"/>
   <span v-if="label" role="status" class="mt-4 text-ui text-muted-foreground">{{label}}</span>
  </section>
 </template>
