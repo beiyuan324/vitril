@@ -271,7 +271,7 @@ function doTurn(){
     <template #trigger-icon><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M13 6 18 11M4 20l4.5-1 11-11a2.8 2.8 0 0 0-4-4l-11 11L4 20Z"/></svg></template>
     <form class="flex flex-col gap-4" @submit.prevent="renameBoard">
      <input ref="boardName" name="name" aria-label="Board name" :value="board" required pattern=".*\S.*" title="Enter a board name" autocomplete="off" class="-mx-2 h-12 scroll-ms-1 rounded-full bg-current/8 px-5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"/>
-     <div class="flex justify-end gap-2.5">
+     <div class="flex flex-wrap justify-end gap-2.5">
       <button type="button" class="h-12 cursor-pointer rounded-full bg-current/10 px-5 font-semibold" @click="dialogOpen=false">Cancel</button>
       <button type="submit" class="h-12 cursor-pointer rounded-full bg-neutral-900 px-5 font-semibold text-white dark:bg-white dark:text-neutral-900">Save</button>
      </div>

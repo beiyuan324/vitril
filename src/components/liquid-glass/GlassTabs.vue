@@ -159,10 +159,10 @@ function leave(){ if(!gesture?.active)gesture=null }
     <GlassLens v-if="optical" :value="model" :orientation="orientation" />
     <button v-for="(o,index) in options" :key="o.value" :data-value="o.value" :data-glass-option-index="index" role="radio" type="button"
       :aria-checked="o.value === model" :aria-label="o['aria-label']" :aria-describedby="o['aria-label'] && o.count !== undefined ? countId+'-'+index : undefined" :disabled="o.disabled" :tabindex="o.value === current ? 0 : -1"
-      :class="['relative inline-flex cursor-pointer items-center justify-center rounded-full font-semibold outline-none select-none focus-visible:ring-2 focus-visible:ring-[#1669ce] dark:focus-visible:ring-[#3291FF] [&_svg]:shrink-0', compact ? compactSize : sizes[visualSize],
+      :class="['relative inline-flex cursor-pointer disabled:cursor-not-allowed disabled:opacity-40 items-center justify-center rounded-full font-semibold outline-none select-none focus-visible:ring-2 focus-visible:ring-[#1669ce] dark:focus-visible:ring-[#3291FF] [&_svg]:shrink-0', compact ? compactSize : sizes[visualSize],
         scrollable ? ['max-w-full shrink-0 whitespace-normal [overflow-wrap:anywhere] forced-colors:focus-visible:outline-solid forced-colors:focus-visible:outline-2 forced-colors:focus-visible:outline-[color:Highlight]',compact ? 'min-h-[max(1.5rem,calc(var(--vitril-control-min-height,2rem)-.5rem))]' : minHeight[visualSize]] : ['whitespace-nowrap',compact ? 'h-[max(1.5rem,calc(var(--vitril-control-min-height,2rem)-.5rem))]' : height[visualSize]],
         optical && 'motion-safe:transition-colors motion-safe:duration-200 [[data-glass-moving]_&]:transition-none',
-        o.value === model ? 'text-neutral-900 dark:text-white [[data-glass-traveling]_&]:text-neutral-500 dark:[[data-glass-traveling]_&]:text-neutral-400' : 'text-neutral-600 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-white']" @click="clickOption($event,o.value)">
+        o.value === model ? 'text-neutral-900 dark:text-white [[data-glass-traveling]_&]:text-neutral-500 dark:[[data-glass-traveling]_&]:text-neutral-400' : 'text-neutral-600 enabled:hover:text-neutral-900 dark:text-neutral-400 dark:enabled:hover:text-white']" @click="clickOption($event,o.value)">
       <!-- Keep the lightweight box in layout across clicks. GlassLens still sees only the selected marker. -->
       <span v-if="!optical || o.value === model" aria-hidden="true"
         :data-glass-highlight="o.value === model ? '' : undefined"

@@ -14,7 +14,7 @@ const maximum = computed(() => Number.isFinite(props.max) && props.max > 0 ? pro
 const current = computed(() => typeof props.value === 'number' && Number.isFinite(props.value)
   ? Math.max(0,Math.min(props.value,maximum.value))
   : undefined)
-const fraction = computed(() => current.value === undefined ? .32 : current.value / maximum.value)
+const fraction = computed(() => current.value === undefined ? 1 : current.value / maximum.value)
 </script>
 <template>
   <div role="progressbar" :aria-label="label" :aria-valuenow="current"
@@ -29,11 +29,15 @@ const fraction = computed(() => current.value === undefined ? .32 : current.valu
 <style scoped>
 .progress-fill { transform: scaleX(var(--_fraction)); transform-origin: left; }
 .progress-fill:dir(rtl) { transform-origin: right; }
+.progress-track[data-indeterminate] .progress-fill {
+  mask-image: repeating-linear-gradient(115deg, #000 0 5px, transparent 5px 10px);
+}
 @media (prefers-reduced-motion: no-preference) {
   .progress-track[data-animated]:not([data-indeterminate]) .progress-fill {
     transition: transform var(--vitril-motion-normal,200ms) ease-out;
   }
   .progress-track[data-animated][data-indeterminate] .progress-fill {
+    mask-image: none;
     animation: vitril-progress-sweep 1.6s ease-in-out infinite;
   }
   .progress-track[data-animated][data-indeterminate] .progress-fill:dir(rtl) {
