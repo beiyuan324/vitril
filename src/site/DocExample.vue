@@ -164,7 +164,7 @@ function doTurn(){
   </div>
   <GlassButton v-else-if="slug==='button'" :material="variant('tinted')?'tinted':'clear'" :class="[variant('tinted')&&'bg-sky-700 text-white',variant('corner')&&'rounded-xl']"
     :pull="!variant('scrim')" :as-child="variant('link')" :action="async()=>{if(!variant('link')){await wait();saved=!saved}}">
-    <RouterLink v-if="variant('link')" to="/docs">Open docs</RouterLink><template v-else>{{saved?'Saved':'Save'}}</template>
+    <RouterLink v-if="variant('link')" :to="{name:'docs',params:{locale:$route.params.locale,slug:''}}">Open docs</RouterLink><template v-else>{{saved?'Saved':'Save'}}</template>
   </GlassButton>
   <GlassActionButton v-else-if="slug==='action-button'" label="Publish" pending-label="Publishing…" success-label="Published" :on-action="wait" :reset-after="variant('reset')?1800:0"/>
   <div v-else-if="example==='glass-tabs-basic'" class="@container flex w-full flex-col items-center gap-8">
