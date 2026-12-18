@@ -1,5 +1,9 @@
 // These examples combine files beyond a single component's registry closure.
+const groupedMenu={en:'Menu with a button group',tr:'Düğme grubu içeren menü'}
 export const fullLibraryExamples:Record<string,{en:string;tr:string}>={
+ 'button-group':groupedMenu,
+ 'dropdown-menu':groupedMenu,
+ menu:groupedMenu,
  tabs:{en:'Tabs with the animated counter',tr:'Hareketli sayaçlı Tabs'},
  dialog:{en:'Dialog with Checkbox',tr:'Checkbox içeren Dialog'},
  card:{en:'Card with form controls',tr:'Form kontrolleri içeren Card'},
