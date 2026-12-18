@@ -281,7 +281,7 @@ export function vueExampleFor(slug:string, variant?:string){
   }
  }
  if(variant==='glass-menu-sides')e={...examples.menu,setup:examples.menu.setup+"\nconst sides = ['top','right','bottom','left'] as const",markup:'<GlassMenu v-for="side in sides" :key="side" :label="side" :items="items" :side="side" />'}
- if(variant==='glass-button-link')e={imports:'GlassButton',markup:'<GlassButton as-child><a href="/docs">Open docs</a></GlassButton>'}
+ if(variant==='glass-button-link')e={imports:examples.button.imports,markup:'<GlassButton as-child><a href="/docs">Open docs</a></GlassButton>'}
  if(variant==='glass-button-group-vertical')e={...e,markup:e.markup.replace('<GlassButtonGroup ', '<GlassButtonGroup orientation="vertical" ')}
  if(variant==='glass-button-tinted')e={...e,markup:e.markup.replace('<GlassButton ', '<GlassButton material="tinted" class="bg-sky-700 text-white" ')}
  if(slug==='tabs'&&variant?.includes('vertical'))e={...e,markup:e.markup.replace('v-model="view"','v-model="view" orientation="vertical"')}

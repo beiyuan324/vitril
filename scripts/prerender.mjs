@@ -7,10 +7,9 @@ const template=await readFile('dist/index.html','utf8')
 // the main module, without eagerly loading examples or unrelated routes.
 await rename('dist/.vite/manifest.json','.ssr/client-manifest.json')
 const manifest=JSON.parse(await readFile('.ssr/client-manifest.json','utf8'))
-const docsEntry=manifest['src/site/Docs.vue']
-const docsHint=docsEntry?.isDynamicEntry
- ? `<link rel="modulepreload" crossorigin href="/${docsEntry.file}">`
- : ''
+const docsEntry=Object.values(manifest).find(entry=>entry.isDynamicEntry && (entry.src==='src/site/Docs.vue'||entry.name==='Docs'))
+if(!docsEntry)throw new Error('找不到文档路由入口：'+JSON.stringify(Object.entries(manifest).filter(([,entry])=>entry.file.startsWith('assets/Docs-'))))
+const docsHint=`<link rel="modulepreload" crossorigin href="/${docsEntry.file}">`
 const nav=JSON.parse(await readFile('src/docs/data/navigation.json','utf8'))
 const paths=['/','/tr']
 for(const locale of ['','/tr']){
@@ -23,7 +22,7 @@ for(const path of paths){
  if(overlays)html=html.replace('<div id="liquid-glass-overlays"></div>', '<div id="liquid-glass-overlays">'+overlays+'</div>')
  if(teleports)html=html.replace('</body>',teleports+'</body>')
  if(doc){
-  if(docsHint)html=html.replace('</head>',docsHint+'</head>')
+  html=html.replace('</head>',docsHint+'</head>')
   const data=JSON.stringify(doc).replace(/</g,'\\u003c')
   html=html.replace('</body>',`<script type="application/json" id="initial-vue-doc">${data}</script></body>`)
  }
