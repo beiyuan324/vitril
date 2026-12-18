@@ -51,7 +51,7 @@ watch([model,()=>props.slides.length,()=>props.slides[model.value]?.id,()=>props
  const fromControls=row.contains(before)
  if(!fromControls&&!el.contains(before))return
  await nextTick()
- if(!el.isConnected||(before.isConnected&&!before.matches(':disabled')))return
+ if(!el.isConnected||(before.isConnected&&!before.matches(':disabled,[data-slide-body][tabindex="-1"]')))return
  if(doc.activeElement!==doc.body&&doc.activeElement!==before)return
  const stop=fromControls?row.querySelector<HTMLElement>('[role="radio"][tabindex="0"]'):null
  ;(stop??el).focus({preventScroll:true})
@@ -249,7 +249,7 @@ onScopeDispose(()=>{stopTouch();clearTimeout(scrollTimer);observer?.disconnect()
         [vertical?'marginBlockEnd':'marginInlineEnd']:i===slides.length-1?edgeSpace:undefined,
         background:item.color||'linear-gradient(135deg,#402986,#136ba5)'}">
       <slot :slide="item" :index="i">
-        <div class="min-h-0 overflow-y-auto wrap-anywhere focus-visible:outline-2 focus-visible:-outline-offset-2" :tabindex="model===i?0:-1">
+        <div data-slide-body class="min-h-0 overflow-y-auto wrap-anywhere focus-visible:outline-2 focus-visible:-outline-offset-2" :tabindex="model===i?0:-1">
           <h3 class="font-display text-3xl">{{item.title}}</h3>
           <p class="mt-2 max-w-[40ch] text-sm text-white/80">{{item.description}}</p>
         </div>

@@ -118,6 +118,11 @@ const droplets=computed(()=>{
 })
 const waitable=computed(()=>(focused.value||hovered.value)&&!looking.value&&droplets.value.length>0)
 const apart=computed(()=>waitable.value && rested.value)
+watch([droplets,apart],([layers,visible])=>{
+ const root=host.value, active=root?.ownerDocument.activeElement
+ if(!active?.matches('.liquid-search-droplet')||active.parentElement!==root)return
+ if(!visible||!layers.some(layer=>layer.value===active.getAttribute('data-layer')))field.value?.focus({preventScroll:true})
+})
 watch(waitable,(ok,_,clean)=>{
  rested.value=false
  if(ok){const id=setTimeout(()=>rested.value=true,Math.max(0,props.layersAfter));clean(()=>clearTimeout(id))}
@@ -357,7 +362,7 @@ onScopeDispose(()=>stopMotion?.())
      </div>
     </div>
    </div>
-   <button v-for="(l,i) in droplets" :key="l.value" type="button" data-glass-drop :aria-label="l.label" :title="l.label" :tabindex="apart?0:-1" :aria-hidden="!apart||undefined"
+   <button v-for="(l,i) in droplets" :key="l.value" type="button" data-glass-drop :data-layer="l.value" :aria-label="l.label" :title="l.label" :tabindex="apart?0:-1" :aria-hidden="!apart||undefined"
      :class="['liquid-search-droplet absolute top-0 grid size-12 place-items-center rounded-full focus-visible:ring-2 focus-visible:ring-[#3291ff]',!apart&&'pointer-events-none']"
      :data-apart="apart?'':undefined" :style="{right:(droplets.length-1-i)*56+'px',translate:'var(--glass-drop-x, 0px) 0',scale:'var(--glass-drop-size, 1)'}" @click="pick(l.value)">
     <span aria-hidden="true" data-glass-fallback class="absolute inset-0 -z-10 rounded-full border border-black/10 bg-white/70 backdrop-blur-md dark:bg-neutral-900/70" />
