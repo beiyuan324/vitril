@@ -147,10 +147,10 @@ watch(query,q=>emit('queryChange',q))
 function reveal(){
  if(open.value&&active.value>=0)document.getElementById(listId+'-'+active.value)?.scrollIntoView({block:'nearest'})
 }
-watch(()=>focused.value?rows.value:null,(current,previous)=>{
- if(!current||highlighted.value===null)return
- if(current[active.value]?.key!==highlighted.value)highlighted.value=null
- else if(previous?.[active.value]?.key!==highlighted.value)reveal()
+watch([()=>focused.value?rows.value:null,query],([current,typed],[previous,before])=>{
+ if(!current)return
+ if(highlighted.value!==null&&current[active.value]?.key!==highlighted.value)highlighted.value=null
+ if(typed!==before||current[active.value]?.key!==previous?.[active.value]?.key)reveal()
 },{flush:'post'})
 watch([host,body,textRoom,sizer],([h,b,r,s],_,cleanup)=>{
  if(!h)return
@@ -218,7 +218,7 @@ function key(e:KeyboardEvent){
  }
  if(!open.value)return
  if(e.key==='Enter'){e.preventDefault();void choose(active.value);return}
- if(!['ArrowDown','ArrowUp','Home','End'].includes(e.key))return
+ if(active.value<0||!['ArrowDown','ArrowUp','Home','End'].includes(e.key))return
  e.preventDefault()
  const n=rows.value.length
  const step=e.key==='ArrowUp'||e.key==='End'?-1:1
