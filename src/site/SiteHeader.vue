@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, shallowRef, watch } from 'vue'
+import { computed, nextTick, shallowRef, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { DialogClose, DialogContent, DialogOverlay, DialogPortal, DialogRoot, DialogTitle, DialogTrigger,
  NavigationMenuContent, NavigationMenuItem, NavigationMenuLink, NavigationMenuList, NavigationMenuRoot, NavigationMenuTrigger } from '../components/liquid-glass/reka-bridge.js'
@@ -21,7 +21,20 @@ const drawer=shallowRef(false)
 const drawerOpened=shallowRef(false)
 // Keep one drawer DOM after first use. Repeatedly remounting the Reka
 // dismissable layer lets its Vue dependency cache retain old detached nodes.
-watch(drawer, open => { if (open) drawerOpened.value=true })
+const header=shallowRef<HTMLElement>()
+watch(drawer, (open,_,cleanup) => {
+ if(!open)return
+ drawerOpened.value=true
+ const desktop=matchMedia('(min-width: 64rem)')
+ function closeOnDesktop(){
+  if(!desktop.matches)return
+  drawer.value=false
+  nextTick(()=>header.value?.querySelector<HTMLElement>('[data-docs-trigger]')?.focus())
+ }
+ desktop.addEventListener('change',closeOnDesktop)
+ cleanup(()=>desktop.removeEventListener('change',closeOnDesktop))
+ closeOnDesktop()
+})
 // The focus trap wraps with preventScroll. Keep both ends of a short
 // drawer in view without moving the document or changing the tab order.
 function showDrawerFocus(e:FocusEvent){
@@ -36,7 +49,7 @@ const link='inline-flex items-center justify-center gap-1 rounded-full px-3 py-2
 const small='grid size-9 shrink-0 place-items-center rounded-lg leading-none text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-[#3291ff]'
 </script>
 <template>
- <header class="sticky top-0 site-frame z-40 h-16 border-b border-rail bg-background">
+ <header ref="header" class="sticky top-0 site-frame z-40 h-16 border-b border-rail bg-background">
   <div class="relative mx-auto flex h-full site-rails max-w-[1320px] items-center justify-between gap-2 border-x border-rail px-3 sm:px-5">
    <Rivets :at="['bl','br']"/>
    <div class="flex shrink-0 flex-col items-start">
@@ -49,7 +62,7 @@ const small='grid size-9 shrink-0 place-items-center rounded-lg leading-none tex
    <NavigationMenuRoot class="absolute left-1/2 hidden -translate-x-1/2 items-center rounded-full border border-border bg-background/70 px-1 py-0.5 shadow-sm lg:flex" aria-label="Main navigation">
     <NavigationMenuList class="flex items-center gap-1">
      <NavigationMenuItem value="docs">
-      <NavigationMenuTrigger :class="link">{{t.nav.docs}} <span aria-hidden="true" class="opacity-50">⌄</span></NavigationMenuTrigger>
+      <NavigationMenuTrigger data-docs-trigger :class="link">{{t.nav.docs}} <span aria-hidden="true" class="opacity-50">⌄</span></NavigationMenuTrigger>
       <!-- One panel needs no shared viewport or its global scroll/resize observers. -->
       <NavigationMenuContent class="absolute top-full left-1/2 mt-0.5 -translate-x-1/2 overflow-x-hidden overflow-y-auto overscroll-contain scroll-py-2 rounded-2xl border border-border bg-background p-2 shadow-xl"
        :class="home?'max-h-[calc(100dvh-4rem-var(--band))]':'max-h-[calc(100dvh-4rem)]'">

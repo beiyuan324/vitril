@@ -77,7 +77,10 @@ const title=computed(()=>lab.value.replace(/-lab$/,'').replaceAll('-',' ').repla
       <div class="absolute inset-[-20%] bg-[conic-gradient(from_150deg,#81aaf3,#93dacd,#ffd8b6,#e8bcf7,#81aaf3)] opacity-80" :class="live&&'motion-safe:animate-[spin_24s_linear_infinite]'" aria-hidden="true"/>
       <GlassCard :live="live" :optics="optics" :tint="tint/100" :blur="blur" :material="tinted?'tinted':'clear'"
         :class="['w-full max-w-sm p-7',tinted&&'bg-sky-800 text-white']">
-       <h2 class="font-display text-3xl">Refraction</h2><p class="mt-2 text-sm">Tunable glass over multiple contrasting colors.</p><GlassButton class="mt-4">Press and pull</GlassButton>
+       <div :class="!tinted && 'rounded-xl dark:bg-neutral-950/75 dark:p-3'">
+        <h2 class="font-display text-3xl">Refraction</h2><p class="mt-2 text-sm">Tunable glass over multiple contrasting colors.</p>
+       </div>
+       <GlassButton class="mt-4">Press and pull</GlassButton>
       </GlassCard>
     </section>
    </div>
