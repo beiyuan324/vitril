@@ -127,6 +127,7 @@ function renameBoard(){
 const wait=()=>new Promise<void>(r=>setTimeout(r,400))
 const waitForSend=()=>new Promise<void>(r=>setTimeout(r,1400))
 const variant=(part:string)=>props.example.includes(part)
+const menuSides=['top','right','bottom','left'] as const
 const menu=computed<GlassMenuEntry[]>(()=>[
  {id:'edit',label:'Edit',shortcut:'⌘E',action:()=>label.value='Edit'},
  {id:'duplicate',label:'Duplicate',shortcut:'⌘D',action:()=>label.value='Duplicate'},
@@ -245,9 +246,12 @@ function doTurn(){
    <GlassCard class="col-span-full flex items-center gap-3.5 p-3.5 sm:gap-5 sm:p-5"><RangeSlider v-model="widgetValue" label="Brightness" start-icon="sun" :show-value="false"/></GlassCard>
   </div>
   <GlassCard v-else-if="slug==='card'" class="w-64 max-w-full p-5"><h3 class="font-semibold">Glass Card</h3><p class="mt-2 text-sm">Frosted glass with a refracting rim.</p></GlassCard>
-  <GlassButtonGroup v-else-if="slug==='button-group'" :orientation="variant('vertical')?'vertical':'horizontal'" aria-label="Actions"><GlassButtonGroupItem @click="label='Bold'">Bold</GlassButtonGroupItem><GlassButtonGroupSeparator/><GlassButtonGroupItem @click="label='Italic'">Italic</GlassButtonGroupItem></GlassButtonGroup>
+  <GlassButtonGroup v-else-if="slug==='button-group'&&!variant('split')" :orientation="variant('vertical')?'vertical':'horizontal'" aria-label="Actions"><GlassButtonGroupItem @click="label='Bold'">Bold</GlassButtonGroupItem><GlassButtonGroupSeparator/><GlassButtonGroupItem @click="label='Italic'">Italic</GlassButtonGroupItem></GlassButtonGroup>
   <GlassSelect v-else-if="slug==='select'" v-model="role" label="Role" placeholder="Pick a role" :options="[{value:'admin',label:'Admin'},{value:'editor',label:'Editor'},{value:'viewer',label:'Viewer'}]"/>
-  <GlassMenu v-else-if="slug==='dropdown-menu'&&variant('group')" label="More" opening="morph" :items="menu" over="center">
+  <div v-else-if="example==='glass-menu-sides'" class="flex flex-wrap justify-center gap-3">
+   <GlassMenu v-for="side in menuSides" :key="side" :label="side" :items="menu" :side="side" />
+  </div>
+  <GlassMenu v-else-if="example==='glass-button-group-split'||(slug==='menu'&&example==='glass-button-group-basic')||(slug==='dropdown-menu'&&variant('group'))" label="More" :opening="slug==='menu'?'grow':'morph'" :items="menu">
    <template #anchor="{trigger}">
     <GlassButtonGroup aria-label="Message actions">
      <GlassButtonGroupItem @click="label='Archive'">Archive</GlassButtonGroupItem>

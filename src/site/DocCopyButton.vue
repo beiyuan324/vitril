@@ -9,10 +9,10 @@ import { computed, onScopeDispose, shallowRef, watch } from 'vue'
 import { UI } from './ui'
 
 defineOptions({ inheritAttrs: false })
-const props=defineProps<{locale:'en'|'tr';text?:string;page?:string}>()
+const props=defineProps<{locale:'en'|'tr';text?:string|(()=>string);page?:string;label?:string}>()
 const labels=computed(()=>{
  const ui=UI[props.locale]
- return {idle:props.page?ui.docs.copyPage:ui.code.copy,copied:ui.code.copied,failed:ui.code.failed}
+ return {idle:props.label??(props.page?ui.docs.copyPage:ui.code.copy),copied:ui.code.copied,failed:ui.code.failed}
 })
 const state=shallowRef<'idle'|'copied'|'failed'>('idle')
 let resetTimer:ReturnType<typeof setTimeout>|undefined
@@ -37,7 +37,7 @@ async function copy(){
  pendingCopy=current
  let result:'copied'|'failed'
  try {
-  let text=props.text
+  let text=typeof props.text==='function'?props.text():props.text
   if(props.page){
    const response=await fetch(props.page,{signal:current.signal})
    if(!response.ok||response.headers.get('content-type')?.includes('text/html'))throw new Error('Markdown unavailable')

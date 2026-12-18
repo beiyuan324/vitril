@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import CATALOG from '../docs/data/catalog.json'
 const FRAMEWORKS = ['React','Vue','Svelte','Solid','Angular'].map(name=>({id:name.toLowerCase(),name}))
 import { UI } from './ui'
+import DocCopyButton from './DocCopyButton.vue'
 import { ENTERED_KEY } from './i18n'
 import { LANDING_TURN } from './landing-turn'
 import { SWEEP, pullPage, sweepFrom, sweepPage } from '../components/liquid-glass/glass-sweep'
@@ -43,11 +44,7 @@ const usage = `import { GlassButton, GlassTabs } from '@/components/liquid-glass
 <GlassButton material="tinted" class="bg-sky-700 text-white">
   Save
 </GlassButton>`
-const copied = shallowRef(false)
 const install = 'npm ci && npm run dev'
-async function copyInstall() {
-  try { await navigator.clipboard.writeText(install); copied.value=true; window.setTimeout(()=>copied.value=false,1400) } catch {}
-}
 </script>
 <template>
   <main class="site-frame -mt-16">
@@ -99,7 +96,7 @@ async function copyInstall() {
         </div>
         <div class="mx-auto mt-14 grid max-w-[1040px] gap-5 md:grid-cols-[5fr_6fr] md:items-start">
           <div class="flex min-w-0 flex-col gap-5">
-            <div class="flex justify-between gap-3 rounded-xl border border-rail bg-background px-4 py-3"><code class="overflow-auto font-mono text-xs">{{install}}</code><button type="button" class="cursor-pointer text-ui" @click="copyInstall">{{copied?'Copied':'Copy'}}</button></div>
+            <div class="flex flex-wrap justify-between gap-3 rounded-xl border border-rail bg-background px-4 py-3"><code class="overflow-auto font-mono text-xs">{{install}}</code><DocCopyButton :locale="locale" :text="install" class="text-ui" /></div>
             <p class="px-1 text-body-sm leading-relaxed text-muted-foreground">{{t.install.ai}} <RouterLink :to="{...docs,params:{...docs.params,slug:'ai'}}" class="text-foreground underline underline-offset-4">{{t.install.aiLink}}</RouterLink></p>
           </div>
           <div class="min-w-0 rounded-xl border border-rail bg-background"><div class="border-b border-rail px-4 py-2 text-ui text-muted-foreground">Toolbar.vue</div><pre class="overflow-x-auto p-4 text-xs leading-relaxed"><code>{{usage}}</code></pre></div>

@@ -264,6 +264,23 @@ function choose(message: string, close: () => void) {
 const guideExample:Example={...examples.button,imports:'GlassButton'}
 export function vueExampleFor(slug:string, variant?:string){
  let e=(variant && originalHeroes[variant])||examples[slug]||guideExample
+ if(variant==='glass-button-group-split'||variant==='glass-dropdown-menu-group'||(slug==='menu'&&variant==='glass-button-group-basic')){
+  e={
+   imports:'GlassMenu, GlassButtonGroup, GlassButtonGroupItem, GlassButtonGroupSeparator',
+   setup:"const action = ref('')\nconst items = [{ id: 'edit', label: 'Edit', action: () => { action.value = 'Edit' } }]",
+   markup:`<GlassMenu label="More" opening="${slug==='menu'?'grow':'morph'}" :items="items">
+  <template #anchor="{ trigger }">
+    <GlassButtonGroup aria-label="Message actions">
+      <GlassButtonGroupItem @click="action = 'Archive'">Archive</GlassButtonGroupItem>
+      <GlassButtonGroupSeparator />
+      <component :is="trigger" as-child><GlassButtonGroupItem aria-label="More">⋯</GlassButtonGroupItem></component>
+    </GlassButtonGroup>
+  </template>
+</GlassMenu>
+<span role="status">{{ action }}</span>`,
+  }
+ }
+ if(variant==='glass-menu-sides')e={...examples.menu,setup:examples.menu.setup+"\nconst sides = ['top','right','bottom','left'] as const",markup:'<GlassMenu v-for="side in sides" :key="side" :label="side" :items="items" :side="side" />'}
  if(variant==='glass-button-tinted')e={...e,markup:e.markup.replace('<GlassButton ', '<GlassButton material="tinted" class="bg-sky-700 text-white" ')}
  if(slug==='tabs'&&variant?.includes('vertical'))e={...e,markup:e.markup.replace('v-model="view"','v-model="view" orientation="vertical"')}
  if(slug==='accordion'&&variant?.includes('tiles'))e={...e,markup:e.markup.replace('variant="pills"','variant="tiles"')}

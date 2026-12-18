@@ -9,7 +9,10 @@ const viewport=shallowRef<HTMLDivElement>(), playing=shallowRef(props.autoplay==
 const seen=shallowRef(false), pageVisible=shallowRef(true), dragging=shallowRef(false)
 const reduced=shallowRef(false)
 let motion:MediaQueryList|undefined
-function onMotion(){reduced.value=!!motion?.matches}
+function onMotion(){
+ reduced.value=!!motion?.matches
+ if(reduced.value)playing.value=false
+}
 let observer:IntersectionObserver|undefined, ignoreUntil=0
 let pointer:{id:number;from:number;scroll:number;last:number;at:number;speed:number;didMove:boolean}|undefined
 function visibility(){pageVisible.value=!document.hidden}
@@ -224,8 +227,10 @@ function key(e:KeyboardEvent){
  if(![prev,next,'Home','End'].includes(e.key))return
  e.preventDefault();go(e.key==='Home'?0:e.key==='End'?props.slides.length-1:model.value+(e.key===next?1:-1))
 }
-watch([playing,held,seen,pageVisible,()=>props.interval,reduced,()=>props.slides.length],([play,pause,visible,shown,ms,still,count],_,cleanup)=>{
- if(!play||pause||!visible||!shown||still||count<2)return
+const atEnd=computed(()=>!props.loop&&model.value===props.slides.length-1)
+watch([playing,held,seen,pageVisible,()=>props.interval,()=>props.slides.length,atEnd],([play,pause,visible,shown,ms,count,end],_,cleanup)=>{
+ if(end){playing.value=false;return}
+ if(!play||pause||!visible||!shown||count<2)return
  const id=setInterval(()=>go(model.value+1),Math.max(1000,ms))
  cleanup(()=>clearInterval(id))
 },{immediate:true})
@@ -245,7 +250,7 @@ onScopeDispose(()=>{stopTouch();clearTimeout(scrollTimer);observer?.disconnect()
     <GlassButton size="sm" aria-label="Previous slide" :disabled="slides.length<2||!loop&&model===0" @click="go(model-1)">←</GlassButton>
     <GlassTabs v-model="selection" :options="keys" size="sm" aria-label="Slides" />
     <GlassButton size="sm" aria-label="Next slide" :disabled="slides.length<2||!loop&&model===slides.length-1" @click="go(model+1)">→</GlassButton>
-    <GlassButton size="sm" :aria-label="playing?'Pause slide rotation':'Start slide rotation'" :disabled="slides.length<2" @click="playing=!playing">{{playing?'Ⅱ':'▶'}}</GlassButton>
+    <GlassButton size="sm" :aria-label="playing?'Pause slide rotation':'Start slide rotation'" :disabled="slides.length<2" @click="atEnd && go(0); playing=!playing">{{playing?'Ⅱ':'▶'}}</GlassButton>
   </div>
  </section>
 </template>

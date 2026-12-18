@@ -3,6 +3,7 @@ import { computed, onScopeDispose, shallowRef, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { GlassButton, GlassCard, GlassTabs, RangeSlider, Switch, sweepFrom, sweepPage, setGlassTempo, type GlassOptics } from '../components/liquid-glass'
 import DocExample from './DocExample.vue'
+import DocCopyButton from './DocCopyButton.vue'
 import { COHESION, GLOW, GOOEY, LIGHT, MIRROR, MORPH, MORPH_GLOW, PULL, getGlassEngine } from '../components/liquid-glass/engine'
 import { GATHER } from '../components/liquid-glass/glass-gather'
 import { SWEEP } from '../components/liquid-glass/glass-sweep'
@@ -25,8 +26,8 @@ function set(knob:Knob,value:number){
  getGlassEngine()?.wake()
 }
 const numberOf=(knob:Knob)=>levels.value[keyOf(knob)]??Number(snapshot[knob.target]?.[knob.key]??knob.min)
-async function copy(){
- try{await navigator.clipboard.writeText(JSON.stringify(Object.fromEntries([...new Set(knobs.value.map(n=>n.target))].map(k=>[k,sets[k]])),null,2))}catch{}
+function copyValues(){
+ return JSON.stringify(Object.fromEntries([...new Set(knobs.value.map(n=>n.target))].map(k=>[k,sets[k]])),null,2)
 }
 
 const route=useRoute()
@@ -48,7 +49,7 @@ const title=computed(()=>lab.value.replace(/-lab$/,'').replaceAll('-',' ').repla
    <p class="mt-4 text-muted-foreground">Development-only controls for the Vue port. Upstream numeric knobs update the shared renderer models.</p>
    <DocExample v-if="match" :slug="match[0]" :example="match[1]" class="mt-8" />
    <section v-if="knobs.length" class="mt-6 rounded-2xl border border-border p-5">
-     <div class="mb-4 flex flex-wrap items-center gap-2"><h2 class="mr-auto font-display text-2xl">Motion model</h2><GlassButton size="sm" @click="reset">Reset</GlassButton><GlassButton size="sm" @click="copy">Copy values</GlassButton></div>
+     <div class="mb-4 flex flex-wrap items-center gap-2"><h2 class="mr-auto font-display text-2xl">Motion model</h2><GlassButton size="sm" @click="reset">Reset</GlassButton><DocCopyButton :locale="tr?'tr':'en'" :text="copyValues" :label="tr?'Değerleri kopyala':'Copy values'" class="rounded-full border border-border px-3 py-1.5 text-ui" /></div>
      <div class="grid gap-x-5 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">
        <label v-for="knob in knobs" :key="keyOf(knob)" class="flex flex-col gap-1" :title="tr?knob.hintTr:knob.hintEn">
          <span class="flex justify-between gap-2 text-ui"><span>{{tr?knob.tr:knob.en}}</span><output class="font-mono text-muted-foreground">{{numberOf(knob)}}</output></span>

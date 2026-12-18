@@ -40,7 +40,13 @@ function focusCancel(event: Event) {
   const el = cancelControl.value?.$el
   if (el instanceof HTMLElement) {
     event.preventDefault()
-    el.focus({ preventScroll: true })
+    const pane = el.closest('[role="alertdialog"]')
+    const title = pane?.querySelector<HTMLElement>('[data-vitril-text-role="title"]')
+    const scroll = title?.parentElement
+    if (title && scroll && scroll.scrollHeight > scroll.clientHeight) {
+      title.tabIndex = -1
+      title.focus()
+    } else el.focus()
   }
 }
 

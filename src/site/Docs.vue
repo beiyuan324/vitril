@@ -57,8 +57,8 @@ const navGroups=computed(()=>['start','components'].map(group=>({group,items:nav
 <template>
  <main class="site-frame relative mx-auto flex min-h-[calc(100dvh-4rem)] site-rails max-w-[1320px] gap-10 border-x border-rail px-4 sm:px-6 lg:pl-0 xl:gap-14">
   <aside class="sticky top-16 hidden h-[calc(100dvh-4rem)] w-[248px] shrink-0 flex-col px-4 py-8 lg:flex">
-   <nav aria-label="Documentation" class="flex min-h-0 flex-1 flex-col gap-7 overflow-y-auto overscroll-contain text-ui [scrollbar-width:thin]">
-    <div class="flex flex-col gap-0.5"><h2 class="pb-2 pl-3 text-caption font-medium text-muted-foreground">Framework</h2>
+   <nav :aria-label="UI[locale].nav.docs" class="flex min-h-0 flex-1 flex-col gap-7 overflow-y-auto overscroll-contain text-ui [scrollbar-width:thin]">
+    <div class="flex flex-col gap-0.5"><h2 class="pb-2 pl-3 text-caption font-medium text-muted-foreground">{{locale==='tr'?'Çerçeve':'Framework'}}</h2>
       <div v-for="fw in ['React','Vue','Svelte','Solid','Angular']" :key="fw" :class="['flex h-8 items-center gap-2 px-3',fw==='Vue'?'font-medium text-foreground':'text-muted-foreground']"><span aria-hidden="true">{{fw==='React'?'⚛':fw==='Vue'?'▼':'◇'}}</span>{{fw}}<span v-if="fw!=='Vue'&&fw!=='React'" class="ml-auto text-micro">{{UI[locale].docs.soon}}</span></div>
     </div>
     <div v-for="{group,items} in navGroups" :key="group" class="flex flex-col gap-0.5">
@@ -68,7 +68,7 @@ const navGroups=computed(()=>['start','components'].map(group=>({group,items:nav
     </div>
     <div class="flex flex-col gap-2"><h2 class="pl-3 text-caption font-medium text-muted-foreground">{{UI[locale].docs.resources}}</h2><a :href="(locale==='tr'?'/tr':'')+'/llms.txt'" class="px-3 font-mono">llms.txt</a></div>
    </nav>
-   <RouterLink :to="(locale==='tr'?'/tr':'')+'/changelog'" class="mt-4 flex items-center justify-between rounded-xl border border-border bg-background p-3 text-ui">What's new <span aria-hidden="true">›</span></RouterLink>
+   <RouterLink :to="(locale==='tr'?'/tr':'')+'/changelog'" class="mt-4 flex items-center justify-between rounded-xl border border-border bg-background p-3 text-ui">{{UI[locale].nav.whatsNew}} <span aria-hidden="true">›</span></RouterLink>
   </aside>
   <article :aria-busy="loading||undefined" class="mx-auto flex w-full max-w-[760px] min-w-0 flex-1 flex-col gap-5 py-10 md:py-14">
    <template v-if="page">

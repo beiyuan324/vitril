@@ -36,7 +36,7 @@ export const GlassSwap = defineComponent({
           h('span', { class: 'sr-only' }, text),
         ])
       }
-      return h('span', { key: turn, 'data-glass-in': '', style: { display: 'inline-flex' } }, content)
+      return h('span', { key: turn, 'data-glass-in': '', style: { display: 'inline-flex', alignItems: 'inherit', gap: 'inherit', minWidth: 0 } }, content)
     }
   },
 })

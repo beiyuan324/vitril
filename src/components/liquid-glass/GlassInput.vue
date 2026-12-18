@@ -122,6 +122,7 @@ if(passwordOwner) watch(model,()=>{
 },{flush:'post'})
 onMounted(()=>{
   bindForm()
+  if(props.invalid && props.error)showInvalid()
   if(!passwordField() || !input.value)return
   // A browser may have autofilled it, or the user may have typed before
   // hydration. Prefer that live value to the app's initial model.
@@ -148,7 +149,7 @@ function showInvalid(){
     if(props.hideAfter) timer=setTimeout(()=>{errorShown.value=false},props.hideAfter)
   }
 }
-watch(()=>props.invalid, (next,_,cleanup)=>{if(next) showInvalid();else errorShown.value=false;cleanup(()=>{clearTimeout(timer);running?.cancel()})},{flush:'post'})
+watch([()=>props.invalid,()=>props.error], ([invalid],_,cleanup)=>{if(invalid) showInvalid();else errorShown.value=false;cleanup(()=>{clearTimeout(timer);running?.cancel()})},{flush:'post'})
 const fallback='border border-black/10 bg-white/70 text-neutral-900 shadow-sm backdrop-blur-md dark:border-white/15 dark:bg-neutral-900/70 dark:text-white data-[glass-tone=dark]:text-white data-[glass-tone=light]:text-neutral-900'
 const ease='ease-[cubic-bezier(.2,.8,.2,1)] motion-reduce:transition-none'
 function forwarded(){const {class:_,style:__, ...rest}=attrs;return rest}
@@ -185,7 +186,7 @@ function passwordAttrs() {
       </button>
     </template>
     <span v-if="error" :id="errorId" class="sr-only" role="status">{{describeError ? error : ''}}</span>
-    <Transition name="glass-input-error"><span v-if="errorShown && error" aria-hidden="true" class="pointer-events-none absolute left-1/2 top-[calc(100%+8px)] -translate-x-1/2 whitespace-nowrap rounded-full bg-neutral-950 px-3 py-1.5 text-xs font-medium text-white">{{error}}</span></Transition>
+    <Transition name="glass-input-error"><span v-if="errorShown && error" aria-hidden="true" class="pointer-events-none absolute left-1/2 top-[calc(100%+8px)] w-max max-w-full -translate-x-1/2 whitespace-normal wrap-anywhere rounded-2xl bg-neutral-950 px-3 py-1.5 text-xs font-medium text-white">{{error}}</span></Transition>
   </div>
 </template>
 <style>
