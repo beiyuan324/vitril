@@ -283,7 +283,7 @@ function doTurn(){
    <p v-if="narrow" class="mb-2 text-sm wrap-anywhere">https://<strong>your-site</strong>.com</p>
    <GlassInput v-model="input" class="w-full" aria-label="Website" placeholder="your-site"><template v-if="!narrow" #start>https://</template><template v-if="!narrow" #end>.com</template></GlassInput>
   </div>
-  <GlassSearch v-else-if="slug==='search'" label="Search" placeholder="People or places" :layers="[{value:'people',label:'People',items:[{value:'ada',label:'Ada Lovelace'}]},{value:'places',label:'Places',items:[{value:'tokyo',label:'Tokyo'}]}]" :on-action="x=>{label=x.label}">
+  <GlassSearch v-else-if="slug==='search'" class="h-auto! [&>[data-glass-host]]:relative!" label="Search" placeholder="People or places" :layers="[{value:'people',label:'People',items:[{value:'ada',label:'Ada Lovelace'}]},{value:'places',label:'Places',items:[{value:'tokyo',label:'Tokyo'}]}]" :on-action="x=>{label=x.label}">
    <template #icon="{layer}">
     <svg aria-hidden="true" class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
      <g v-if="layer.value==='people'"><circle cx="12" cy="7" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></g>

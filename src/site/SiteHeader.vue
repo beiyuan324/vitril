@@ -64,7 +64,7 @@ const small='grid size-9 shrink-0 place-items-center rounded-lg leading-none tex
      <NavigationMenuItem value="docs">
       <NavigationMenuTrigger data-docs-trigger :class="link">{{t.nav.docs}} <span aria-hidden="true" class="opacity-50">⌄</span></NavigationMenuTrigger>
       <!-- One panel needs no shared viewport or its global scroll/resize observers. -->
-      <NavigationMenuContent class="absolute top-full left-1/2 mt-0.5 -translate-x-1/2 overflow-x-hidden overflow-y-auto overscroll-contain scroll-py-2 rounded-2xl border border-border bg-background p-2 shadow-xl"
+      <NavigationMenuContent class="[@media(max-height:10rem)]:max-h-none! absolute top-full left-1/2 mt-0.5 -translate-x-1/2 overflow-x-hidden overflow-y-auto overscroll-contain scroll-py-2 rounded-2xl border border-border bg-background p-2 shadow-xl"
        :class="home?'max-h-[calc(100dvh-4rem-var(--band))]':'max-h-[calc(100dvh-4rem)]'">
        <div class="w-[min(520px,calc(100vw-2rem))]">
         <ul class="flex flex-col gap-0.5">
