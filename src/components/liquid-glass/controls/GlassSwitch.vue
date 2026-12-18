@@ -209,7 +209,7 @@ function toggle(event: MouseEvent) {
 }
 </script>
 <template>
-  <component :is="wrapperTag" :data-theme="theme" :class="['inline-flex items-center gap-3',labelSide==='left' && 'flex-row-reverse']">
+  <component :is="wrapperTag" :data-theme="theme" :class="['inline-flex min-w-0 max-w-full items-center gap-3',labelSide==='left' && 'flex-row-reverse']">
     <button ref="button" :id="id" type="button" role="switch" :aria-readonly="readOnly || undefined" :aria-checked="model" :aria-label="text.label" :aria-labelledby="text.labelledBy" :aria-describedby="text.describedBy" :disabled="disabled"
       class="relative shrink-0 cursor-pointer touch-none rounded-full disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3291FF]"
       :style="{ width: w+'px', height:h+'px' }" @click="toggle" @keydown.space="space" @keyup.space="space" @pointerdown="onPointerDown" @pointermove="onPointerMove" @pointerup="onPointerUp" @pointercancel="onPointerUp" @lostpointercapture="onPointerUp">
@@ -219,7 +219,7 @@ function toggle(event: MouseEvent) {
        :style="{left: -MARGIN.x*unit+'px',top: -MARGIN.top*unit+'px',width:(TRACK.w+2*MARGIN.x)*unit+'px',height:(TRACK.h+MARGIN.top+MARGIN.bottom)*unit+'px'}" />
     </button>
     <input v-if="name && model" type="hidden" :name="name" value="on" :disabled="disabled" />
-    <label v-if="label" :for="id" class="relative flex cursor-pointer flex-col select-none" @pointerdown="labelDown">
+    <label v-if="label" :for="id" class="relative flex min-w-0 cursor-pointer flex-col wrap-anywhere select-none" @pointerdown="labelDown">
       <span class="text-[13px] font-medium text-neutral-900 dark:text-white">{{label}}</span>
       <span v-if="description" :id="id+'-description'" class="text-[12px] text-neutral-500">{{description}}</span>
     </label>

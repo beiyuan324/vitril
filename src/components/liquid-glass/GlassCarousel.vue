@@ -223,7 +223,9 @@ const edgeSpace=computed(()=>{
 })
 function key(e:KeyboardEvent){
  if(e.target!==e.currentTarget||e.defaultPrevented||e.isComposing||e.metaKey||e.ctrlKey||e.altKey)return
- const prev=vertical.value?'ArrowUp':'ArrowLeft', next=vertical.value?'ArrowDown':'ArrowRight'
+ const rtl=!vertical.value && getComputedStyle(e.currentTarget as HTMLElement).direction==='rtl'
+ const prev=vertical.value?'ArrowUp':rtl?'ArrowRight':'ArrowLeft'
+ const next=vertical.value?'ArrowDown':rtl?'ArrowLeft':'ArrowRight'
  if(![prev,next,'Home','End'].includes(e.key))return
  e.preventDefault();go(e.key==='Home'?0:e.key==='End'?props.slides.length-1:model.value+(e.key===next?1:-1))
 }
@@ -255,9 +257,9 @@ onScopeDispose(()=>{stopTouch();clearTimeout(scrollTimer);observer?.disconnect()
     </article>
   </div>
   <div ref="controls" class="mt-4 flex flex-wrap items-center justify-center gap-2">
-    <GlassButton size="sm" aria-label="Previous slide" :disabled="slides.length<2||!loop&&model===0" @click="go(model-1)">←</GlassButton>
+    <GlassButton size="sm" aria-label="Previous slide" :disabled="slides.length<2||!loop&&model===0" @click="go(model-1)"><span :class="!vertical && 'rtl:rotate-180'">{{vertical?'↑':'←'}}</span></GlassButton>
     <GlassTabs v-model="selection" :options="keys" size="sm" aria-label="Slides" />
-    <GlassButton size="sm" aria-label="Next slide" :disabled="slides.length<2||!loop&&model===slides.length-1" @click="go(model+1)">→</GlassButton>
+    <GlassButton size="sm" aria-label="Next slide" :disabled="slides.length<2||!loop&&model===slides.length-1" @click="go(model+1)"><span :class="!vertical && 'rtl:rotate-180'">{{vertical?'↓':'→'}}</span></GlassButton>
     <GlassButton size="sm" :aria-label="playing?'Pause slide rotation':'Start slide rotation'" :disabled="slides.length<2" @click="atEnd && go(0); playing=!playing">{{playing?'Ⅱ':'▶'}}</GlassButton>
   </div>
  </section>

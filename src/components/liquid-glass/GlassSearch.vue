@@ -311,7 +311,7 @@ onScopeDispose(()=>stopMotion?.())
      <button v-if="selected" type="button" :title="selected.label" :aria-pressed="true" class="inline-flex h-7 max-w-[40%] shrink-0 items-center gap-1.5 rounded-full bg-current/10 px-2.5 text-[13px]" @click="pick(null)"><slot name="icon" :layer="selected" /><span class="truncate">{{selected.label}}</span></button>
      <div ref="textRoom" class="relative h-full min-w-0 flex-1">
       <input ref="field" v-model="query" role="combobox" :aria-label="label" :aria-expanded="open" :aria-controls="listId"
-       :aria-activedescendant="open&&active>=0?listId+'-'+active:undefined" aria-autocomplete="both" :placeholder="placeholder"
+       :aria-activedescendant="open&&active>=0?listId+'-'+active:undefined" aria-autocomplete="both" :placeholder="placeholder" :title="flow && !query ? placeholder : undefined"
        :aria-busy="Boolean(pending)||loading" autocomplete="off" autocorrect="off" :spellcheck="false" enterkeyhint="search"
        class="relative h-full w-full bg-transparent font-medium outline-none placeholder:text-transparent forced-colors:placeholder:[color:CanvasText]" @keydown="key"/>
       <span v-if="placeholder" aria-hidden="true" :class="['pointer-events-none absolute inset-0 flex items-center overflow-hidden whitespace-pre text-current/65 dark:text-current/50 forced-colors:invisible',flow&&!query&&'liquid-search-flow-mask']">
@@ -371,6 +371,10 @@ onScopeDispose(()=>stopMotion?.())
 .liquid-search[data-glass-arrive]{animation:liquid-search-in 149ms cubic-bezier(.2,.9,.3,1.12)}
 @keyframes liquid-search-in{from{opacity:0;scale:1.1;filter:blur(4px)}}
 .liquid-search-flow-mask{mask-image:linear-gradient(to right,transparent,#000 14px,#000 calc(100% - 14px),transparent)}
+:root:not([data-glass-profile=optical]) .liquid-search-flow-mask { mask-image:none }
+:root:not([data-glass-profile=optical]) .liquid-search-flow-mask [data-glass-marquee] { width:100%; min-width:0 }
+:root:not([data-glass-profile=optical]) .liquid-search-flow-mask [data-glass-marquee] > :first-child { overflow:hidden; text-overflow:ellipsis; padding:0 }
+:root:not([data-glass-profile=optical]) .liquid-search-flow-mask [data-glass-marquee] > :last-child { display:none }
 [data-glass-host]:not([data-glass-ready])>.liquid-search-droplet:not([data-apart]){opacity:0}
 @media(prefers-reduced-motion:reduce){.liquid-search[data-glass-arrive]{animation:none}}
 </style>

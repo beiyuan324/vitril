@@ -191,7 +191,7 @@ function drawMark(ctx:CanvasRenderingContext2D, progress:number, cx:number, cy:n
     }
 </script>
 <template>
-  <div :data-theme="theme" class="inline-flex items-start gap-3">
+  <div :data-theme="theme" class="inline-flex min-w-0 max-w-full items-start gap-3">
     <!-- A plain Tailwind install has no bg-muted token. The theme still wins over :where().
          Mark the unchecked edge even when that themed fill matches the card. -->
     <button ref="button" :id="id" type="button" role="checkbox" :aria-checked="indeterminate ? 'mixed' : checked" :aria-label="text.label" :aria-labelledby="text.labelledBy" :aria-describedby="text.describedBy"
@@ -206,7 +206,7 @@ function drawMark(ctx:CanvasRenderingContext2D, progress:number, cx:number, cy:n
       <canvas v-if="optical" v-show="!indeterminate" ref="canvasRef" aria-hidden="true" class="pointer-events-none absolute" :style="{left:-MARGIN.x*unit+'px',top:-MARGIN.top*unit+'px',width:(BOX+MARGIN.x*2)*unit+'px',height:(BOX+MARGIN.top+MARGIN.bottom)*unit+'px'}" />
     </button>
     <input v-if="name && checked" type="hidden" :name="name" :value="item" :disabled="disabled" />
-    <label v-if="label" :for="id" class="relative flex cursor-pointer flex-col justify-center select-none" :style="{minHeight:boxSize+'px'}">
+    <label v-if="label" :for="id" class="relative flex min-w-0 cursor-pointer flex-col wrap-anywhere justify-center select-none" :style="{minHeight:boxSize+'px'}">
       <span class="text-[13px] leading-5 font-medium text-neutral-900 dark:text-white">{{label}}</span>
       <span v-if="description" :id="id+'-description'" class="text-[12px] text-neutral-500">{{description}}</span>
     </label>
