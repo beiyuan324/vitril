@@ -99,7 +99,7 @@ const active=computed(()=>{
  return i>=0?i:current.findIndex(r=>!r.item.disabled)
 })
 const chips=computed(()=>selected.value ? [] : props.layers.filter(l=>results.value.answered.has(l)))
-const open=computed(()=>focused.value && looking.value && (rows.value.length>0 || !loading.value))
+const open=computed(()=>focused.value && looking.value)
 const showResults=shallowRef(false)
 const last = shallowRef<{rows:Row[];chips:SearchLayer[];root:boolean;empty:boolean;failed:boolean}>({rows:[],chips:[],root:true,empty:false,failed:false})
 // Keep pending/settled remote responses for refocus. Don't rank an invisible
@@ -336,6 +336,7 @@ onScopeDispose(()=>stopMotion?.())
         class="inline-flex h-7 shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-current/10 px-2.5 text-[13px] hover:bg-current/15 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#2078df] dark:focus-visible:outline-[#3291FF]"
         @click="pick(layer.value)"><slot name="icon" :layer="layer" />{{layer.label}}</button>
      </div>
+     <div v-if="open && loading" role="status" class="px-3 py-2 text-center text-sm wrap-anywhere"><slot name="loading">Searching…</slot></div>
      <div v-if="actionFailed" role="alert" class="px-3 py-2 text-center text-sm wrap-anywhere"><slot name="action-error">Action failed. Select a result to try again.</slot></div>
      <div v-if="shown.failed" class="flex flex-wrap items-center justify-center gap-2 px-3 py-2 text-sm wrap-anywhere">
       <span role="status"><slot name="error">Could not load all results.</slot></span>
@@ -348,9 +349,9 @@ onScopeDispose(()=>stopMotion?.())
        data-glass-item :data-highlighted="i===active?'':undefined" :data-disabled="row.item.disabled?'':undefined" :data-pending="pending===row.key?'':undefined"
        :class="rowClass" @pointermove="!row.item.disabled && (highlighted=row.key)" @mousedown.prevent @click="choose(i)">
        <span aria-hidden="true" class="grid size-7 shrink-0 place-items-center max-[20rem]:empty:hidden"><slot name="icon" :layer="row.layer" :item="row.item" /></span>
-       <span class="min-w-0 flex-1"><span class="block truncate text-[15px] leading-5 font-medium">{{row.item.label}}</span>
-        <span v-if="row.item.description" class="block truncate text-xs leading-[1rem] opacity-60">{{row.item.description}}</span></span>
-       <span v-if="shown.root" :title="row.layer.label" class="max-w-[35%] shrink-0 truncate pr-1 text-xs opacity-50">{{row.layer.label}}</span>
+       <span class="min-w-0 flex-1"><span class="block wrap-anywhere text-[15px] leading-5 font-medium">{{row.item.label}}</span>
+        <span v-if="row.item.description" class="block wrap-anywhere text-xs leading-[1rem] opacity-60">{{row.item.description}}</span></span>
+       <span v-if="shown.root" :title="row.layer.label" class="max-w-[35%] shrink-0 wrap-anywhere pr-1 text-xs opacity-50">{{row.layer.label}}</span>
       </div>
       <div v-if="shown.empty" role="status" class="px-4 py-6 text-center text-sm opacity-60"><slot name="empty">{{empty}}</slot></div>
      </div>

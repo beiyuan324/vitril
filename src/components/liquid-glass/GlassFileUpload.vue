@@ -51,7 +51,7 @@ function choose(files: FileList, dropped = false) {
     else if (accepted.length >= count) rejected.push({ file, reason: 'count' })
     else accepted.push(file)
   }
-  if (dropped && input.value) {
+  if ((dropped || rejected.length) && input.value) {
     const selection = new DataTransfer()
     for (const file of accepted) selection.items.add(file)
     input.value.files = selection.files
