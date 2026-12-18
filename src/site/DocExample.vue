@@ -8,11 +8,13 @@ import {
 } from '../components/liquid-glass'
 import DialogVariantExample from './DialogVariantExample.vue'
 import type { GlassMenuEntry } from '../components/liquid-glass/GlassMenu.vue'
-const props=defineProps<{slug:string;example:string}>()
+const props=defineProps<{slug:string;example:string;bottomToaster?:ReturnType<typeof createToaster>}>()
 const view=shallowRef('week'),saved=shallowRef(false),volume=shallowRef(50),enabled=shallowRef(false),checked=shallowRef(true)
 const role=shallowRef<string|null>(null), input=shallowRef(''), label=shallowRef(''),turn=shallowRef(false)
 const button=shallowRef<HTMLElement>()
-const toaster=createToaster()
+const bottom=props.slug==='toast' && (props.example.includes('types')||props.example.includes('custom'))
+const toaster=(bottom && props.bottomToaster) || createToaster()
+const ownsToaster=!props.bottomToaster || !props.example.includes('custom')
 const widgetOn=shallowRef(true),widgetValue=shallowRef(42)
 const pillars=[
  {value:'shahada',label:'Shahada',description:'The testimony that there is no god but Allah, and that Muhammad is His messenger.'},
@@ -106,9 +108,8 @@ onMounted(()=>{
 onUnmounted(()=>{
  narrowQuery?.removeEventListener('change',syncNarrow)
  stopClock?.()
- // This example owns the queue. Drop its entries before settling the simulated
- // uploads so a late result cannot arm a new expiry on the next page.
- toaster.clear()
+ // 底部队列随类型示例卸载，先清理通知再结束模拟上传。
+ if(ownsToaster)toaster.clear()
  for(const [id,finish] of toastUploads??[]){window.clearTimeout(id);finish()}
  toastUploads?.clear()
 })
@@ -299,7 +300,7 @@ function doTurn(){
     <GlassButton v-else-if="variant('custom')" @click="toaster('New message',{description:'A new message from the design team.',action:{label:'Reply',onAction:()=>label='Replying to the design team'}})">New message</GlassButton>
     <GlassButton v-else size="lg" @click="toaster('Changes saved',{description:'Your changes are ready.'})">Notify</GlassButton>
    </div>
-   <GlassToaster portal-to="#liquid-glass-overlays" :toaster="toaster" :side="variant('types')||variant('custom')?'bottom':'top'" :align="variant('custom')?'center':'end'"/>
+   <GlassToaster v-if="ownsToaster" portal-to="#liquid-glass-overlays" :toaster="toaster" :side="bottom?'bottom':'top'" :align="bottom?'center':'end'"/>
   </template>
   <GlassDateReel v-else-if="slug==='date-reel'" default-value="2026-12-14T09:30"/>
   <RangeSlider v-else-if="slug==='slider'" v-model="volume" :color="variant('colors')?'#b355d5':undefined"/>

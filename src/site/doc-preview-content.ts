@@ -1,4 +1,5 @@
 import { defineAsyncComponent, nextTick, shallowRef } from 'vue'
+import { createToaster } from '../components/liquid-glass/toast'
 
 const Unavailable = { render: () => null }
 type Content = typeof import('./DocExampleContent')
@@ -22,6 +23,7 @@ export function createDocPreviewContent(key: string) {
   return {
     key,
     failed,
+    bottomToaster: key.endsWith(':toast') ? createToaster() : undefined,
     Example: defineAsyncComponent(() => load().then(content => content?.DocExample ?? Unavailable)),
     Tempo: defineAsyncComponent(() => load().then(content => content?.Switch ?? Unavailable)),
   }

@@ -213,7 +213,7 @@ function toggle(event: MouseEvent) {
     <button ref="button" :id="id" type="button" role="switch" :aria-readonly="readOnly || undefined" :aria-checked="model" :aria-label="text.label" :aria-labelledby="text.labelledBy" :aria-describedby="text.describedBy" :disabled="disabled"
       class="relative shrink-0 cursor-pointer touch-none rounded-full disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3291FF]"
       :style="{ width: w+'px', height:h+'px' }" @click="toggle" @keydown.space="space" @keyup.space="space" @pointerdown="onPointerDown" @pointermove="onPointerMove" @pointerup="onPointerUp" @pointercancel="onPointerUp" @lostpointercapture="onPointerUp">
-      <span aria-hidden="true" class="glass-switch-track absolute inset-0 rounded-full transition-colors" :style="{background:model ? (color || '#3291FF') : 'var(--muted, var(--color-muted, #737373))'}" />
+      <span aria-hidden="true" class="glass-switch-track absolute inset-0 rounded-full transition-colors" :style="{background:model ? (color || '#3291FF') : '#787880'}" />
       <span aria-hidden="true" class="glass-switch-thumb absolute rounded-full bg-white shadow-sm transition-[left]" :style="{width:KNOB.w*unit+'px',height:KNOB.h*unit+'px',top:PAD*unit+'px',left:(PAD+(model ? travel : 0))*unit+'px'}" />
       <canvas v-if="optical" ref="canvasRef" aria-hidden="true" class="pointer-events-none absolute"
        :style="{left: -MARGIN.x*unit+'px',top: -MARGIN.top*unit+'px',width:(TRACK.w+2*MARGIN.x)*unit+'px',height:(TRACK.h+MARGIN.top+MARGIN.bottom)*unit+'px'}" />
