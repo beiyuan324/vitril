@@ -283,7 +283,14 @@ function doTurn(){
    <p v-if="narrow" class="mb-2 text-sm wrap-anywhere">https://<strong>your-site</strong>.com</p>
    <GlassInput v-model="input" class="w-full" aria-label="Website" placeholder="your-site"><template v-if="!narrow" #start>https://</template><template v-if="!narrow" #end>.com</template></GlassInput>
   </div>
-  <GlassSearch v-else-if="slug==='search'" label="Search" placeholder="People or places" :layers="[{value:'people',label:'People',items:[{value:'ada',label:'Ada Lovelace'}]},{value:'places',label:'Places',items:[{value:'tokyo',label:'Tokyo'}]}]" :on-action="x=>{label=x.label}"/>
+  <GlassSearch v-else-if="slug==='search'" label="Search" placeholder="People or places" :layers="[{value:'people',label:'People',items:[{value:'ada',label:'Ada Lovelace'}]},{value:'places',label:'Places',items:[{value:'tokyo',label:'Tokyo'}]}]" :on-action="x=>{label=x.label}">
+   <template #icon="{layer}">
+    <svg aria-hidden="true" class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+     <g v-if="layer.value==='people'"><circle cx="12" cy="7" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></g>
+     <g v-else><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></g>
+    </svg>
+   </template>
+  </GlassSearch>
   <div v-else-if="slug==='accordion'&&!variant('tiles')" class="relative isolate flex min-h-[34rem] w-full max-w-xl items-center justify-center gap-4 min-[28rem]:px-4 sm:gap-6">
     <div aria-hidden="true" class="pointer-events-none absolute left-1/2 top-1/2 -z-10 grid -translate-x-1/2 -translate-y-1/2 grid-cols-[repeat(15,40px)]">
      <span v-for="i in 195" :key="i" class="size-10 border-l border-t border-black/10 dark:border-white/10" :style="{opacity:pillFade(i-1)}"/>
