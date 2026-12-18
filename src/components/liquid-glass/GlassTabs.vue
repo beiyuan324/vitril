@@ -89,7 +89,7 @@ function revealSelection(group:HTMLDivElement){
   if(selected)reveal(group,selected)
 }
 function reveal(group:HTMLDivElement,stop:HTMLElement){
-  if (!stop.matches('button[role=radio]') || !group.contains(stop) || group.scrollWidth<=group.clientWidth) return
+  if (!stop.matches('button[role=radio]') || !group.contains(stop) || !overflows.value) return
   const bounds=group.getBoundingClientRect()
   const content=stop.getBoundingClientRect()
   const left=bounds.left+group.clientLeft+3,right=left+group.clientWidth-6
