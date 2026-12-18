@@ -56,7 +56,7 @@ const navGroups=computed(()=>['start','components'].map(group=>({group,items:nav
 </script>
 <template>
  <main class="site-frame relative mx-auto flex min-h-[calc(100dvh-4rem)] site-rails max-w-[1320px] gap-10 border-x border-rail px-4 sm:px-6 lg:pl-0 xl:gap-14">
-  <aside class="sticky top-16 hidden h-[calc(100dvh-4rem)] w-[248px] shrink-0 flex-col px-4 py-8 lg:flex [@media(max-height:20rem)]:overflow-y-auto [@media(max-height:20rem)]:py-2">
+  <aside class="sticky top-16 hidden h-[calc(100dvh-4rem)] w-[248px] shrink-0 flex-col px-4 py-8 lg:flex [@media(max-height:20rem)]:overflow-y-auto [@media(max-height:20rem)]:py-2 [@media(max-height:10rem)]:static! [@media(max-height:10rem)]:h-auto! [@media(max-height:10rem)]:self-start">
    <nav :aria-label="UI[locale].nav.docs" class="flex min-h-0 flex-1 flex-col gap-7 overflow-y-auto overscroll-contain text-ui [scrollbar-width:thin] [@media(max-height:20rem)]:flex-none [@media(max-height:20rem)]:overflow-visible">
     <div class="flex flex-col gap-0.5"><h2 class="pb-2 pl-3 text-caption font-medium text-muted-foreground">{{locale==='tr'?'Çerçeve':'Framework'}}</h2>
       <div v-for="fw in ['React','Vue','Svelte','Solid','Angular']" :key="fw" :class="['flex h-8 items-center gap-2 px-3',fw==='Vue'?'font-medium text-foreground':'text-muted-foreground']"><span aria-hidden="true">{{fw==='React'?'⚛':fw==='Vue'?'▼':'◇'}}</span>{{fw}}<span v-if="fw!=='Vue'&&fw!=='React'" class="ml-auto text-micro">{{UI[locale].docs.soon}}</span></div>

@@ -451,7 +451,7 @@ export const GlassSlideToConfirm = defineComponent({
       margin = Math.max(0, -bed.offsetTop)
       rim = Math.max(0, pad - fill.offsetTop)
       root.style.setProperty('--glass-slide-ink', getComputedStyle(fill).color)
-      copy.style.width = `${W - h}px`
+      copy.style.width = `${Math.max(0, W - h)}px`
       if (arrived && input === 'none') x.x = tail.x = travel
       if (engine) {
         const c = engine.resolveColor(getComputedStyle(disc).backgroundColor)
@@ -936,6 +936,8 @@ export const GlassSlideToConfirm = defineComponent({
     }
     const onDown = (e: PointerEvent) => {
       if (e.button !== 0 || input === 'drag' || !usable()) return
+      // 轨道过窄时保留键盘确认，避免轻微位移触发拖动确认。
+      if (travel < h / 2) return
       const at = localX(e)
       const left = pad + x.x
       // Only the thumb starts a slide: a press elsewhere on the track does nothing.
@@ -1103,7 +1105,7 @@ export const GlassSlideToConfirm = defineComponent({
       data-glass-host=""
       data-state={state}
       data-disabled={disabled ? '' : undefined}
-      class={`relative isolate block w-full cursor-grab touch-pan-y [-webkit-tap-highlight-color:transparent] rounded-full font-medium whitespace-nowrap text-neutral-600 outline-none select-none focus-visible:ring-2 focus-visible:ring-[#3291FF] focus-visible:ring-offset-2 aria-disabled:cursor-default data-[disabled]:cursor-not-allowed data-[disabled]:opacity-40 dark:text-neutral-300 ${s.host} ${className}`}
+      class={`relative isolate block w-full [--spacing:4px] cursor-grab touch-pan-y [-webkit-tap-highlight-color:transparent] rounded-full font-medium whitespace-nowrap text-neutral-600 outline-none select-none focus-visible:ring-2 focus-visible:ring-[#3291FF] focus-visible:ring-offset-2 aria-disabled:cursor-default data-[disabled]:cursor-not-allowed data-[disabled]:opacity-40 dark:text-neutral-300 ${s.host} ${className}`}
     >
       <GlassStyles />
       <canvas ref={canvasRef} aria-hidden="true" style={{ position: 'absolute', zIndex: 30, maxWidth: 'none', pointerEvents: 'none', width: 0, height: 0 }} />
