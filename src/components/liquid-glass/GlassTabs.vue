@@ -44,6 +44,7 @@ const overflows = shallowRef(false)
 function measureOverflow(){
   const group=root.value
   overflows.value=!!group && scrollable.value && group.scrollWidth>group.clientWidth
+  if(group && overflows.value)revealSelection(group)
 }
 watch([root,scrollable],([group,scrolls],_,cleanup)=>{
   measureOverflow()
@@ -72,7 +73,10 @@ watch([current,vertical,()=>props.options.map(o=>[o.value,!!o.disabled] as const
     if(group.hasPointerCapture(id))group.releasePointerCapture(id)
   }
   const focus=document.activeElement
-  if(!group.contains(focus))return
+  if(!group.contains(focus)){
+    if(scrollable.value)await nextTick(()=>revealSelection(group))
+    return
+  }
   await nextTick()
   if(!group.isConnected||(document.activeElement!==focus && document.activeElement!==document.body))return
   const stop=group.querySelector<HTMLElement>('[role=radio][tabindex="0"]')
@@ -80,6 +84,10 @@ watch([current,vertical,()=>props.options.map(o=>[o.value,!!o.disabled] as const
   stop.focus({preventScroll:!vertical.value})
   if (scrollable.value) reveal(group,stop)
 })
+function revealSelection(group:HTMLDivElement){
+  const selected=group.querySelector<HTMLElement>('button[role=radio][aria-checked=true]')
+  if(selected)reveal(group,selected)
+}
 function reveal(group:HTMLDivElement,stop:HTMLElement){
   if (!stop.matches('button[role=radio]') || !group.contains(stop) || group.scrollWidth<=group.clientWidth) return
   const bounds=group.getBoundingClientRect()

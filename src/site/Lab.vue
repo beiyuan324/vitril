@@ -47,7 +47,7 @@ const optics=computed<GlassOptics>(()=>({light:light.value/100,mirror:mirror.val
 const title=computed(()=>lab.value.replace(/-lab$/,'').replaceAll('-',' ').replace(/^./,c=>c.toUpperCase())+' lab')
 </script>
 <template>
- <main class="mx-auto min-h-[70vh] max-w-[1200px] border-x border-border p-6 sm:p-12">
+ <main class="mx-auto min-h-[70vh] max-w-[1200px] border-x border-border p-3 wrap-anywhere sm:p-12">
    <h1 class="font-display text-5xl">{{title}}</h1>
    <p class="mt-4 text-muted-foreground">Development-only controls for the Vue port. Upstream numeric knobs update the shared renderer models.</p>
    <DocExample v-if="match" :slug="match[0]" :example="match[1]" class="mt-8" :class="match[0]==='search' && 'min-h-[340px]!'" />
@@ -60,7 +60,7 @@ const title=computed(()=>lab.value.replace(/-lab$/,'').replaceAll('-',' ').repla
        </label>
      </div>
    </section>
-   <div class="mt-8 grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+   <div class="mt-8 grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
     <div class="space-y-4 rounded-2xl border border-border p-5">
       <p v-if="performanceMode" class="text-sm text-muted-foreground wrap-anywhere">Performance mode skips optical effects. To adjust them, call <code>setGlassRendering('optical')</code> before mounting with WebGL2 enabled.</p>
       <RangeSlider v-model="tint" :disabled="performanceMode && tinted" label="Tint" />
@@ -73,14 +73,14 @@ const title=computed(()=>lab.value.replace(/-lab$/,'').replaceAll('-',' ').repla
       <Switch v-model="tinted" label="Tinted material"/>
       <GlassTabs v-model="tempo" aria-label="Motion tempo" :options="[{value:'default',label:'Default'},{value:'quick',label:'Quick'}]" @update:model-value="setGlassTempo($event==='quick'?'quick':'default')"/>
     </div>
-    <section class="relative grid min-h-88 place-items-center overflow-hidden rounded-2xl border border-border px-7" data-lab-backdrop>
+    <section class="relative grid min-h-88 min-w-0 grid-cols-1 place-items-center overflow-hidden rounded-2xl border border-border p-2 sm:p-7" data-lab-backdrop>
       <div class="absolute inset-[-20%] bg-[conic-gradient(from_150deg,#81aaf3,#93dacd,#ffd8b6,#e8bcf7,#81aaf3)] opacity-80" :class="live&&'motion-safe:animate-[spin_24s_linear_infinite]'" aria-hidden="true"/>
       <GlassCard :live="live" :optics="optics" :tint="tint/100" :blur="blur" :material="tinted?'tinted':'clear'"
-        :class="['w-full max-w-sm p-7',tinted&&'bg-sky-800 text-white']">
+        :class="['w-full min-w-0 max-w-sm p-2 sm:p-7',tinted&&'bg-sky-800 text-white']">
        <div :class="!tinted && 'rounded-xl dark:bg-neutral-950/75 dark:p-3'">
         <h2 class="font-display text-3xl">Refraction</h2><p class="mt-2 text-sm">Tunable glass over multiple contrasting colors.</p>
        </div>
-       <GlassButton class="mt-4">Press and pull</GlassButton>
+       <GlassButton class="mt-4 h-auto! min-h-10 max-w-full px-2! py-2 whitespace-normal! wrap-anywhere">Press and pull</GlassButton>
       </GlassCard>
     </section>
    </div>
